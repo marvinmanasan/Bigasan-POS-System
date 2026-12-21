@@ -174,6 +174,13 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   const [saving, setSaving] = useState(false);
   const [keypad, setKeypad] = useState(keypadPreferred);
   const [keypadTarget, setKeypadTarget] = useState<KeypadTarget | null>(null);
+  const [find, setFind] = useState("");
+  const searchable = state.rice.length > 8;
+  const shown = searchable
+    ? state.rice.filter((entry) =>
+        entry.name.toLowerCase().includes(find.trim().toLowerCase()),
+      )
+    : state.rice;
   const lastTarget = useRef<KeypadTarget>("quantity");
   const quantityInput = useRef<HTMLInputElement>(null);
   const cashInput = useRef<HTMLInputElement>(null);
@@ -393,9 +400,35 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       className="co-page"
       aria-labelledby="co-heading"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && activeTarget && !dialog.current?.open) {
+        if (dialog.current?.open) return;
+        if (event.key === "Escape" && activeTarget) {
           event.preventDefault();
           closeKeypad(activeTarget);
+          return;
+        }
+        const typing =
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLSelectElement;
+        // Enter in any field completes a sale that is ready to save.
+        if (event.key === "Enter" && typing && ready) {
+          event.preventDefault();
+          void complete();
+          return;
+        }
+        // Number keys 1 to 9 pick a rice when no field has focus.
+        if (
+          !typing &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          /^[1-9]$/.test(event.key)
+        ) {
+          const entry = shown[Number(event.key) - 1];
+          if (entry && entry.stock > 0) {
+            event.preventDefault();
+            setRiceId(entry.id);
+            setError("");
+          }
         }
       }}
     >
@@ -446,6 +479,16 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               </button>
             </div>
           </div>
+          {searchable && (
+            <input
+              type="search"
+              className="co-find"
+              aria-label={t("Find rice")}
+              placeholder={t("Find rice")}
+              value={find}
+              onChange={(event) => setFind(event.target.value)}
+            />
+          )}
           {state.rice.length ? (
             <div
               className="co-varieties"
@@ -453,7 +496,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               role="group"
               aria-label={t("Rice variety")}
             >
-              {state.rice.map((entry) => (
+              {shown.map((entry, index) => (
                 <button
                   type="button"
                   className="co-variety"
@@ -482,12 +525,18 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                         : t("Out of stock")}
                     </small>
                   </span>
-                  {riceId === entry.id && (
+                  {riceId === entry.id ? (
                     <Check
                       className="co-selected"
                       size={17}
                       aria-hidden="true"
                     />
+                  ) : (
+                    index < 9 && (
+                      <kbd className="co-key" aria-hidden="true">
+                        {index + 1}
+                      </kbd>
+                    )
                   )}
                 </button>
               ))}

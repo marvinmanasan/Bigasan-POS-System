@@ -813,3 +813,23 @@
   border-color: var(--co-green);
   color: #104a36;
 }
+.co-key {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--co-muted);
+  font: 600 0.75rem/1.4 inherit;
+  text-align: center;
+}
+@media (hover: none) {
+  .co-key {
+    display: none;
+  }
+}
+.co-find {
+  margin-bottom: 12px;
+}
