@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useLayoutEffect,
   useRef,
@@ -150,22 +151,34 @@ function Dialog({
   close: () => void;
 }) {
   const el = useRef<HTMLDialogElement>(null);
+  const fallback = useId();
   useEffect(() => {
     const modal = el.current!;
     modal.showModal();
     return () => modal.close();
   }, []);
+  // Name the dialog after its own heading, so screen readers announce
+  // "Owner PIN" or "Add Stock" instead of one generic name for all.
+  useEffect(() => {
+    const modal = el.current!;
+    const heading = modal.querySelector("h2");
+    if (!heading) {
+      modal.removeAttribute("aria-labelledby");
+      return;
+    }
+    if (!heading.id) heading.id = fallback;
+    modal.setAttribute("aria-labelledby", heading.id);
+  });
   return (
     <dialog
       className="sheet"
-      aria-label="Transaction details"
       ref={el}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
     >
-      <button className="close" aria-label="Close" onClick={close}>
+      <button className="close" aria-label={t("Close")} onClick={close}>
         <X />
       </button>
       {children}
