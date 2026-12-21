@@ -19,8 +19,8 @@ The test opens isolated browser profiles. Its restore and failed-save tests affe
 | Scope                    | Observed                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | TypeScript, ESLint, Vite | Strict type check, lint and production build passed. The generated service worker precached the application and local artwork. |
-| Vitest                   | 12 ledger tests and 4 persistence/database tests passed.                                                                       |
-| Browser                  | Both Playwright tests passed with LIVE_SYNC enabled.                                                                           |
+| Vitest                   | 24 tests across business rules, storage, SQL and audit regressions passed.                                                     |
+| Browser                  | All six Playwright tests passed with LIVE_SYNC enabled.                                                                        |
 | Dependencies             | npm audit reported zero known vulnerabilities at the time checked.                                                             |
 
 ### Business rules
@@ -47,6 +47,14 @@ T31–T38 include both automated and manual checks. With the preview running, us
 | Settings      | [Desktop](screens/settings-1366.png)      | [Mobile](screens/settings-390.png)                                       |
 
 The first phone review found a split rice name, a crowded quantity control and a wrapped sack weight. The revised layout removes repeated decorative icons, groups the dashboard totals, labels Edit explicitly and reserves checkout space for the total and payment action. The style sheet uses shared shadow levels for controls, panels, actions and dialogs. Touch and keyboard feedback stays short. Reduced-motion preferences disable animations.
+
+## Audit follow-up
+
+All six Playwright scenarios passed with LIVE_SYNC enabled. A second profile rejected an incorrect code and a stale recovery preview. It then recovered seven receipts and 99 kg of Dinorado, reloaded successfully, and refused another restore over used records. The reconnect test verified an incremental upload of just the 20 new receipts. A database test reconstructed a mixed update including a reversal, new customer, credit sale and installment. The 10,000-receipt fixture kept a one-sale update below 2,500 bytes and below 1% of the full JSON size.
+
+Two tabs refreshed idle views while preserving an active draft. The history test reached the 31st receipt and verified an open dashboard reset its daily figures at Manila midnight. Credit balances carried over. Duplicate product names, clock changes and customer-name conflicts have regression tests.
+
+Chrome on an Android API 37 emulator showed the [numeric keyboard](screens/android-keyboard.png) with the action still accessible. The initial HTTP preview exposed an unavailable randomUUID function. After switching to the existing random-byte generator, repeating the two-gantang sale produced the [correct receipt](screens/android-receipt.png) and online acknowledgement. This HTTP emulator check covered checkout only. Chromium on localhost covered offline reload.
 
 ## Still to verify on hardware
 

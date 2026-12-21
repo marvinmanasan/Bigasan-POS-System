@@ -76,7 +76,7 @@ test("pitch, offline restart, 20 sales, reconnect, restore", async ({
   const response = live
     ? page.waitForResponse(
         (r) =>
-          r.url().endsWith("/rpc/save_demo_snapshot") &&
+          /\/rpc\/save_demo_(snapshot|changes)$/.test(r.url()) &&
           r.request().method() === "POST" &&
           r.ok(),
       )
@@ -90,6 +90,8 @@ test("pitch, offline restart, 20 sales, reconnect, restore", async ({
   }
   if (response) {
     const r = await response;
+    expect(r.url()).toContain("save_demo_changes");
+    expect(r.request().postDataJSON().changes.sales).toHaveLength(20);
     const h = await r.request().allHeaders();
     const endpoint =
       r.url().split("/rpc/")[0] + "/demo_snapshots?select=state,revision";
@@ -178,4 +180,150 @@ test("keyboard, mixed wholesale basket, unavailable storage and correction", asy
   await button("Complete Sale").click();
   await expect(page.getByRole("alert")).toContainText("Could not save");
   await expect(page.getByText("Sale Receipt")).toHaveCount(0);
+});
+
+test("adding a new customer cannot silently charge an existing namesake", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".sell").click();
+  await page.locator(".co-variety").first().click();
+  await page
+    .locator(".co-summary")
+    .getByText("Credit", { exact: true })
+    .click();
+  await page.getByText("Add fictional customer").click();
+  const name = page.getByLabel("Fictional customer name");
+  const complete = page.getByRole("button", { name: "Complete Sale" });
+  await name.fill("  mang   TONY ");
+  await expect(complete).toBeDisabled({ timeout: 1500 });
+  await expect(page.getByRole("alert")).toContainText("already");
+  await name.fill("Mang Tony B");
+  await complete.click();
+  await expect(page.getByRole("dialog")).toContainText("Mang Tony B");
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.locator("nav").getByText("Credit").click();
+  await expect(
+    page
+      .locator(".row")
+      .filter({ has: page.getByText("Mang Tony", { exact: true }) }),
+  ).toContainText("900.00");
+});
+
+test("live recovery previews the latest sale on a fresh browser and rejects stale or wrong codes", async ({
+  page,
+  browser,
+}) => {
+  test.skip(
+    process.env.LIVE_SYNC !== "1",
+    "Requires a configured Supabase project",
+  );
+  const settings = async (p: typeof page) => {
+    await p.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(p.locator(".status")).toContainText("All saved");
+  };
+  await page.goto("/");
+  await settings(page);
+  await page.getByText("Recovery Code", { exact: true }).click();
+  await page.getByText("Create New Code").click();
+  const code = await page.getByLabel("Private recovery code").inputValue();
+  await page.getByText("Done", { exact: true }).click();
+  const fresh = await browser.newContext({
+    baseURL: "http://localhost:4173",
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const other = await fresh.newPage();
+    await other.goto("/");
+    await settings(other);
+    await other.getByText("Recover Records", { exact: true }).click();
+    const field = other.getByLabel("Recovery code", { exact: true });
+    await field.fill("0".repeat(64));
+    await other.getByText("Preview Backup").click();
+    await expect(other.getByRole("alert")).toContainText("No backup");
+    await field.fill(code);
+    await other.getByText("Preview Backup").click();
+    await expect(other.getByText(/6 receipts/)).toBeVisible();
+    await page.locator("nav").getByText("Sell Rice").click();
+    await page.locator(".co-variety").first().click();
+    await page.getByText("Exact amount").click();
+    await page.getByRole("button", { name: "Complete Sale" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.locator(".status")).toContainText("All saved");
+    await other.getByText("Confirm Recovery").click();
+    await expect(other.getByRole("alert")).toContainText("backup changed");
+    await other.getByText("Preview Backup").click();
+    await expect(other.getByText(/7 receipts/)).toBeVisible();
+    await other.getByText("Confirm Recovery").click();
+    await expect(other.locator(".columns")).toContainText("99 kg");
+    await expect(other.locator(".status")).toContainText("All saved");
+    await other.reload();
+    await expect(other.locator(".columns")).toContainText("99 kg");
+    await settings(other);
+    await other.getByText("Recover Records", { exact: true }).click();
+    await expect(other.getByText(/already has records/)).toBeVisible();
+  } finally {
+    await fresh.close();
+  }
+});
+
+test("two tabs update idle views and protect checkout drafts", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.locator(".columns")).toContainText("100 kg");
+  const deliver = async () => {
+    await page
+      .locator(".columns .row")
+      .filter({ hasText: "Dinorado" })
+      .last()
+      .click();
+    await page.getByLabel("Quantity").fill("1");
+    await page.getByRole("button", { name: "Add Stock", exact: true }).click();
+  };
+  await deliver();
+  await expect(other.locator(".columns")).toContainText("101 kg");
+  await other.locator(".sell").click();
+  await other.locator(".co-variety").first().click();
+  await other.locator("#co-quantity").fill("3");
+  await deliver();
+  await expect(other.locator(".status")).toContainText("Records changed");
+  await expect(other.locator("#co-quantity")).toHaveValue("3");
+  await other.getByText("Back", { exact: true }).click();
+  await other.getByText("Cancel sale", { exact: true }).click();
+  await expect(other.locator(".columns")).toContainText("102 kg");
+});
+
+test("history pages remain reachable and an open dashboard rolls over at Manila midnight", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.locator(".sell").click();
+  for (let i = 0; i < 25; i++) {
+    if (i) await page.getByRole("button", { name: "New Sale" }).click();
+    await page.locator(".co-variety").first().click();
+    await page.getByText("Exact amount").click();
+    await page.getByRole("button", { name: "Complete Sale" }).click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.locator("nav").getByText("Sales History").click();
+  await expect(page.locator(".row")).toHaveCount(30);
+  await page.getByText("Next", { exact: true }).click();
+  await expect(page.locator(".row")).toHaveCount(1);
+  await page.getByText("Previous", { exact: true }).click();
+  await expect(page.locator(".row")).toHaveCount(30);
+  const now = await page.evaluate(() => Date.now());
+  const midnight = Math.ceil((now + 28800000) / 86400000) * 86400000 - 28800000;
+  await page.clock.install({ time: new Date(midnight - 30000) });
+  await page.reload();
+  await expect(page.locator(".stats")).toContainText("28 sales");
+  await page.clock.fastForward(31000);
+  await expect(page.locator(".stats")).toContainText("0 sales");
+  await expect(page.locator(".stats")).toContainText("1,420.00");
 });

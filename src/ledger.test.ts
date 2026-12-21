@@ -207,3 +207,47 @@ describe("customer credit", () => {
     expect(seed(now + 86_400_000).rice).toEqual(opening.rice);
   });
 });
+
+it("keeps paid credit intact even when the device clock moved backward", () => {
+  const sold = creditSale();
+  const paid = apply(
+    sold,
+    { type: "pay", customer: "Aling Nena", amount: 20000 },
+    { at: sold.sales[0].at - 60000 },
+  );
+  expect(balance(paid, "Aling Nena")).toBe(40000);
+  expect(() => apply(paid, { type: "void", id: "credit-demo" })).toThrow(
+    /paid since/,
+  );
+  expect(balance(paid, "Aling Nena")).toBe(40000);
+});
+
+it("rejects a duplicate at save time and protects older receipts without counts", () => {
+  const sold = creditSale();
+  const sale = sold.sales[0];
+  expect(() =>
+    apply(sold, {
+      type: "sale",
+      lines: sale.lines,
+      customer: "  aling   NENA ",
+      newCustomer: true,
+      cash: 0,
+      wholesale: false,
+    }),
+  ).toThrow(/already exists/);
+  delete sale.paymentCountAtSale;
+  const paid = apply(
+    sold,
+    { type: "pay", customer: "Aling Nena", amount: 20000 },
+    { at: sale.at - 1 },
+  );
+  expect(() => apply(paid, { type: "void", id: sale.id })).toThrow(
+    /paid since/,
+  );
+});
+
+it("allows cancellation when the only installment preceded the new sale", () => {
+  const sold = creditSale("Mang Tony");
+  const cancelled = apply(sold, { type: "void", id: "credit-demo" });
+  expect(balance(cancelled, "Mang Tony")).toBe(90000);
+});

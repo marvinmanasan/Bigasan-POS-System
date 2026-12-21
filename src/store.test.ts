@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, expect, test, vi } from "vitest";
-import { line, type Action } from "./ledger";
+import { checkBackup } from "./backup";
+import { checkpoint, changesSince } from "./changes";
+import { apply, seed, line, type Action } from "./ledger";
 import { createPosStore, type DemoSnapshot } from "./store";
 
 const stores: ReturnType<typeof createPosStore>[] = [];
@@ -173,7 +175,20 @@ test("PostgreSQL migration isolates each owner and ignores duplicate or stale cl
         "utf8",
       ),
     );
+    for (const name of [
+      "20261221010000_demo_recovery",
+      "20261221020000_incremental_sync",
+    ])
+      await db.exec(
+        await readFile(
+          new URL("../supabase/migrations/" + name + ".sql", import.meta.url),
+          "utf8",
+        ),
+      );
     await db.exec("set role anon");
+    await expect(db.query("select public.issue_demo_code()")).rejects.toThrow(
+      "permission denied",
+    );
     await expect(save(1, "unauthorized")).rejects.toThrow("permission denied");
     await db.exec("set role authenticated");
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
@@ -213,7 +228,96 @@ test("PostgreSQL migration isolates each owner and ignores duplicate or stale cl
     expect(
       (await db.query("select owner_id from public.demo_snapshots")).rows,
     ).toEqual([{ owner_id: other }]);
+    await expect(
+      db.query("select * from pos_private.recovery"),
+    ).rejects.toThrow("permission denied");
+    const original = {
+      key: "demo" as const,
+      deviceId: anotherDevice,
+      revision: 2,
+      state: seed(),
+    };
+    await db.query("select public.save_demo_snapshot($1,2,$2)", [
+      anotherDevice,
+      original.state,
+    ]);
+    const issued = async () =>
+      (
+        await db.query<{ code: string }>(
+          "select public.issue_demo_code() as code",
+        )
+      ).rows[0].code;
+    const oldCode = await issued();
+    const code = await issued();
+    const read = async (key: string) =>
+      (
+        await db.query<{ copy: unknown }>(
+          "select public.read_demo_backup($1) as copy",
+          [key],
+        )
+      ).rows[0].copy;
+    expect(await read(oldCode)).toBeNull();
+    expect(await read("0".repeat(64))).toBeNull();
+    expect(checkBackup(await read(code)).sameDevice).toBe(anotherDevice);
+    const cursor = checkpoint(original);
+    expect(
+      (
+        await db.query("select public.demo_checkpoint($1) as cursor", [
+          anotherDevice,
+        ])
+      ).rows[0],
+    ).toEqual({ cursor });
+    const sold = apply(original.state, {
+      type: "sale",
+      lines: [line(original.state.rice[0], "Kilo", 2, false)],
+      cash: 0,
+      customer: "Ate Mila",
+      wholesale: false,
+    });
+    const paid = apply(sold, {
+      type: "pay",
+      customer: "Ate Mila",
+      amount: 4000,
+    });
+    const changed = {
+      ...original,
+      revision: 5,
+      state: apply(paid, { type: "void", id: "demo-sale-4" }),
+    };
+    const patch = changesSince(changed, cursor);
+    const send = async (base: number) =>
+      (
+        await db.query(
+          "select public.save_demo_changes($1,5,$2,$3) as accepted",
+          [anotherDevice, base, patch],
+        )
+      ).rows[0];
+    expect(await send(1)).toEqual({ accepted: 0 });
+    expect(await send(2)).toEqual({ accepted: 5 });
+    expect(await send(2)).toEqual({ accepted: 5 });
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
+      owner,
+    ]);
+    const restored = checkBackup(await read(code));
+    expect(restored.sameDevice).toBeNull();
+    expect(restored.state).toEqual(changed.state);
+    expect(changesSince({ ...changed, replacedAt: 4 }, cursor)).toBeNull();
   } finally {
     await db.close();
   }
 }, 20_000);
+
+test("an outdated tab cannot erase newer sales with Restore Demo Data", async () => {
+  const options = { databaseName: "stale-reset", online: () => false };
+  const cashier = openStore(options);
+  const older = openStore(options);
+  await cashier.init();
+  await older.init();
+  await cashier.dispatch(cashSale(cashier));
+  await expect(older.resetDemo()).rejects.toThrow(/reload/i);
+  const reopened = openStore(options);
+  await reopened.init();
+  expect(reopened.getSnapshot().state?.rice[0].stock).toBe(95500);
+  await reopened.resetDemo();
+  expect(reopened.getSnapshot().state?.rice[0].stock).toBe(100000);
+});

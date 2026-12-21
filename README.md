@@ -28,7 +28,7 @@ On a fresh clone, the app saves locally. Configure [.env.example](.env.example) 
 - **Android** — Use a trusted HTTPS deployment of the built dist folder. In Chrome, open the site, choose Add to Home screen and Install if offered. A phone's localhost points to the phone. Plain HTTP over a LAN does not provide the secure context needed for this offline workflow.
 - **Restore samples** — Open Settings, choose Restore Demo Data, read the warning and select Restore Data. This replaces the current fictional ledger and sends a newer copy when connected. Go Back leaves records intact.
 
-No public site or native APK is included. Separate devices get separate demos. This version does not recover a lost anonymous session or combine stock across devices.
+No public site or native APK is included. Before losing access to the browser, save a private code under **Settings / Recovery Code**. Follow [backup recovery](docs/sync.md#prepare-recovery-before-a-device-is-lost) on a fresh profile. Unsynced changes cannot be recovered. Devices do not share stock.
 
 ## Check the build
 

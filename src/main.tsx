@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -30,16 +32,19 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
-import { balance, type State, type Sale, type Action } from "./ledger";
+import Recovery from "./Recovery";
+import { summarize, pageSize } from "./summary";
+import { type State, type Sale, type Action } from "./ledger";
 import {
   subscribe,
+  protect,
   getSnapshot,
   init,
   dispatch,
   resetDemo,
   sync,
 } from "./store";
-import { money, kg, day, stamp } from "./format";
+import { money, kg, day, stamp, untilMidnight } from "./format";
 import Checkout from "./Checkout";
 import Forms, { type Form } from "./Forms";
 
@@ -168,19 +173,42 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [query, search] = useState("");
   const [todayOnly, filter] = useState(false);
+  const [historyPage, setHistoryPage] = useState(0);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     void init().catch(() => {});
-    const id = setInterval(() => tick(Date.now()), 30000);
-    return () => clearInterval(id);
+    let timer: number;
+    function updateDay() {
+      const n = Date.now();
+      tick(n);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(updateDay, untilMidnight(n));
+    }
+    updateDay();
+    document.addEventListener("visibilitychange", updateDay);
+    window.addEventListener("focus", updateDay);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateDay);
+      window.removeEventListener("focus", updateDay);
+    };
   }, []);
+  useLayoutEffect(() => {
+    protect(dirty || busy || !!modal);
+  }, [dirty, busy, modal]);
+  const today = day(now);
+  const summary = useMemo(
+    () => (state ? summarize(state, today) : null),
+    [state, today],
+  );
   useEffect(() => {
     if (notice) {
       const id = setTimeout(() => notify(""), 3500);
       return () => clearTimeout(id);
     }
   }, [notice]);
-  if (!state) return <div className="loading">{error || status}</div>;
+  if (!state || !summary)
+    return <div className="loading">{error || status}</div>;
   function go(next: Page) {
     setPage(next);
     setDirty(false);
@@ -188,6 +216,7 @@ function App() {
     fail("");
     search("");
     filter(false);
+    setHistoryPage(0);
     window.scrollTo(0, 0);
     tick(Date.now());
   }
@@ -236,14 +265,14 @@ function App() {
       setBusy(false);
     }
   }
-  const today = day(now);
-  const sales = state.sales.filter((s) => day(s.at) === today && !s.voided);
-  const cash =
-    sum(sales.filter((s) => !s.customer).map((s) => s.total)) +
-    sum(state.payments.filter((p) => day(p.at) === today).map((p) => p.amount));
-  const customers = state.customers
-    .map((name) => ({ name, due: balance(state, name) }))
-    .sort((a, b) => b.due - a.due);
+  const { sales, cash, customers } = summary;
+  const history = todayOnly ? summary.receipts : state.sales;
+  const pagesCount = Math.max(1, Math.ceil(history.length / pageSize));
+  const index = Math.min(historyPage, pagesCount - 1);
+  function moveHistory(next: number) {
+    setHistoryPage(next);
+    window.scrollTo(0, 0);
+  }
   const unpaid = customers.filter((c) => c.due > 0);
   const low = state.rice.filter((r) => r.stock <= r.low);
   const stats = [
@@ -577,7 +606,10 @@ function App() {
                       "btn " + (todayOnly === !!i ? "primary" : "secondary")
                     }
                     key={t}
-                    onClick={() => filter(!!i)}
+                    onClick={() => {
+                      filter(!!i);
+                      setHistoryPage(0);
+                    }}
                   >
                     {t}
                   </button>
@@ -585,9 +617,30 @@ function App() {
               </div>
               <section className="panel">
                 {receipts(
-                  state.sales.filter((s) => !todayOnly || day(s.at) === today),
+                  history.slice(index * pageSize, (index + 1) * pageSize),
                 )}
               </section>
+              {pagesCount > 1 && (
+                <div className="choices">
+                  <button
+                    className="btn secondary"
+                    disabled={index === 0}
+                    onClick={() => moveHistory(index - 1)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    {index + 1} of {pagesCount}
+                  </span>
+                  <button
+                    className="btn secondary"
+                    disabled={index + 1 >= pagesCount}
+                    onClick={() => moveHistory(index + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
             </>
           )}
           {page === "Settings" && (
@@ -602,14 +655,21 @@ function App() {
                 </button>
                 <hr />
                 <h2>Online Copy</h2>
-                <p>
-                  {status}. Use one checkout browser. Clearing site data can
-                  erase your records.
-                </p>
+                <p>{status}. Only changes saved online can be recovered.</p>
                 <button className="btn secondary" onClick={() => void sync()}>
                   <RefreshCw />
                   Try Again
                 </button>
+                <hr />
+                <Recovery
+                  state={state}
+                  done={() => {
+                    go("Home");
+                    notify(
+                      "Records recovered. Save a new recovery code in Settings.",
+                    );
+                  }}
+                />
                 <hr />
                 <h2>Demo Store</h2>
                 <p>Use fictional names only. No real payments are processed.</p>

@@ -12,7 +12,14 @@ import {
   X,
 } from "lucide-react";
 import { kg, money } from "./format";
-import { line, type Action, type Line, type State, type Unit } from "./ledger";
+import {
+  findCustomer,
+  line,
+  type Action,
+  type Line,
+  type State,
+  type Unit,
+} from "./ledger";
 import "./checkout.css";
 
 type Props = {
@@ -97,7 +104,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
     cashAmount !== null && cashAmount >= total ? cashAmount - total : null;
   const customer = addingCustomer ? newName.trim() : customerChoice;
   const validOrder = lines.length > 0 && !itemError;
-  const ready = validOrder && (credit ? !!customer : change !== null);
+  const duplicate = credit && addingCustomer && findCustomer(state, customer);
+  const ready =
+    validOrder && (credit ? !!customer && !duplicate : change !== null);
   const canAdd = !!pendingItem && !itemError;
   const currentLine = canAdd ? lines.at(-1) : undefined;
 
@@ -138,6 +147,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
         lines,
         cash: credit ? 0 : (cashAmount ?? 0),
         customer: credit ? customer : null,
+        newCustomer: credit && addingCustomer,
         wholesale,
       });
     } catch (reason) {
@@ -383,7 +393,17 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                       value={newName}
                       onChange={(event) => setNewName(event.target.value)}
                       placeholder="Enter a name"
+                      aria-invalid={!!duplicate}
+                      aria-describedby={
+                        duplicate ? "duplicate-name" : undefined
+                      }
                     />
+                    {duplicate && (
+                      <p className="co-error" role="alert" id="duplicate-name">
+                        {duplicate} already exists. Choose the existing customer
+                        or add an initial for someone else.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>

@@ -1,3 +1,6 @@
+import { createId } from "./id";
+import { checkBackup, type Backup } from "./backup";
+import { checkpoint, changesSince, type Checkpoint } from "./changes";
 import Dexie, { type Table } from "dexie";
 import { apply, seed, type Action, type State } from "./ledger";
 
@@ -5,6 +8,7 @@ export type DemoSnapshot = {
   key: "demo";
   deviceId: string;
   revision: number;
+  replacedAt?: number;
   state: State;
 };
 
@@ -25,22 +29,6 @@ class DemoDatabase extends Dexie {
   }
 }
 
-function createDeviceId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join("-");
-}
-
 export function createPosStore({ databaseName, online, upload }: StoreOptions) {
   const db = new DemoDatabase(databaseName);
   const listeners = new Set<() => void>();
@@ -50,9 +38,42 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
   let uploading: Promise<void> | undefined;
   let writing = false;
   let acknowledged = 0;
+  let protectedView = false;
+  let stale = false;
+  const channel =
+    typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+      ? new BroadcastChannel(databaseName)
+      : null;
+  if (channel) channel.onmessage = () => void refresh();
+  async function refresh() {
+    if (writing || !current) return;
+    try {
+      const newer = await db.snapshots.get("demo");
+      if (!newer || writing || newer.revision <= current.revision) return;
+      if (protectedView) {
+        stale = true;
+        publish("Records changed · Review before saving");
+        return;
+      }
+      current = newer;
+      stale = false;
+      publish("Updated from another tab");
+      await sync();
+    } catch {
+      publish("Could not refresh · Reload this tab");
+    }
+  }
+  function protect(active: boolean) {
+    protectedView = active;
+    if (!active && stale) void refresh();
+  }
 
   function publish(status: string, error?: string) {
-    view = { state: current?.state ?? null, status, error };
+    view = {
+      state: current?.state ?? null,
+      status: stale ? "Records changed · Reopen this screen" : status,
+      error,
+    };
     listeners.forEach((listener) => listener());
   }
 
@@ -118,7 +139,7 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
         if (existing) return existing;
         const first: DemoSnapshot = {
           key: "demo",
-          deviceId: createDeviceId(),
+          deviceId: createId(),
           revision: 1,
           state: seed(),
         };
@@ -140,7 +161,11 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
     return opening;
   }
 
-  async function save(update: (state: State) => State) {
+  async function save(
+    update: (state: State) => State,
+    replace = false,
+    recovery?: Backup,
+  ) {
     if (writing)
       throw new Error("A change is already being saved. Please wait.");
     writing = true;
@@ -153,15 +178,34 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
         if (!previous) throw new Error("Missing local records.");
         let state: State;
         try {
+          // A second tab can commit while this tab still displays an old receipt or reset confirmation.
+          if (
+            previous.deviceId !== current?.deviceId ||
+            previous.revision !== current.revision
+          ) {
+            throw new Error(
+              "Records changed in another tab. Reload and review them before saving.",
+            );
+          }
           state = update(previous.state);
         } catch (error) {
           validationError = error;
           throw error;
         }
-        const next = { ...previous, revision: previous.revision + 1, state };
+        const originalDevice = recovery?.sameDevice;
+        const revision =
+          (originalDevice ? recovery.revision : previous.revision) + 1;
+        const next = {
+          ...previous,
+          deviceId: originalDevice ?? previous.deviceId,
+          revision,
+          state,
+          ...(replace ? { replacedAt: revision } : {}),
+        };
         await db.snapshots.put(next);
         return next;
       });
+      channel?.postMessage(current.revision);
       publish("Saved on this device");
       void sync();
     } catch {
@@ -179,20 +223,42 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
     getSnapshot,
     init,
     dispatch: (action: Action) => save((state) => apply(state, action)),
-    resetDemo: () => save(() => seed()),
+    resetDemo: () => save(() => seed(), true),
+    protect,
+    refresh,
+    restore: (backup: Backup, expected: State) =>
+      save(
+        (state) => {
+          if (
+            state === null ||
+            current?.state !== expected ||
+            current.revision !== 1
+          )
+            throw new Error(
+              "Recovery needs a fresh browser profile. Existing records were kept.",
+            );
+          return checkBackup(backup).state;
+        },
+        true,
+        backup,
+      ),
+    pristine: () => current?.revision === 1,
     sync,
-    close: () => db.close(),
+    close: () => {
+      channel?.close();
+      db.close();
+    },
   };
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 
-function createUploader(endpoint: string, key: string): Upload {
+function createCloud(endpoint: string, key: string) {
   // Client and auth are loaded only in builds with cloud settings.
   let client:
     Promise<import("@supabase/supabase-js").SupabaseClient> | undefined;
-  return async (snapshot) => {
+  async function connected() {
     client ??= import("@supabase/supabase-js")
       .then(({ createClient }) =>
         createClient(endpoint, key, {
@@ -218,6 +284,39 @@ function createUploader(endpoint: string, key: string): Upload {
       const { error: signInError } = await supabase.auth.signInAnonymously();
       if (signInError) throw signInError;
     }
+    return supabase;
+  }
+  let cursor: Checkpoint | null = null;
+  let identity = "";
+  async function upload(snapshot: DemoSnapshot) {
+    const supabase = await connected();
+    const owner = (await supabase.auth.getSession()).data.session?.user.id;
+    const scope = owner + "-" + snapshot.deviceId;
+    if (identity !== scope || !cursor) {
+      const { data, error } = await supabase.rpc("demo_checkpoint", {
+        incoming_device: snapshot.deviceId,
+      });
+      if (error) throw error;
+      cursor = data;
+      identity = scope;
+    }
+    if (cursor?.revision === snapshot.revision) return cursor.revision;
+    const changes = cursor && changesSince(snapshot, cursor);
+    if (cursor && changes) {
+      const { data, error } = await supabase.rpc("save_demo_changes", {
+        incoming_device: snapshot.deviceId,
+        incoming_revision: snapshot.revision,
+        base_revision: cursor.revision,
+        changes,
+      });
+      if (error) throw error;
+      if (data === snapshot.revision) {
+        cursor = checkpoint(snapshot);
+        return data;
+      }
+      cursor = null;
+      if (data !== 0) throw new Error("Unexpected backup revision");
+    }
     const { data: revision, error: syncError } = await supabase.rpc(
       "save_demo_snapshot",
       {
@@ -227,15 +326,57 @@ function createUploader(endpoint: string, key: string): Upload {
       },
     );
     if (syncError) throw syncError;
+    cursor = revision === snapshot.revision ? checkpoint(snapshot) : null;
     return Number(revision);
-  };
+  }
+  return { upload, connected };
 }
+const cloud = url && publishableKey ? createCloud(url, publishableKey) : null;
+export const cloudConfigured = !!cloud;
+export async function issueCode() {
+  if (!cloud || !navigator.onLine)
+    throw new Error("Connect to the internet to save a recovery code.");
+  await store.sync();
+  if (store.getSnapshot().status !== "Online · All saved")
+    throw new Error("Wait until all records are saved online.");
+  const { data, error } = await (
+    await cloud.connected()
+  ).rpc("issue_demo_code");
+  if (error || !data)
+    throw new Error(
+      "Could not create a code. Check the connection and try again.",
+    );
+  return String(data);
+}
+export async function readBackup(code: string) {
+  const token = code.trim().replace(/[ -]/g, "").toLowerCase();
+  if (!cloud || !navigator.onLine)
+    throw new Error("Connect to the internet to recover records.");
+  if (!/^[a-f0-9]{64}$/.test(token))
+    throw new Error("Enter the full 64-character recovery code.");
+  const { data, error } = await (
+    await cloud.connected()
+  ).rpc("read_demo_backup", { recovery_code: token });
+  if (error) throw new Error("Could not reach the backup. Try again.");
+  if (!data)
+    throw new Error("No backup matches this code. Check the latest code.");
+  return checkBackup(data);
+}
+export async function recover(code: string, preview: Backup, expected: State) {
+  const latest = await readBackup(code);
+  if (
+    latest.savedAt !== preview.savedAt ||
+    latest.revision !== preview.revision
+  )
+    throw new Error("The backup changed. Preview it again.");
+  await store.restore(latest, expected);
+}
+export const canRecover = () => store.pristine();
 
 const store = createPosStore({
   databaseName: "bigasan-pos-demo",
   online: () => navigator.onLine,
-  upload:
-    url && publishableKey ? createUploader(url, publishableKey) : undefined,
+  upload: cloud?.upload,
 });
 
 if (typeof window !== "undefined") {
@@ -246,10 +387,10 @@ if (typeof window !== "undefined") {
     void store.sync();
   });
   window.addEventListener("focus", () => {
-    void store.sync();
+    void store.refresh().then(store.sync);
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void store.sync();
+    if (!document.hidden) void store.refresh().then(store.sync);
   });
   if (url && publishableKey) {
     window.setInterval(() => {
@@ -258,5 +399,12 @@ if (typeof window !== "undefined") {
   }
 }
 
-export const { subscribe, getSnapshot, init, dispatch, resetDemo, sync } =
-  store;
+export const {
+  subscribe,
+  getSnapshot,
+  init,
+  dispatch,
+  resetDemo,
+  sync,
+  protect,
+} = store;

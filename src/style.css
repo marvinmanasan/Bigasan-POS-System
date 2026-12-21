@@ -859,3 +859,24 @@ dialog[open] {
     transform: none !important;
   }
 }
+.recovery p {
+  max-width: 62ch;
+}
+.recovery input {
+  margin-block: 8px 18px;
+}
+.recovery > .btn {
+  margin: 4px 10px 4px 0;
+}
+.recovery .problem {
+  color: #962d13;
+}
+@media (max-width: 560px) {
+  .recovery .btn {
+    width: 100%;
+  }
+  .toast {
+    width: calc(100% - 28px);
+    text-align: center;
+  }
+}

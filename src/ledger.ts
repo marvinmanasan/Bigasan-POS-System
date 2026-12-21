@@ -1,3 +1,4 @@
+import { createId } from "./id";
 export type Rice = {
   id: string;
   name: string;
@@ -30,6 +31,7 @@ export type Sale = {
   wholesale: boolean;
   voided: boolean;
   voidedAt?: number;
+  paymentCountAtSale?: number;
 };
 
 export type Payment = {
@@ -62,6 +64,7 @@ export type Action =
       lines: Line[];
       cash: number;
       customer: string | null;
+      newCustomer?: boolean;
       wholesale: boolean;
     }
   | { type: "pay"; customer: string; amount: number }
@@ -115,6 +118,13 @@ export function balance(state: State, customer: string): number {
   return sales - paid;
 }
 
+export function findCustomer(state: State, input: string) {
+  const normalized = input.trim().replace(/\s+/g, " ").toLowerCase();
+  return state.customers.find(
+    (customer) => customer.toLowerCase() === normalized,
+  );
+}
+
 function recordSale(
   state: State,
   action: Extract<Action, { type: "sale" }>,
@@ -150,9 +160,12 @@ function recordSale(
   if (action.customer !== null && (!name || name.length > 60)) {
     throw new Error("Enter a customer name between 1 and 60 characters.");
   }
-  const existing = state.customers.find(
-    (customer) => customer.toLowerCase() === name?.toLowerCase(),
-  );
+  const existing = name ? findCustomer(state, name) : undefined;
+  if (action.newCustomer && existing) {
+    throw new Error(
+      "This name already exists. Choose the existing customer or use a distinct name.",
+    );
+  }
   const customer = existing ?? name ?? null;
   if (customer === null && !validInteger(action.cash, total)) {
     throw new Error("Cash received must cover the sale total.");
@@ -168,6 +181,13 @@ function recordSale(
     total,
     cash: customer ? 0 : action.cash,
     customer,
+    ...(customer
+      ? {
+          paymentCountAtSale: state.payments.filter(
+            (p) => p.customer === customer,
+          ).length,
+        }
+      : {}),
     wholesale: action.wholesale,
     voided: false,
   };
@@ -197,15 +217,18 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
   const sale = state.sales.find((item) => item.id === saleId);
   if (!sale || sale.voided)
     throw new Error("This sale is unavailable or already cancelled.");
-  const receivedPayment =
-    sale.customer !== null &&
-    state.payments.some(
-      (payment) => payment.customer === sale.customer && payment.at >= sale.at,
-    );
-  if (receivedPayment)
-    throw new Error(
-      "This customer has paid since this sale. Leave the receipt unchanged.",
-    );
+  if (sale.customer !== null) {
+    // Payments are append-only. Device time can change between offline transactions.
+    const payments = state.payments.filter((p) => p.customer === sale.customer);
+    const receivedPayment =
+      sale.paymentCountAtSale === undefined
+        ? payments.some((p) => p.at >= sale.at)
+        : payments.length > sale.paymentCountAtSale;
+    if (receivedPayment || balance(state, sale.customer) < sale.total)
+      throw new Error(
+        "This customer has paid since this sale. Leave the receipt unchanged.",
+      );
+  }
 
   const returned = new Map<string, number>();
   for (const item of sale.lines) {
@@ -244,10 +267,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
 export function apply(
   state: State,
   action: Action,
-  {
-    id = crypto.randomUUID(),
-    at = Date.now(),
-  }: { id?: string; at?: number } = {},
+  { id = createId(), at = Date.now() }: { id?: string; at?: number } = {},
 ): State {
   switch (action.type) {
     case "sale":
@@ -287,7 +307,16 @@ export function apply(
     case "edit": {
       const original = riceById(state, action.rice.id);
       const { retail, wholesale, sack, low } = action.rice;
-      const name = action.rice.name.trim();
+      const name = action.rice.name.trim().replace(/\s+/g, " ");
+      if (
+        state.rice.some(
+          (item) =>
+            item.id !== original.id &&
+            item.name.trim().replace(/\s+/g, " ").toLowerCase() ===
+              name.toLowerCase(),
+        )
+      )
+        throw new Error("That rice name already exists. Choose another name.");
       if (!name || name.length > 60)
         throw new Error("Enter a rice name between 1 and 60 characters.");
       if (

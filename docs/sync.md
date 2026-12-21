@@ -5,7 +5,7 @@ The device saves each change in IndexedDB before showing success. IndexedDB is s
 ## Turn on cloud saving
 
 1. Create or choose a Supabase project dedicated to fictional demo data.
-2. Open its SQL Editor and run [the demo snapshot migration](../supabase/migrations/20261221000000_demo_snapshots.sql) once.
+2. Run the SQL files in [supabase/migrations](../supabase/migrations) once in filename order. Projects with the initial table only need the two later migrations. Apply them before upgrading the app.
 3. In the project's authentication settings, enable anonymous sign-ins. An anonymous sign-in creates an isolated account behind the scenes. This demo does not ask for an email address or password. Consult [Supabase's anonymous sign-in guide](https://supabase.com/docs/guides/auth/auth-anonymous) for dashboard settings and abuse prevention.
 4. Copy `.env.example` to `.env.local`. Enter the project's URL and publishable client key in the matching fields. Use the public client key only. Never put a server secret or service role key in the web app.
 5. Start the app again. If using a production build, rebuild after changing these values. Open the app on the checkout device and wait for **Online · All saved**.
@@ -28,9 +28,24 @@ Without both settings the app saves locally and displays **On this device · Clo
 4. Go offline and reconnect again. Confirm the cloud revision and sale count remain unchanged. Restore demo data and repeat the reconnect. Old sales should stay gone after the newer reset revision uploads.
 5. Open the app in a separate browser profile and wait for its own isolated demo row. Direct reads made as that signed-in identity should expose only its own row. The SQL Editor has elevated access, so it is suitable for comparing the two rows, rather than testing a shopper's access.
 
+## Prepare recovery before a device is lost
+
+1. Wait for **Online · All saved**. In Settings choose Recovery Code, then Create New Code. This invalidates any earlier code for this copy.
+2. Save the 64-character code in a password manager outside the browser. Anyone with this code can retrieve the copy. Keep it out of screenshots, chat and Git.
+3. Stop sales on the old device. Open the configured app in a fresh browser profile. Before recording any changes, open Settings and choose Recover Records. Enter the code, select Preview Backup, check the time, receipt count and weight, then choose Confirm Recovery.
+4. Check the recovered stock and receipts. Wait for online saving, then generate a new code on the new browser. A new browser identity gets an independent copy. The old code still references the original profile's copy. Do not sell on both devices.
+
+A changed preview must be reviewed again. Recovery is blocked on a used profile to avoid replacing local work. **Restore Demo Data** resets the current copy, including its online data after upload. Recovery cannot roll back an intentional reset. The server keeps a digest of the code in a private schema. Reading a backup requires an authenticated session and the code.
+
+## Uploads and tabs
+
+The initial upload, a recovery, a reset or a checkpoint mismatch sends a complete copy. Routine uploads send the current rice list, new customers, receipts, payments, movements and reversed receipts. PostgreSQL checks the device and base revision before applying changes. Repeated uploads do not duplicate sales. The database still stores a complete copy.
+
+Idle tabs refresh through browser messages and on focus. A tab with a draft or dialog warns if another tab saved a change. Close the dialog or discard the outdated draft to review current data. A transaction-level revision check prevents stale saves even if notifications fail.
+
 ## Limits
 
-- Use one active checkout browser profile. The cloud copy is write-only from the app's point of view. This version does not download backups or merge edits from several cashiers.
+- Use one active checkout browser profile. Recovery does not merge devices. Without a previously saved code, a lost anonymous session may be unrecoverable.
 - Clearing browser data removes local records and may remove access to the anonymous account. Treat this as a fictional demo and keep the same profile during the presentation.
 - Sync runs while the app is open. A device left offline or closed may have newer records than the cloud copy.
 - The automated store tests exercise IndexedDB and retry behavior using a test uploader. Use the steps above to verify the separate hosted Supabase connection.

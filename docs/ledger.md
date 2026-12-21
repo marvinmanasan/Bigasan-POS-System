@@ -23,8 +23,8 @@ total and posted debt payments, since the cashier returns any change.
 Credit balances total active credit sales minus payments. Customer names are matched
 without regard to case or repeated spaces. An installment adds a payment and leaves
 stock unchanged. A cancelled sale keeps its receipt and adds a movement restoring
-the original weight. A credit sale can be cancelled until a payment is recorded
-for that customer at or after the sale time. Payments are tracked per customer, so
+the original weight. New credit sales record the payment count, so changing the clock cannot hide later installments.
+Older receipts retain a timestamp check. Reversals cannot leave a negative balance. Payments are tracked per customer, so
 the demo blocks cancellation when it cannot safely identify how a later payment
 should be reassigned.
 

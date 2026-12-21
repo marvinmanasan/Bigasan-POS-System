@@ -35,6 +35,10 @@ Anonymous authentication keeps each profile's records separate through row-level
 
 The build pins a patched glob version under workbox-build to remove audit findings. Keep the production PWA build and offline reopen test in dependency upgrade checks. The service worker waits for old tabs to close before activating a new version. Finish current sales, close all app windows and reopen while online after updating.
 
+## Reliability update
+
+The [audit](self-audit.md) records the original findings. The [recovery guide](sync.md) covers incremental uploads and explicit recovery. Recovery.tsx and backup.ts handle confirmation and validation. changes.ts builds incremental uploads. summary.ts aggregates customer balances in one pass. History displays 30 transactions at a time. A Manila midnight timer and focus refresh keep daily totals current. Receipt and device IDs use the same random-byte generator.
+
 ## Release 0.1.0
 
 Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, printer support, supplier costs and cross-device synchronization remain outside scope.
