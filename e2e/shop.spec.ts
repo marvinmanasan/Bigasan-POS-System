@@ -31,6 +31,9 @@ test(
     await expect(dialog).toContainText("270.00");
     await expect(dialog).toContainText("4.5 kg");
     await btn("Close").click();
+    // After a sale the app stays on Sell Rice for the next customer.
+    await expect(page.locator(".co-page")).toBeVisible();
+    await nav("Home");
     await expect(page.locator(".columns")).toContainText("95.5 kg");
     await page.setViewportSize({ width: 390, height: 844 });
     await nav("Sell Rice");
@@ -45,6 +48,8 @@ test(
     await btn("Complete Sale").click();
     await expect(dialog).toContainText("600.00");
     await btn("Close").click();
+    // Phones hide the nav on Sell Rice; Back returns to it.
+    await btn("Back").click();
     await nav("Credit");
     const customer = page.locator(".row").filter({ hasText: "Aling Nena" });
     await customer.click();
@@ -75,6 +80,7 @@ test(
     await offline.close();
     await page.reload();
     await nav("History");
+    await btn("All Sales").click();
     await expect(page.getByText(/^34 receipts/)).toBeVisible();
     await expect(page.locator(".row")).toHaveCount(30);
     const response = live
@@ -323,6 +329,7 @@ test("history pages remain reachable and an open dashboard rolls over at Manila 
   }
   await page.getByRole("button", { name: "Close" }).click();
   await page.locator("nav").getByText("Sales History").click();
+  await page.getByRole("button", { name: "All Sales" }).click();
   await expect(page.locator(".row")).toHaveCount(30);
   await page.getByText("Next", { exact: true }).click();
   await expect(page.locator(".row")).toHaveCount(7);

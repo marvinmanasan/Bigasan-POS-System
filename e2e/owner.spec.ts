@@ -33,8 +33,10 @@ test("GCash sale with a discount prints the store details", async ({
   await expect(receipt).toContainText("GCash · Ref 1012 345 678901");
   await expect(button(page, "Print")).toBeVisible();
   await button(page, "Close").click();
+  await nav(page, "Home");
   await expect(page.locator(".stats")).toContainText("+ ₱100.00 GCash/Maya");
   await nav(page, "Sales History");
+  await button(page, "All Sales").click();
   await page.getByLabel("Payment").selectOption("GCash");
   await expect(page.getByText(/^2 receipts/)).toBeVisible();
 });
@@ -65,10 +67,10 @@ test("credit down payment, undo and owner PIN on cancel", async ({ page }) => {
   await expect(page.locator(".row").first()).toContainText("Cancelled");
   await page.locator(".row").nth(1).click();
   await button(page, "Cancel Sale").click();
-  await page.getByLabel("Owner PIN").fill("1111");
+  await page.getByRole("textbox", { name: "Owner PIN" }).fill("1111");
   await button(page, "Unlock").click();
   await expect(page.getByRole("alert")).toContainText("Wrong PIN");
-  await page.getByLabel("Owner PIN").fill("2468");
+  await page.getByRole("textbox", { name: "Owner PIN" }).fill("2468");
   await button(page, "Unlock").click();
   await expect(page.getByText("Cancel this sale?")).toBeVisible();
 });
