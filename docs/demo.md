@@ -1,0 +1,33 @@
+# Five-minute shop demonstration
+
+Use the built app with the same browser profile throughout. Start with **Settings**, **Restore Demo Data**, then **Restore Data** only if you intend to replace the fictional records. Wait for **Online · All saved**. If the indicator says the cloud is unavailable, demonstrate local saving honestly and postpone the cloud proof.
+
+| Time | Show the shop owner                                                                                                             | Expected result                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | Home                                                                                                                            | ₱695 sales today, ₱175 cash, 517 kg stock, ₱1,420 unpaid credit                                                        |
+| 0:30 | Sell Rice, Dinorado, Retail, Gantang, quantity 2. Enter ₱500 and choose Complete Sale.                                          | 4.5 kg at ₱60/kg, ₱270 total, ₱230 change                                                                              |
+| 1:30 | Close the receipt and open Stock.                                                                                               | Dinorado drops from 100 kg to 95.5 kg. Sinandomeng is low.                                                             |
+| 2:00 | Sell Rice, Dinorado, Kilo, quantity 10, Credit, Aling Nena, Complete Sale.                                                      | ₱600 on credit. Dinorado now weighs 85.5 kg.                                                                           |
+| 2:45 | Open Credit, Aling Nena. Enter 200 and choose Record Payment. Reopen her name.                                                  | ₱200 appears in Payment History. ₱400 remains. Stock stays at 85.5 kg.                                                 |
+| 3:30 | In Chrome DevTools, use Network and select Offline. Keep DevTools open. Sell 1 kilo of Dinorado for exact cash. Reload the tab. | The ₱60 sale remains. Dinorado shows 84.5 kg.                                                                          |
+| 4:30 | Return Network to No throttling. Wait for Online · All saved. Open History, then Home.                                          | Nine receipts including six samples. ₱1,625 sales today, ₱705 cash received, 501.5 kg remaining, ₱1,820 unpaid credit. |
+
+On mobile, tap **Payment** to jump to the payment fields. The bottom action becomes **Complete Sale** when the payment is valid. On Windows, F12 opens DevTools in most Chrome installations. Network emulation applies to the inspected tab. The browser test also opens a second page with the entire browser context offline.
+
+## Short pitch
+
+> Dito po makikita agad ang benta, perang natanggap, natitirang bigas at mga may balanse.
+>
+> Dalawang gantang ng Dinorado. Ayan, apat at kalahating kilo. Sa limang daan, dalawang daan at tatlumpu ang sukli. Bawas na rin sa stock.
+>
+> Kapag Credit, piliin lang ang pangalan. Kahit hulugan ang bayad, nakikita natin ang natitirang balanse. Hindi na mababawasan ulit ang bigas.
+>
+> Kahit walang internet, tuloy ang benta. Pagbalik ng internet, may kopya na rin online. Tingnan natin ang resibo. Isang beses lang pumasok ang benta.
+
+## Other tasks
+
+- **New delivery** — In Stock choose Add Stock beside the right variety. Pick a unit and quantity. Check the new weight before confirming.
+- **Change a sack size or price** — Choose Edit in Stock. Review both per-kilo prices, sack weight and low-stock warning. Save Changes. Existing receipts keep their original values.
+- **Correct a mistake** — Open History, select a receipt, choose Cancel Sale and confirm. Record a replacement if needed. A later payment can block credit cancellation to protect the customer's balance.
+- **Collect the rest** — In Credit choose the customer, Pay Full Balance and Record Payment. Check the dated payment history.
+- **Trouble saving** — Keep the browser open. If an online upload fails, reconnect and use Settings, Try Again. If local saving fails, verify History before retrying. Never clear site data to fix a connection problem.

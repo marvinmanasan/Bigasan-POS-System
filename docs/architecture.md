@@ -1,0 +1,40 @@
+# Architecture and decisions
+
+## In plain English
+
+A cashier needs one dependable record when the internet cuts out. Imagine a notebook at the counter. Each sale fills in one receipt and changes stock on the same page. The app saves that page locally before reporting success. When connected it sends an updated copy to Supabase with an edition number. The cloud rejects older editions and ignores repeat deliveries.
+
+For example, selling two gantang moves Dinorado from 100 kg to 95.5 kg. Uploading the same records five times still leaves 95.5 kg. The automated browser run checked the cloud copy after repeated reconnects.
+
+## Implementation map
+
+| File                | Responsibility                                                              |
+| ------------------- | --------------------------------------------------------------------------- |
+| src/main.tsx        | Navigation, dashboard, history, receipts, confirmations and status          |
+| src/Checkout.tsx    | Retail or wholesale basket, ordering, cash change and credit                |
+| src/Forms.tsx       | Deliveries, settings per rice variety, credit and installments              |
+| src/ledger.ts       | Pure calculation and validation functions, fictional opening records        |
+| src/format.ts       | Peso display, kilograms and Manila day boundaries                           |
+| src/store.ts        | IndexedDB transactions, subscriptions, anonymous authentication and uploads |
+| supabase/migrations | PostgreSQL owner policies and versioned write function                      |
+| vite.config.ts      | React, Tailwind, PWA manifest and service worker file caching               |
+| public              | Original rice-field illustration, logo and install icons                    |
+| src/*.test.ts, e2e  | Business, persistence, database and browser tests                           |
+
+## Why this approach
+
+React and TypeScript share one interface across screen sizes. Dexie wraps IndexedDB, the browser's persistent storage. A service worker caches the built application separately from the shop records. This lets the app reopen offline after a completed initial load.
+
+The original planning model described separate business tables. The demo keeps those relationships inside one versioned JSON snapshot per anonymous account. A single local transaction commits each receipt, inventory movement and customer change together. PostgreSQL stores the newest complete copy in one row. That avoids partial uploads and duplicate deductions while the ledger is small. A new action increments the local revision. An upload retry reuses it. An interrupted upload resumes from the newest local revision the next time the app runs online.
+
+The sync direction is device to cloud. The browser remains authoritative. Avoid multiple active tabs, concurrent cashiers and shared account sessions. Whole snapshots grow with history. A larger business needs separate shop, employee, device, product, sale, line, payment and movement records, unique operation IDs, server validation, recovery and an explicit policy for competing offline sales.
+
+## Privacy and maintenance
+
+Anonymous authentication keeps each profile's records separate through row-level security. It does not verify employee identity. Users can edit their own test data. Public rollout would require abuse controls for anonymous sign-ups, retention rules and secure recovery. Never place server credentials in Vite client variables. The generated app includes the publishable key by design.
+
+The build pins a patched glob version under workbox-build to remove audit findings. Keep the production PWA build and offline reopen test in dependency upgrade checks. The service worker waits for old tabs to close before activating a new version. Finish current sales, close all app windows and reopen while online after updating.
+
+## Release 0.1.0
+
+Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, printer support, supplier costs and cross-device synchronization remain outside scope.

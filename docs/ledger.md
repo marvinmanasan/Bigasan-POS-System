@@ -1,0 +1,40 @@
+# Sales, stock, and credit data
+
+The rules in [src/ledger.ts](../src/ledger.ts) update a copy of the saved shop data.
+Save that copy as a single change so a receipt and its stock deduction stay together.
+
+| Record         | Meaning                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Rice           | Current stock, retail and wholesale prices per kilo, sack weight, and low-stock threshold     |
+| Sale           | Time, permanent ID, original line details, total, and either cash tender or a credit customer |
+| Payment        | A named customer's installment or full payment                                                |
+| Stock movement | Opening stock, delivery, sale deduction, or cancellation reversal                             |
+
+A kilo weighs 1,000 grams. A gantang weighs 2,250 grams. Each variety sets its own
+sack weight. The ledger stores weight in whole grams and money in centavos.
+Each line rounds once to the nearest centavo, with half centavos rounded up.
+Receipts retain the original conversion and price even after settings change.
+
+For two gantang of Dinorado at ₱60/kg, the sale weighs 4.5 kg and totals ₱270.
+If the customer hands over ₱500, the receipt shows ₱230 change.
+Sales totals include both cash and credit sales. Cash received uses the cash sale
+total and posted debt payments, since the cashier returns any change.
+
+Credit balances total active credit sales minus payments. Customer names are matched
+without regard to case or repeated spaces. An installment adds a payment and leaves
+stock unchanged. A cancelled sale keeps its receipt and adds a movement restoring
+the original weight. A credit sale can be cancelled until a payment is recorded
+for that customer at or after the sale time. Payments are tracked per customer, so
+the demo blocks cancellation when it cannot safely identify how a later payment
+should be reassigned.
+
+Restoring the demo creates five fictional varieties and six sample sales.
+Three sales use today's date in Philippine time, with timestamps capped at
+the reset time. Earlier records include Mang Tony's ₱450 installment.
+Dinorado starts at 100 kg, Sinandomeng at 12 kg, and Aling Nena owes ₱0.
+Mang Tony owes ₱900, and Ate Liza owes ₱520. The dates advance with each
+reset while the opening stock, balances, and amounts stay the same.
+
+The [ledger tests](../src/ledger.test.ts) cover conversion, price, change, stock,
+receipt snapshots, installments, and cancellations. The UI and database tests
+cover persistence, retry, and duplicate submission.

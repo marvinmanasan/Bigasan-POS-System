@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.log
+*.local
+.supabase/
+supabase/.temp/
+.vscode/
+.tmp/
