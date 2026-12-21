@@ -86,7 +86,9 @@ export default function Settings({
   const pinMismatch = !!pinAgain && pin !== pinAgain;
   return (
     <>
-      <h1>{t("Settings")}</h1>
+      <div className="stock-head">
+        <h1>{t("Settings")}</h1>
+      </div>
       <section className="panel settings">
         <h2>
           <Store size={20} /> {t("Store Details")}

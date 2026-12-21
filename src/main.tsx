@@ -833,12 +833,14 @@ function App() {
                   {t("Export")}
                 </button>
               </div>
-              <div className="choices">
+              <div
+                className="stock-tabs mt"
+                role="group"
+                aria-label={t("Sales History")}
+              >
                 {["Today", "All Sales"].map((label, i) => (
                   <button
-                    className={
-                      "btn " + (todayOnly === !i ? "primary" : "secondary")
-                    }
+                    aria-pressed={todayOnly === !i}
                     key={label}
                     onClick={() => {
                       filter(!i);

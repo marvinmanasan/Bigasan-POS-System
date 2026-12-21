@@ -899,9 +899,46 @@ dialog[open] {
   align-items: center;
   gap: 10px;
 }
+/* One page header for every screen: title and summary on the left,
+   actions on the right. Phones stack the actions under the title. */
 .stock-head {
   justify-content: space-between;
   flex-wrap: wrap;
+  min-height: 56px;
+}
+.stock-head > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.stock-head h1 {
+  margin: 0;
+}
+.stock-head .sub {
+  margin: 2px 0 0;
+}
+@media (max-width: 560px) {
+  .stock-head {
+    display: grid;
+    justify-content: stretch;
+    gap: 10px;
+  }
+  .stock-head > .btn,
+  .stock-head > .choices,
+  .stock-head > .choices .btn {
+    width: 100%;
+  }
+  .stock-head > .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* The same segmented control for Stock, Reports and Sales History. */
+.stock-tabs {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 14px;
+  background: #eef2ec;
 }
 .stock-tools {
   display: flex;
@@ -961,8 +998,9 @@ dialog[open] {
   padding: 8px 18px;
 }
 .stock-tabs button[aria-pressed="true"] {
-  background: #e2efe5;
+  background: white;
   color: var(--green);
+  box-shadow: var(--control-shadow);
 }
 .stock .grow + div {
   min-width: 88px;
@@ -1043,6 +1081,9 @@ dialog[open] {
   }
   .stock-search input[type="search"] {
     max-width: none;
+  }
+  .stock-tabs {
+    width: 100%;
   }
   .stock-tabs button {
     flex: 1;
@@ -1236,7 +1277,7 @@ dialog[open] {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
+  margin: 0 44px 12px 0;
   padding: 10px 14px;
   border-radius: 12px;
   background: #e8f3e8;
