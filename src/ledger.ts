@@ -710,7 +710,7 @@ export function seed(now = Date.now()): State {
   const manilaOffset = 8 * hour;
   const manilaMidnight =
     Math.floor((now + manilaOffset) / day) * day - manilaOffset;
-  const openingAt = manilaMidnight - 3 * day + 7 * hour;
+  const openingAt = manilaMidnight - 7 * day + 7 * hour;
   const rice: Rice[] = [
     {
       id: "dinorado",
@@ -720,7 +720,7 @@ export function seed(now = Date.now()): State {
       wholesale: 5_600,
       sack: 50_000,
       low: 20_000,
-      stock: 104_250,
+      stock: 109_250,
     },
     {
       id: "sinandomeng",
@@ -730,7 +730,7 @@ export function seed(now = Date.now()): State {
       wholesale: 5_100,
       sack: 50_000,
       low: 15_000,
-      stock: 13_000,
+      stock: 15_000,
     },
     {
       id: "jasmine",
@@ -740,7 +740,7 @@ export function seed(now = Date.now()): State {
       wholesale: 6_100,
       sack: 25_000,
       low: 25_000,
-      stock: 258_000,
+      stock: 287_000,
     },
     {
       id: "regular",
@@ -750,7 +750,7 @@ export function seed(now = Date.now()): State {
       wholesale: 4_500,
       sack: 50_000,
       low: 20_000,
-      stock: 110_000,
+      stock: 120_000,
     },
     {
       id: "premium",
@@ -760,7 +760,7 @@ export function seed(now = Date.now()): State {
       wholesale: 5_400,
       sack: 25_000,
       low: 20_000,
-      stock: 125_000,
+      stock: 131_750,
     },
   ];
   const opening: State = {
@@ -789,6 +789,76 @@ export function seed(now = Date.now()): State {
     })),
   };
   const entries: { id: string; at: number; action: Action }[] = [
+    // Earlier days give the sales chart a week of history.
+    {
+      id: "demo-sale-w1",
+      at: manilaMidnight - 6 * day + 9 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[2], "Sack", 1, true)],
+        cash: 152_500,
+        customer: null,
+        wholesale: true,
+      },
+    },
+    {
+      id: "demo-sale-w2",
+      at: manilaMidnight - 5 * day + 10 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[0], "Kilo", 5, false)],
+        cash: 30_000,
+        customer: null,
+        wholesale: false,
+        method: "GCash",
+        reference: "1012 345 678901",
+      },
+    },
+    {
+      id: "demo-sale-w3",
+      at: manilaMidnight - 4 * day + 8 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[3], "Kilo", 10, false)],
+        cash: 50_000,
+        customer: null,
+        wholesale: false,
+      },
+    },
+    {
+      id: "demo-sale-w4",
+      at: manilaMidnight - 4 * day + 14 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[2], "Kilo", 4, false)],
+        cash: 30_000,
+        customer: null,
+        wholesale: false,
+      },
+    },
+    {
+      id: "demo-sale-w5",
+      at: manilaMidnight - 3 * day + 9 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[4], "Gantang", 3, false)],
+        cash: 39_150,
+        customer: null,
+        wholesale: false,
+      },
+    },
+    {
+      id: "demo-sale-w6",
+      at: manilaMidnight - 3 * day + 16 * hour,
+      action: {
+        type: "sale",
+        lines: [line(rice[1], "Kilo", 2, false)],
+        cash: 11_000,
+        customer: null,
+        wholesale: false,
+        method: "Maya",
+      },
+    },
     {
       id: "demo-sale-1",
       at: manilaMidnight - 2 * day + 8 * hour,

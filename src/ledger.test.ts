@@ -197,7 +197,7 @@ describe("customer credit", () => {
     expect(opening.rice).toHaveLength(5);
     expect(opening.rice[0].stock).toBe(100_000);
     expect(opening.rice[1].stock).toBe(12_000);
-    expect(opening.sales).toHaveLength(6);
+    expect(opening.sales).toHaveLength(12);
     expect(opening.sales.filter((sale) => sale.at >= midnight)).toHaveLength(3);
     expect(opening.sales.every((sale) => sale.at <= now)).toBe(true);
     expect(opening.payments[0].at).toBeLessThan(midnight);

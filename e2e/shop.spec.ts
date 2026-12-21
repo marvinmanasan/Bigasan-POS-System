@@ -75,7 +75,8 @@ test(
     await offline.close();
     await page.reload();
     await nav("History");
-    await expect(page.locator(".row")).toHaveCount(28);
+    await expect(page.getByText(/^34 receipts/)).toBeVisible();
+    await expect(page.locator(".row")).toHaveCount(30);
     const response = live
       ? page.waitForResponse(
           (r) =>
@@ -198,8 +199,8 @@ test("adding a new customer cannot silently charge an existing namesake", async 
     .locator(".co-summary")
     .getByText("Credit", { exact: true })
     .click();
-  await page.getByText("Add fictional customer").click();
-  const name = page.getByLabel("Fictional customer name");
+  await page.getByText("Add new customer").click();
+  const name = page.getByLabel("Customer name");
   const complete = page.getByRole("button", { name: "Complete Sale" });
   await name.fill("  mang   TONY ");
   await expect(complete).toBeDisabled({ timeout: 1500 });
@@ -249,7 +250,7 @@ test(
       await expect(other.getByRole("alert")).toContainText("No backup");
       await field.fill(code);
       await other.getByText("Preview Backup").click();
-      await expect(other.getByText(/6 receipts/)).toBeVisible();
+      await expect(other.getByText(/12 receipts/)).toBeVisible();
       await page.locator("nav").getByText("Sell Rice").click();
       await page.locator(".co-variety").first().click();
       await page.locator("#co-quantity").fill("1");
@@ -260,7 +261,7 @@ test(
       await other.getByText("Confirm Recovery").click();
       await expect(other.getByRole("alert")).toContainText("backup changed");
       await other.getByText("Preview Backup").click();
-      await expect(other.getByText(/7 receipts/)).toBeVisible();
+      await expect(other.getByText(/13 receipts/)).toBeVisible();
       await other.getByText("Confirm Recovery").click();
       await expect(other.locator(".columns")).toContainText("99 kg");
       await expect(other.locator(".status")).toContainText("All saved");
@@ -324,7 +325,7 @@ test("history pages remain reachable and an open dashboard rolls over at Manila 
   await page.locator("nav").getByText("Sales History").click();
   await expect(page.locator(".row")).toHaveCount(30);
   await page.getByText("Next", { exact: true }).click();
-  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(page.locator(".row")).toHaveCount(7);
   await page.getByText("Previous", { exact: true }).click();
   await expect(page.locator(".row")).toHaveCount(30);
   const now = await page.evaluate(() => Date.now());
