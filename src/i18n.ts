@@ -102,15 +102,11 @@ const fil: Record<string, string> = {
   "Enter the owner PIN to continue.": "Ilagay ang PIN ng may-ari para tumuloy.",
   "Wrong PIN. Try again.": "Mali ang PIN. Subukan ulit.",
   Unlock: "Buksan",
-  "Leave checkout?": "Iwan ang bentahan?",
   "Restore demo data?": "Ibalik ang demo data?",
   "Cancel this sale?": "Kanselahin ang bentang ito?",
-  "Your unsaved sale will be discarded.":
-    "Mabubura ang hindi pa naitatalang benta.",
   "This restores the rice and reverses the sale amount. The receipt stays in history.":
     "Ibabalik ang bigas sa stock at babawiin ang halaga. Mananatili ang resibo sa listahan.",
   "Go Back": "Bumalik",
-  "Discard Sale": "Itapon ang Benta",
   "Restore Data": "Ibalik ang Data",
   "Yes, Cancel Sale": "Oo, Kanselahin",
   "Sale saved": "Naitala ang benta",

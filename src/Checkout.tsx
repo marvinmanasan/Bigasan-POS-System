@@ -956,18 +956,18 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
         </button>
       </div>
       <dialog className="co-dialog" ref={dialog} aria-labelledby="co-discard">
-        <h2 id="co-discard">Cancel this sale?</h2>
-        <p>Your current selections will be cleared.</p>
+        <h2 id="co-discard">{t("Discard this order?")}</h2>
+        <p>{t("The rice and payment you entered will be cleared.")}</p>
         <div>
           <button
             type="button"
             className="co-add"
             onClick={() => dialog.current?.close()}
           >
-            Keep selling
+            {t("Keep selling")}
           </button>
           <button type="button" className="co-discard" onClick={back}>
-            Cancel sale
+            {t("Discard")}
           </button>
         </div>
       </dialog>

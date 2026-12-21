@@ -949,14 +949,14 @@ function App() {
             <>
               <h2>
                 {modal.kind === "leave"
-                  ? t("Leave checkout?")
+                  ? t("Discard this order?")
                   : modal.kind === "reset"
                     ? t("Restore demo data?")
                     : t("Cancel this sale?")}
               </h2>
               <p className="sub">
                 {modal.kind === "leave"
-                  ? t("Your unsaved sale will be discarded.")
+                  ? t("The rice and payment you entered will be cleared.")
                   : modal.kind === "reset"
                     ? t(
                         "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.",
@@ -967,7 +967,7 @@ function App() {
               </p>
               <div className="choices">
                 <button className="btn secondary" onClick={close}>
-                  {t("Go Back")}
+                  {modal.kind === "leave" ? t("Keep selling") : t("Go Back")}
                 </button>
                 <button
                   className="btn danger"
@@ -981,7 +981,7 @@ function App() {
                   }
                 >
                   {modal.kind === "leave"
-                    ? t("Discard Sale")
+                    ? t("Discard")
                     : modal.kind === "reset"
                       ? t("Restore Data")
                       : t("Yes, Cancel Sale")}

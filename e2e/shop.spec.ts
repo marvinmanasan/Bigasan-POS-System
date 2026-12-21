@@ -302,7 +302,7 @@ test("two tabs update idle views and protect checkout drafts", async ({
   await expect(other.locator(".status")).toContainText("Records changed");
   await expect(other.locator("#co-quantity")).toHaveValue("3");
   await other.getByText("Back", { exact: true }).click();
-  await other.getByText("Cancel sale", { exact: true }).click();
+  await other.getByText("Discard", { exact: true }).click();
   await expect(other.locator(".columns")).toContainText("102 kg");
 });
 
