@@ -90,3 +90,13 @@
     font-size: 0.92rem;
   }
 }
+.rp-form-history li > strong {
+  white-space: nowrap;
+  text-align: end;
+}
+.rp-form-history li > strong small,
+.rp-form-history li > span small {
+  display: block;
+  font-weight: 500;
+  color: #52655b;
+}

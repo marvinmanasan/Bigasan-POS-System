@@ -12,6 +12,7 @@ import {
 import type { Form } from "./Forms";
 import type { State } from "./ledger";
 import { money, kg, stamp } from "./format";
+import { t } from "./i18n";
 
 export default function Stock({
   state,
@@ -44,6 +45,12 @@ export default function Stock({
             matches(riceById.get(m.riceId)?.name ?? ""),
         )
       : state.movements;
+  const active = state.rice.filter((r) => !r.archived);
+  const value = active.reduce(
+    (sum, r) => sum + Math.round((r.stock * (r.cost ?? 0)) / 1000),
+    0,
+  );
+  const uncosted = active.filter((r) => !r.cost).length;
   const labels = {
     delivery: "Delivery",
     opening: "Opening stock",
@@ -54,7 +61,13 @@ export default function Stock({
   return (
     <>
       <div className="stock-head">
-        <h1>Stock</h1>
+        <div>
+          <h1>{t("Stock")}</h1>
+          <p className="sub">
+            {t("Stock value at cost")} {money(value)}
+            {uncosted ? ` · ${uncosted} ${t("without cost")}` : ""}
+          </p>
+        </div>
         <button
           className="btn primary"
           onClick={() => {
@@ -124,6 +137,13 @@ export default function Stock({
                   <time style={{ whiteSpace: "nowrap" }}>{stamp(m.at)}</time>
                 </small>
                 {m.reason && <small>{m.reason}</small>}
+                {(m.supplier || m.cost) && (
+                  <small>
+                    {[m.supplier, m.cost ? money(m.cost) : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                )}
               </div>
               <b className={m.grams < 0 ? "warn" : ""}>
                 {m.grams > 0 ? "+" : ""}
@@ -160,6 +180,11 @@ export default function Stock({
                       Wholesale {money(r.wholesale)}/kg
                     </span>
                     <span className="sack">{kg(r.sack)}/sack</span>
+                    <span className="sack">
+                      {r.cost
+                        ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
+                        : t("No cost set")}
+                    </span>
                   </small>
                 </div>
                 {!archived && (
