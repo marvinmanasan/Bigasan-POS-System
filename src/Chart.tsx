@@ -56,7 +56,18 @@ export default function Chart({
                     : "hidden",
               }}
             >
-              {b.label.split(" ").slice(0, 2).join(" ")}
+              {(() => {
+                // "Dec 15": on narrow screens only the day number shows.
+                const [month, date] = b.label.split(" ");
+                return date ? (
+                  <>
+                    <span className="chart-month">{month} </span>
+                    {date}
+                  </>
+                ) : (
+                  month
+                );
+              })()}
             </small>
           </button>
         ))}

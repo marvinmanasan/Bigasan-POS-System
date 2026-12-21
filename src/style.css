@@ -939,7 +939,12 @@ dialog[open] {
 .stock-search button:hover {
   background: #e2efe5;
 }
+.stock-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .stock-tabs button {
+  white-space: nowrap;
   border-radius: 11px;
   min-height: 48px;
   font-weight: 650;
@@ -1270,6 +1275,9 @@ dialog[open] {
   }
   .chart-plot {
     height: 140px;
+  }
+  .chart-month {
+    display: none;
   }
   .settings-form {
     grid-template-columns: 1fr;
