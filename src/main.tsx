@@ -32,6 +32,7 @@ import {
   Download,
   Lock,
   UserPlus,
+  CircleHelp,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
@@ -83,7 +84,8 @@ type Modal =
   | { kind: "receipt" | "void"; id: string }
   | { kind: "reset" }
   | { kind: "leave"; page: Page }
-  | { kind: "pin"; then: () => void };
+  | { kind: "pin"; then: () => void }
+  | { kind: "help" };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const unlockFor = 5 * 60_000;
 const filters = [
@@ -140,6 +142,47 @@ function PinCheck({ hash, done }: { hash: string; done: () => void }) {
         {t("Unlock")}
       </button>
     </form>
+  );
+}
+
+const guide = [
+  [
+    "Sell rice",
+    "Tap a rice, pick kilo, gantang or sack, then tap a quantity. Add another rice if the customer buys more than one kind.",
+  ],
+  [
+    "Get paid",
+    "Choose Cash, GCash, Maya or Credit. For cash, type what the customer gave or tap a quick amount. The change shows right away.",
+  ],
+  [
+    "Fix a mistake",
+    "Right after a sale, tap Undo Sale within 60 seconds. Later, the owner cancels the sale from Sales History with the PIN.",
+  ],
+  [
+    "End of day",
+    "In Reports, choose Close Today and count the cash drawer. The app shows if it is short or over.",
+  ],
+  ["Keyboard", "Enter completes a ready sale. Number keys 1 to 9 pick a rice."],
+] as const;
+
+function Help({ close }: { close: () => void }) {
+  return (
+    <div className="help-guide">
+      <h2>
+        <CircleHelp size={22} /> {t("Quick guide")}
+      </h2>
+      <ol>
+        {guide.map(([title, text]) => (
+          <li key={title} className={title === "Keyboard" ? "keys" : undefined}>
+            <strong>{t(title)}</strong>
+            <p>{t(text)}</p>
+          </li>
+        ))}
+      </ol>
+      <button className="btn primary wide" onClick={close}>
+        {t("Got it")}
+      </button>
+    </div>
   );
 }
 
@@ -540,35 +583,45 @@ function App() {
               <img src="/mark.svg" alt="" />
               Bigasan
             </div>
-            <button
-              className={
-                "status " + (online ? "" : local ? "local" : "waiting")
-              }
-              onClick={() => void sync()}
-              aria-live="polite"
-              title={t(status)}
-            >
-              {online ? (
-                <CloudCheck size={19} />
-              ) : local ? (
-                <CheckCircle2 size={19} />
-              ) : (
-                <CloudOff size={19} />
-              )}
-              <span className="status-long">
-                {local ? t("Saved on this device") : t(status)}
-              </span>
-              <span className="status-short">
-                {online || local ? t("Saved") : t("Offline")}
-              </span>
-            </button>
-            <button
-              className="mobile gear"
-              aria-label={t("Settings")}
-              onClick={() => nav("Settings")}
-            >
-              <Settings />
-            </button>
+            <div className="top-actions">
+              <button
+                className="secondary help"
+                aria-label={t("Help")}
+                onClick={() => show({ kind: "help" })}
+              >
+                <CircleHelp />
+                <span className="desktop">{t("Help")}</span>
+              </button>
+              <button
+                className={
+                  "status " + (online ? "" : local ? "local" : "waiting")
+                }
+                onClick={() => void sync()}
+                aria-live="polite"
+                title={t(status)}
+              >
+                {online ? (
+                  <CloudCheck size={19} />
+                ) : local ? (
+                  <CheckCircle2 size={19} />
+                ) : (
+                  <CloudOff size={19} />
+                )}
+                <span className="status-long">
+                  {local ? t("Saved on this device") : t(status)}
+                </span>
+                <span className="status-short">
+                  {online || local ? t("Saved") : t("Offline")}
+                </span>
+              </button>
+              <button
+                className="mobile gear"
+                aria-label={t("Settings")}
+                onClick={() => nav("Settings")}
+              >
+                <Settings />
+              </button>
+            </div>
           </header>
           {page === "Home" && (
             <>
@@ -996,6 +1049,8 @@ function App() {
                 then();
               }}
             />
+          ) : modal.kind === "help" ? (
+            <Help close={close} />
           ) : modal.kind === "receipt" && sale ? (
             <Receipt
               sale={sale}
