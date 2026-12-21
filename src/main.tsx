@@ -201,6 +201,8 @@ function App() {
   const [paidFilter, setPaidFilter] = useState<(typeof filters)[number]>("All");
   const [unlocked, setUnlocked] = useState(0);
   const [fresh, setFresh] = useState("");
+  // A new number gives the next customer an empty checkout.
+  const [round, nextRound] = useState(0);
   const [, relabel] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
   const [now, tick] = useState(Date.now);
@@ -271,7 +273,9 @@ function App() {
       else await resetDemo();
       tick(Date.now());
       if (action?.type === "sale") {
-        go("Home");
+        // Stay on Sell Rice so the next customer is one tap away.
+        go("Sell Rice");
+        nextRound((n) => n + 1);
         const id = getSnapshot().state!.sales[0].id;
         setFresh(id);
         show({ kind: "receipt", id });
@@ -672,6 +676,7 @@ function App() {
               </section>
             ) : (
               <Checkout
+                key={round}
                 state={{ ...state, rice: activeRice }}
                 back={() => go("Home")}
                 save={submit}
