@@ -397,8 +397,8 @@ const fil: Record<string, string> = {
     "Walang naka-archive. Puwedeng i-archive ang klase kapag ubos na ang stock.",
   "No active varieties. Add a variety or restore one from Archived.":
     "Walang aktibong klase. Magdagdag o ibalik mula sa Naka-archive.",
-  "Retail {price}/kg": "Retail {price}/kg",
-  "Wholesale {price}/kg": "Wholesale {price}/kg",
+  "{price}/kg retail": "{price}/kg retail",
+  "{price}/kg wholesale": "{price}/kg wholesale",
   "{weight}/sack": "{weight}/sako",
   Restore: "Ibalik",
   "Add Stock": "Dagdag Stock",

@@ -17,9 +17,14 @@ import { t, tr } from "./i18n";
 export default function Stock({
   state,
   open,
+  owner,
+  unlock,
 }: {
   state: State;
   open: (form: Form) => void;
+  /** False while the owner PIN is on and locked: cost and margin stay hidden. */
+  owner: boolean;
+  unlock: () => void;
 }) {
   const [tab, setTab] = useState("Active");
   const [limit, setLimit] = useState(20);
@@ -67,8 +72,21 @@ export default function Stock({
         <div>
           <h1>{t("Stock")}</h1>
           <p className="sub">
-            {t("Stock value at cost")} {money(value)}
-            {uncosted ? ` · ${uncosted} ${t("without cost")}` : ""}
+            {owner ? (
+              <>
+                {t("Stock value at cost")} {money(value)}
+                {uncosted ? ` · ${uncosted} ${t("without cost")}` : ""}
+              </>
+            ) : (
+              <>
+                {t(
+                  "Cost and margin are hidden. Unlock with the owner PIN to see them.",
+                )}{" "}
+                <button type="button" className="link" onClick={unlock}>
+                  {t("Show cost")}
+                </button>
+              </>
+            )}
           </p>
         </div>
         <button
@@ -183,21 +201,23 @@ export default function Stock({
                   <h3>{r.name}</h3>
                   <small>
                     <span>
-                      {tr("Retail {price}/kg", { price: money(r.retail) })}
+                      {tr("{price}/kg retail", { price: money(r.retail) })}
                     </span>
                     <span className="sack">
-                      {tr("Wholesale {price}/kg", {
+                      {tr("{price}/kg wholesale", {
                         price: money(r.wholesale),
                       })}
                     </span>
                     <span className="sack">
                       {tr("{weight}/sack", { weight: kg(r.sack) })}
                     </span>
-                    <span className="sack">
-                      {r.cost
-                        ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
-                        : t("No cost set")}
-                    </span>
+                    {owner && (
+                      <span className="sack">
+                        {r.cost
+                          ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
+                          : t("No cost set")}
+                      </span>
+                    )}
                   </small>
                 </div>
                 {!archived && (

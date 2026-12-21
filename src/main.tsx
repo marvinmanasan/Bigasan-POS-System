@@ -725,7 +725,14 @@ function App() {
                 onDirty={setDirty}
               />
             ))}
-          {page === "Stock" && <Stock state={state} open={open} />}
+          {page === "Stock" && (
+            <Stock
+              state={state}
+              open={open}
+              owner={!pinOn || now < unlocked}
+              unlock={() => guard(() => tick(Date.now()))}
+            />
+          )}
           {page === "Credit" && (
             <>
               <div className="stock-head">
