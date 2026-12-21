@@ -948,11 +948,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 ?.scrollIntoView({ block: "end" });
           }}
         >
-          {saving
-            ? t("Saving…")
-            : ready
-              ? t("Complete Sale")
-              : t("Payment")}
+          {saving ? t("Saving…") : ready ? t("Complete Sale") : t("Payment")}
         </button>
       </div>
       <dialog className="co-dialog" ref={dialog} aria-labelledby="co-discard">

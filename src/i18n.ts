@@ -358,8 +358,7 @@ const fil: Record<string, string> = {
   "Cash received is less than the total.":
     "Kulang ang perang tinanggap sa kabuuan.",
   "Choose or add a customer.": "Pumili o magdagdag ng customer.",
-  "Fix the message above to continue.":
-    "Ayusin ang nasa itaas para tumuloy.",
+  "Fix the message above to continue.": "Ayusin ang nasa itaas para tumuloy.",
   "Keep the reference under 40 characters.":
     "Panatilihing wala pang 40 character ang reference.",
   // Receipt
@@ -375,14 +374,15 @@ const fil: Record<string, string> = {
   "Online · All saved": "Online · Naka-save lahat",
   "Records changed · Review before saving":
     "May nagbago · Tingnan bago mag-save",
-  "Records changed · Reopen this screen": "May nagbago · Buksan ulit ang screen",
+  "Records changed · Reopen this screen":
+    "May nagbago · Buksan ulit ang screen",
   "Opening…": "Binubuksan…",
   "Saving online…": "Sine-save online…",
   "Search sales": "Hanapin ang benta",
   "{page} of {pages}": "{page} sa {pages}",
   "Has balance": "May balanse",
   "Last activity {date}": "Huling galaw {date}",
-  "Help": "Tulong",
+  Help: "Tulong",
   // Stock
   "Add Rice Variety": "Magdagdag ng Klase",
   Active: "Aktibo",
@@ -541,8 +541,7 @@ const fil: Record<string, string> = {
     "Tingnan ang dami at natitirang stock.",
   "That rice name already exists. Choose another name.":
     "May ganyang pangalan na. Pumili ng iba.",
-  "Enter an expense amount above zero.":
-    "Maglagay ng gastos na higit sa zero.",
+  "Enter an expense amount above zero.": "Maglagay ng gastos na higit sa zero.",
   // Help
   "How to use": "Paano gamitin",
   "Quick guide": "Mabilis na gabay",

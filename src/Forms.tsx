@@ -269,11 +269,7 @@ function Delivery({
         type="submit"
         disabled={!canSave || pending}
       >
-        {remove
-          ? t("Review Removal")
-          : pending
-            ? t("Adding…")
-            : t("Add Stock")}
+        {remove ? t("Review Removal") : pending ? t("Adding…") : t("Add Stock")}
       </button>
     </form>
   );
@@ -439,11 +435,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
         type="submit"
         disabled={!action || pending}
       >
-        {pending
-          ? t("Saving…")
-          : isNew
-            ? t("Add Variety")
-            : t("Save Changes")}
+        {pending ? t("Saving…") : isNew ? t("Add Variety") : t("Save Changes")}
       </button>
     </form>
   );

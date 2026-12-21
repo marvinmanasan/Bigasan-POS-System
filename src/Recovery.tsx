@@ -156,7 +156,9 @@ export default function Recovery({
                 {tr("Saved {date} · {receipts} receipts · {weight} of rice", {
                   date: stamp(Date.parse(backup.savedAt)),
                   receipts: backup.state.sales.length,
-                  weight: kg(backup.state.rice.reduce((n, r) => n + r.stock, 0)),
+                  weight: kg(
+                    backup.state.rice.reduce((n, r) => n + r.stock, 0),
+                  ),
                 })}
               </p>
               <p>
