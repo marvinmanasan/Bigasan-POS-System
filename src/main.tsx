@@ -569,15 +569,43 @@ function App() {
                 <div>
                   {shop?.name && <p className="hero-shop">{shop.name}</p>}
                   <h1>{t("Store Overview")}</h1>
-                  <button
-                    className="btn primary sell"
-                    onClick={() => go("Sell Rice")}
-                  >
-                    <ShoppingBasket />
-                    {t("Sell Rice")}
-                  </button>
                 </div>
+                <button
+                  className="btn primary sell"
+                  onClick={() => go("Sell Rice")}
+                >
+                  <ShoppingBasket />
+                  {t("Sell Rice")}
+                </button>
               </div>
+              {(low.length > 0 || overdue.length > 0) && (
+                <div className="alerts">
+                  {low.length > 0 && (
+                    <button className="alert" onClick={() => go("Stock")}>
+                      <CircleAlert size={19} aria-hidden="true" />
+                      {tr(
+                        low.length === 1
+                          ? "{n} rice is low on stock"
+                          : "{n} rice varieties are low on stock",
+                        { n: low.length },
+                      )}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  )}
+                  {overdue.length > 0 && (
+                    <button className="alert red" onClick={() => go("Credit")}>
+                      <CircleAlert size={19} aria-hidden="true" />
+                      {tr(
+                        overdue.length === 1
+                          ? "{n} customer is past due"
+                          : "{n} customers are past due",
+                        { n: overdue.length },
+                      )}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="stats panel">
                 {stats.map(({ label, value, icon: Icon, detail, ...rest }) => (
                   <button

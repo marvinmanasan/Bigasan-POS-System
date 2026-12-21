@@ -561,6 +561,10 @@ const fil: Record<string, string> = {
   "Enter completes a ready sale. Number keys 1 to 9 pick a rice.":
     "Enter para tapusin ang handang benta. Numero 1 hanggang 9 para pumili ng bigas.",
   "Got it": "Sige",
+  "{n} rice is low on stock": "{n} klase ng bigas ang paubos",
+  "{n} rice varieties are low on stock": "{n} klase ng bigas ang paubos",
+  "{n} customer is past due": "{n} customer ang lampas sa takdang araw",
+  "{n} customers are past due": "{n} customer ang lampas sa takdang araw",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;
