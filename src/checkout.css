@@ -806,7 +806,7 @@
   white-space: nowrap;
 }
 .co-quantity-shortcuts {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
 }
 .co-quantity-shortcuts button[aria-pressed="true"] {
   background: #dcefe1;
@@ -825,7 +825,7 @@
   font: 600 0.75rem/1.4 inherit;
   text-align: center;
 }
-@media (hover: none) {
+@media (hover: none), (max-width: 760px) {
   .co-key {
     display: none;
   }
