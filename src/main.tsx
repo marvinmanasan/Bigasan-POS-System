@@ -430,6 +430,8 @@ function App() {
     year: "numeric",
   });
   const online = status.startsWith("Online");
+  // Cloud saving is off on purpose, so nothing is wrong: show it calmly.
+  const local = status.includes("not set up");
   const sale =
     modal && "id" in modal
       ? state.sales.find((s) => s.id === modal.id)
@@ -540,19 +542,25 @@ function App() {
               Bigasan
             </div>
             <button
-              className={"status " + (online ? "" : "waiting")}
+              className={
+                "status " + (online ? "" : local ? "local" : "waiting")
+              }
               onClick={() => void sync()}
               aria-live="polite"
               title={t(status)}
             >
-              {online ? <CloudCheck size={19} /> : <CloudOff size={19} />}
-              <span className="status-long">{t(status)}</span>
+              {online ? (
+                <CloudCheck size={19} />
+              ) : local ? (
+                <CheckCircle2 size={19} />
+              ) : (
+                <CloudOff size={19} />
+              )}
+              <span className="status-long">
+                {local ? t("Saved on this device") : t(status)}
+              </span>
               <span className="status-short">
-                {online
-                  ? t("Saved")
-                  : status.includes("not set up")
-                    ? t("This device")
-                    : t("Offline")}
+                {online || local ? t("Saved") : t("Offline")}
               </span>
             </button>
             <button

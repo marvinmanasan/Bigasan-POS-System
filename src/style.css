@@ -226,7 +226,11 @@ main {
   padding: 8px 12px;
   background: #e8f3e8;
   border-radius: 30px;
-  min-height: 40px;
+  min-height: 44px;
+}
+.status.local {
+  background: #eef1ec;
+  color: #3f5248;
 }
 .waiting,
 .gold,
@@ -619,7 +623,7 @@ main {
     padding: 6px 9px;
   }
   .mobile.gear {
-    width: 38px;
+    width: 44px;
   }
   .metric > div {
     font-size: 13px;

@@ -10,7 +10,7 @@ test("find rice, rename it and check original activity names offline", async ({
       requests.push(request.method());
   });
   await page.goto("/");
-  await expect(page.locator(".status")).toContainText("Cloud not set up");
+  await expect(page.locator(".status")).toContainText("Saved on this device");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("nav").getByText("Stock").click();
   await context.setOffline(true);
