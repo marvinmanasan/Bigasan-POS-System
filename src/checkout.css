@@ -767,3 +767,28 @@
     gap: 9px;
   }
 }
+.co-switch.co-methods {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.co-switch.co-methods > button {
+  padding-inline: 4px;
+  gap: 5px;
+}
+@media (max-width: 420px) {
+  .co-switch.co-methods > button svg {
+    display: none;
+  }
+}
+.co-low {
+  color: #9a5b00;
+  font-weight: 650;
+}
+.co-discount {
+  margin-top: 12px;
+}
+.co-discount-link {
+  margin: 10px 0 2px;
+}
+.co-discount-link:disabled {
+  opacity: 0.5;
+}
