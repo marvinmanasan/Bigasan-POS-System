@@ -805,3 +805,11 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.co-quantity-shortcuts {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.co-quantity-shortcuts button[aria-pressed="true"] {
+  background: #dcefe1;
+  border-color: var(--co-green);
+  color: #104a36;
+}

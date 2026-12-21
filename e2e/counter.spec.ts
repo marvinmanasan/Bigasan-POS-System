@@ -11,12 +11,12 @@ test("a second quantity cannot disappear from a paid basket", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".sell").click();
   await page.locator(".co-variety").first().click();
-  await page.getByText("+2", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 2" }).click();
   await page.getByText("Add Another Rice").click();
   await page.getByText("Exact amount").click();
   const pay = page.locator(".co-mobile-pay button");
   await expect(pay).toHaveText("Complete Sale");
-  await page.getByText("+5", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 5" }).click();
   await page.screenshot({
     animations: "disabled",
     path: test.info().outputPath("second.png"),
@@ -34,7 +34,7 @@ test("correcting the total requires reconfirming exact payment", async ({
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.locator(".sell").click();
   await page.locator(".co-variety").first().click();
-  await page.getByText("+2", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 2" }).click();
   await page.getByText("Exact amount").click();
   const cash = page.locator("#co-cash");
   await expect(cash).toHaveValue("120.00");
@@ -49,9 +49,9 @@ test("correcting the total requires reconfirming exact payment", async ({
   await expect(cash).toHaveValue("60.00");
   await expect(page.locator(".co-change")).toContainText("₱0.00");
   await cash.fill("500");
-  await page.getByText("+2", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 2" }).click();
   await expect(cash).toHaveValue("500");
-  await expect(page.locator(".co-change")).toContainText("320.00");
+  await expect(page.locator(".co-change")).toContainText("380.00");
 });
 
 test("stock entries reject exponential notation on both forms", async ({

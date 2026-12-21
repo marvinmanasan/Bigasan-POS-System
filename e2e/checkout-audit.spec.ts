@@ -22,7 +22,7 @@ test("a leading decimal point remains editable when using a shortcut", async ({
 }) => {
   const qty = page.locator("#co-quantity");
   await qty.fill(".");
-  await page.getByRole("button", { name: "+5", exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 5" }).click();
   await expect(qty).toHaveValue("5", { timeout: 1000 });
 });
 test("showing the pad reveals the keys on a phone without extra scrolling", async ({
@@ -48,13 +48,13 @@ test("one remembered keypad switches fields and supports decimal, backspace, cle
   const pad = page.locator(".co-keypad");
   const key = (name: string) => pad.getByRole("button", { name, exact: true });
   await expect(qty).toHaveValue("");
-  await page.getByText("+5", { exact: true }).click();
-  await page.getByText("+2", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 5" }).click();
+  await page.getByRole("button", { name: "Set quantity to 2" }).click();
   await page.getByLabel("Decrease quantity").click();
-  await expect(qty).toHaveValue("6");
+  await expect(qty).toHaveValue("1");
   await qty.fill("6.5");
-  await page.getByText("+5", { exact: true }).click();
-  await expect(qty).toHaveValue("11.5");
+  await page.getByRole("button", { name: "Set quantity to 5" }).click();
+  await expect(qty).toHaveValue("5");
   await page.getByText("Show Keypad").click();
   await expect(qty).toHaveAttribute("inputmode", "none");
   await key("Clear").click();

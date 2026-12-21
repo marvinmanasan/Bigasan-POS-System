@@ -563,14 +563,17 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 role="group"
                 aria-label={t("Quick quantity")}
               >
-                {[1, 2, 5, 10].map((amount) => (
+                {/* Tap the amount the customer asked for. Tapping twice does
+                    not add up, so 2 never becomes 4 by mistake. */}
+                {[0.5, 1, 2, 5, 10].map((amount) => (
                   <button
                     key={amount}
                     type="button"
-                    disabled={malformed && qty !== "."}
-                    onClick={() => adjustQty(amount)}
+                    aria-label={tr("Set quantity to {n}", { n: amount })}
+                    aria-pressed={Number(qty) === amount}
+                    onClick={() => setQty(String(amount))}
                   >
-                    +{amount}
+                    {amount === 0.5 ? "½" : amount}
                   </button>
                 ))}
               </div>

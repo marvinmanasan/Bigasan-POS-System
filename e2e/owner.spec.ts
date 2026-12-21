@@ -14,7 +14,7 @@ const nav = (page: Page, name: string) =>
 async function startSale(page: Page) {
   await page.locator(".sell").click();
   await page.locator(".co-variety").first().click();
-  await page.getByText("+2", { exact: true }).click();
+  await page.getByRole("button", { name: "Set quantity to 2" }).click();
 }
 
 test("GCash sale with a discount prints the store details", async ({
