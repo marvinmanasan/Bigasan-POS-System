@@ -46,5 +46,11 @@ export function changesSince(snapshot: DemoSnapshot, base: Checkpoint) {
     customers: state.customers.slice(base.customers),
     movements,
     reversals,
+    // Small records that are replaced whole on every save.
+    extras: Object.fromEntries(
+      (["expenses", "closings", "profiles", "shop"] as const)
+        .filter((key) => state[key] !== undefined)
+        .map((key) => [key, state[key]]),
+    ),
   };
 }

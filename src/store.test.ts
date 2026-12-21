@@ -233,6 +233,7 @@ test("PostgreSQL migration isolates each owner and ignores duplicate or stale cl
     for (const name of [
       "20261221010000_demo_recovery",
       "20261221020000_incremental_sync",
+      "20261221030000_store_records",
     ])
       await db.exec(
         await readFile(

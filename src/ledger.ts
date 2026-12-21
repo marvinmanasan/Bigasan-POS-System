@@ -1,5 +1,10 @@
 import { createId } from "./id";
+import { day as manilaDay } from "./format";
+export type Method = "Cash" | "GCash" | "Maya";
+export const methods: Method[] = ["Cash", "GCash", "Maya"];
 export type Rice = {
+  /** Supplier cost per kilo in centavos. Optional for older records. */
+  cost?: number;
   archived?: boolean;
   id: string;
   name: string;
@@ -21,6 +26,8 @@ export type Line = {
   grams: number;
   price: number;
   total: number;
+  /** Cost per kilo in centavos when the sale was recorded. */
+  cost?: number;
 };
 
 export type Sale = {
@@ -34,6 +41,11 @@ export type Sale = {
   voided: boolean;
   voidedAt?: number;
   paymentCountAtSale?: number;
+  /** Cash sales only. Missing means Cash. */
+  method?: Method;
+  reference?: string;
+  /** Peso discount in centavos, already taken off the total. */
+  discount?: number;
 };
 
 export type Payment = {
@@ -41,6 +53,7 @@ export type Payment = {
   at: number;
   customer: string;
   amount: number;
+  method?: Method;
 };
 
 export type StockMovement = {
@@ -52,6 +65,45 @@ export type StockMovement = {
   type: "opening" | "delivery" | "sale" | "void" | "removal";
   reason?: string;
   saleId?: string;
+  supplier?: string;
+  /** Total paid for a delivery in centavos. */
+  cost?: number;
+};
+
+export type Expense = {
+  id: string;
+  at: number;
+  category: string;
+  note?: string;
+  amount: number;
+};
+
+export type Closing = {
+  id: string;
+  at: number;
+  day: string;
+  opening: number;
+  expected: number;
+  counted: number;
+  note?: string;
+};
+
+export type Profile = {
+  name: string;
+  phone?: string;
+  /** Credit limit in centavos. */
+  limit?: number;
+  /** Days before an unpaid credit sale is overdue. */
+  terms?: number;
+};
+
+export type Shop = {
+  name: string;
+  address?: string;
+  phone?: string;
+  footer?: string;
+  /** SHA-256 hex of the owner PIN. */
+  pin?: string;
 };
 
 export type State = {
@@ -60,7 +112,20 @@ export type State = {
   payments: Payment[];
   customers: string[];
   movements: StockMovement[];
+  expenses?: Expense[];
+  closings?: Closing[];
+  profiles?: Profile[];
+  shop?: Shop;
 };
+
+export const expenseCategories = [
+  "Delivery",
+  "Labor",
+  "Rent",
+  "Utilities",
+  "Supplies",
+  "Other",
+];
 
 export type Action =
   | {
@@ -70,9 +135,28 @@ export type Action =
       customer: string | null;
       newCustomer?: boolean;
       wholesale: boolean;
+      method?: Method;
+      reference?: string;
+      discount?: number;
     }
-  | { type: "pay"; customer: string; amount: number }
-  | { type: "deliver"; riceId: string; grams: number }
+  | { type: "pay"; customer: string; amount: number; method?: Method }
+  | {
+      type: "deliver";
+      riceId: string;
+      grams: number;
+      supplier?: string;
+      cost?: number;
+    }
+  | { type: "expense"; category: string; note?: string; amount: number }
+  | {
+      type: "close";
+      day: string;
+      opening: number;
+      counted: number;
+      note?: string;
+    }
+  | { type: "profile"; profile: Profile; isNew?: boolean }
+  | { type: "shop"; shop: Shop }
   | {
       type: "addRice";
       rice: Omit<Rice, "id" | "archived" | "legacyMovementName">;
@@ -117,18 +201,61 @@ export function line(
   const total = Number((BigInt(grams) * BigInt(price) + 500n) / 1_000n);
   if (!validInteger(total))
     throw new Error("Enter a quantity with a valid sale total.");
-  return { riceId: rice.id, name: rice.name, unit, qty, grams, price, total };
+  return {
+    riceId: rice.id,
+    name: rice.name,
+    unit,
+    qty,
+    grams,
+    price,
+    total,
+    ...(rice.cost ? { cost: rice.cost } : {}),
+  };
 }
 
 export function balance(state: State, customer: string): number {
   const sales = state.sales
     .filter((sale) => sale.customer === customer && !sale.voided)
-    .reduce((sum, sale) => sum + sale.total, 0);
+    .reduce((sum, sale) => sum + sale.total - sale.cash, 0);
   const paid = state.payments
     .filter((payment) => payment.customer === customer)
     .reduce((sum, payment) => sum + payment.amount, 0);
   return sales - paid;
 }
+
+/** Money movement for one Manila day. Expenses are paid from the drawer. */
+export function drawer(state: State, on: string) {
+  let cash = 0;
+  let wallet = 0;
+  let expenses = 0;
+  for (const sale of state.sales) {
+    if (sale.voided || manilaDay(sale.at) !== on) continue;
+    if (sale.customer) cash += sale.cash;
+    else if ((sale.method ?? "Cash") === "Cash") cash += sale.total;
+    else wallet += sale.total;
+  }
+  for (const payment of state.payments) {
+    if (manilaDay(payment.at) !== on) continue;
+    if ((payment.method ?? "Cash") === "Cash") cash += payment.amount;
+    else wallet += payment.amount;
+  }
+  for (const expense of state.expenses ?? [])
+    if (manilaDay(expense.at) === on) expenses += expense.amount;
+  return { cash, wallet, expenses };
+}
+
+/** Gross profit of one sale in centavos, or null when a line has no cost. */
+export function profit(sale: Sale): number | null {
+  let cost = 0;
+  for (const item of sale.lines) {
+    if (!item.cost) return null;
+    cost += Number((BigInt(item.grams) * BigInt(item.cost) + 500n) / 1_000n);
+  }
+  return sale.total - cost;
+}
+
+const clean = (text: string | undefined) =>
+  (text ?? "").trim().replace(/\s+/g, " ");
 
 export function findCustomer(state: State, input: string) {
   const normalized = input.trim().replace(/\s+/g, " ").toLowerCase();
@@ -166,8 +293,17 @@ function recordSale(
     return current;
   });
 
-  const total = lines.reduce((sum, item) => sum + item.total, 0);
-  if (!validInteger(total)) throw new Error("The sale total is too large.");
+  const subtotal = lines.reduce((sum, item) => sum + item.total, 0);
+  if (!validInteger(subtotal)) throw new Error("The sale total is too large.");
+  const discount = action.discount ?? 0;
+  if (!validInteger(discount, 0) || discount >= subtotal)
+    throw new Error("Enter a discount smaller than the sale total.");
+  const total = subtotal - discount;
+  const method = action.method ?? "Cash";
+  if (!methods.includes(method)) throw new Error("Choose a payment method.");
+  const reference = action.reference?.trim() ?? "";
+  if (reference.length > 40)
+    throw new Error("Keep the reference number under 40 characters.");
   const name = action.customer?.trim().replace(/\s+/g, " ");
   if (action.customer !== null && (!name || name.length > 60)) {
     throw new Error("Enter a customer name between 1 and 60 characters.");
@@ -182,6 +318,9 @@ function recordSale(
   if (customer === null && !validInteger(action.cash, total)) {
     throw new Error("Cash received must cover the sale total.");
   }
+  if (customer && (!validInteger(action.cash, 0) || action.cash >= total)) {
+    throw new Error("A down payment must be less than the sale total.");
+  }
   if (customer && !validInteger(balance(state, customer) + total)) {
     throw new Error("The customer balance is too large.");
   }
@@ -191,8 +330,11 @@ function recordSale(
     at,
     lines,
     total,
-    cash: customer ? 0 : action.cash,
+    cash: action.cash,
     customer,
+    ...(discount ? { discount } : {}),
+    ...(customer === null && method !== "Cash" ? { method } : {}),
+    ...(customer === null && reference ? { reference } : {}),
     ...(customer
       ? {
           paymentCountAtSale: state.payments.filter(
@@ -237,7 +379,10 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
       sale.paymentCountAtSale === undefined
         ? payments.some((p) => p.at >= sale.at)
         : payments.length > sale.paymentCountAtSale;
-    if (receivedPayment || balance(state, sale.customer) < sale.total)
+    if (
+      receivedPayment ||
+      balance(state, sale.customer) < sale.total - sale.cash
+    )
       throw new Error(
         "This customer has paid since this sale. Leave the receipt unchanged.",
       );
@@ -293,11 +438,15 @@ export function apply(
           "Enter a payment above zero and no more than the balance.",
         );
       }
-      const payment = {
+      const method = action.method ?? "Cash";
+      if (!methods.includes(method))
+        throw new Error("Choose a payment method.");
+      const payment: Payment = {
         id,
         at,
         customer: action.customer,
         amount: action.amount,
+        ...(method !== "Cash" ? { method } : {}),
       };
       return { ...state, payments: [payment, ...state.payments] };
     }
@@ -329,10 +478,22 @@ export function apply(
       const stock = rice.stock + grams;
       if (!validInteger(action.grams) || !validInteger(stock, 0))
         throw new Error("Check the quantity and available stock.");
+      const supplier = action.type === "deliver" ? clean(action.supplier) : "";
+      const paid = action.type === "deliver" ? (action.cost ?? 0) : 0;
+      if (supplier.length > 60)
+        throw new Error("Keep the supplier name under 60 characters.");
+      if (!validInteger(paid, 0))
+        throw new Error("Enter a valid delivery cost.");
+      // A priced delivery sets the cost per kilo used for profit.
+      const cost = paid
+        ? Math.max(1, Math.round((paid * 1000) / action.grams))
+        : undefined;
       return {
         ...state,
         rice: state.rice.map((item) =>
-          item.id === rice.id ? { ...item, stock } : item,
+          item.id === rice.id
+            ? { ...item, stock, ...(cost ? { cost } : {}) }
+            : item,
         ),
         movements: [
           {
@@ -343,6 +504,8 @@ export function apply(
             grams,
             type: removing ? "removal" : "delivery",
             ...(removing ? { reason } : {}),
+            ...(supplier ? { supplier } : {}),
+            ...(paid ? { cost: paid } : {}),
           },
           ...state.movements,
         ],
@@ -353,6 +516,9 @@ export function apply(
       const original =
         action.type === "edit" ? riceById(state, action.rice.id) : null;
       const { retail, wholesale, sack, low } = action.rice;
+      const cost = action.rice.cost;
+      if (cost !== undefined && !validInteger(cost))
+        throw new Error("Enter a cost per kilo above zero or leave it blank.");
       const name = action.rice.name.trim().replace(/\s+/g, " ");
       const duplicate = state.rice.find(
         (item) =>
@@ -378,7 +544,16 @@ export function apply(
         const stock = action.rice.stock;
         if (!validInteger(stock, 0))
           throw new Error("Enter an opening weight of zero or more.");
-        const rice = { id, name, retail, wholesale, sack, low, stock };
+        const rice: Rice = {
+          id,
+          name,
+          retail,
+          wholesale,
+          sack,
+          low,
+          stock,
+          ...(cost ? { cost } : {}),
+        };
         return {
           ...state,
           rice: [...state.rice, rice],
@@ -395,7 +570,9 @@ export function apply(
           ],
         };
       }
-      const rice = { ...original, name, retail, wholesale, sack, low };
+      const rice: Rice = { ...original, name, retail, wholesale, sack, low };
+      if (cost) rice.cost = cost;
+      else delete rice.cost;
       // Keep the first known name for old movements that lack their own.
       if (name !== original.name && !rice.legacyMovementName)
         rice.legacyMovementName = original.name;
@@ -406,7 +583,124 @@ export function apply(
     }
     case "void":
       return voidSale(state, action.id, id, at);
+    case "expense": {
+      const category = clean(action.category);
+      const note = clean(action.note);
+      if (!category || category.length > 40)
+        throw new Error("Choose an expense category.");
+      if (note.length > 120)
+        throw new Error("Keep the expense note under 120 characters.");
+      if (!validInteger(action.amount))
+        throw new Error("Enter an expense amount above zero.");
+      const expense: Expense = {
+        id,
+        at,
+        category,
+        amount: action.amount,
+        ...(note ? { note } : {}),
+      };
+      return { ...state, expenses: [expense, ...(state.expenses ?? [])] };
+    }
+    case "close": {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(action.day))
+        throw new Error("Choose a valid day to close.");
+      if (!validInteger(action.opening, 0) || !validInteger(action.counted, 0))
+        throw new Error("Enter the starting cash and the counted cash.");
+      const note = clean(action.note);
+      if (note.length > 150)
+        throw new Error("Keep the closing note under 150 characters.");
+      const flow = drawer(state, action.day);
+      const closing: Closing = {
+        id,
+        at,
+        day: action.day,
+        opening: action.opening,
+        expected: action.opening + flow.cash - flow.expenses,
+        counted: action.counted,
+        ...(note ? { note } : {}),
+      };
+      return { ...state, closings: [closing, ...(state.closings ?? [])] };
+    }
+    case "profile": {
+      const name = clean(action.profile.name);
+      if (!name || name.length > 60)
+        throw new Error("Enter a customer name between 1 and 60 characters.");
+      const existing = findCustomer(state, name);
+      if (action.isNew && existing)
+        throw new Error("This customer already exists.");
+      if (!action.isNew && existing !== name)
+        throw new Error("This customer is unavailable.");
+      const phone = clean(action.profile.phone);
+      if (phone && !/^[0-9+() -]{7,20}$/.test(phone))
+        throw new Error("Enter a phone number like 0917 123 4567.");
+      const { limit, terms } = action.profile;
+      if (limit !== undefined && !validInteger(limit))
+        throw new Error("Enter a credit limit above zero or leave it blank.");
+      if (terms !== undefined && (!validInteger(terms) || terms > 365))
+        throw new Error("Enter payment terms from 1 to 365 days.");
+      const profile: Profile = {
+        name,
+        ...(phone ? { phone } : {}),
+        ...(limit ? { limit } : {}),
+        ...(terms ? { terms } : {}),
+      };
+      return {
+        ...state,
+        customers: existing ? state.customers : [...state.customers, name],
+        profiles: [
+          ...(state.profiles ?? []).filter((p) => p.name !== name),
+          profile,
+        ],
+      };
+    }
+    case "shop": {
+      const name = clean(action.shop.name);
+      const address = clean(action.shop.address);
+      const phone = clean(action.shop.phone);
+      const footer = clean(action.shop.footer);
+      const pin = action.shop.pin;
+      if (!name || name.length > 60)
+        throw new Error("Enter a store name between 1 and 60 characters.");
+      if (address.length > 120 || footer.length > 120 || phone.length > 20)
+        throw new Error("Shorten the address, phone or receipt message.");
+      if (pin !== undefined && !/^[0-9a-f]{64}$/.test(pin))
+        throw new Error("The owner PIN could not be saved.");
+      const shop: Shop = {
+        name,
+        ...(address ? { address } : {}),
+        ...(phone ? { phone } : {}),
+        ...(footer ? { footer } : {}),
+        ...(pin ? { pin } : {}),
+      };
+      return { ...state, shop };
+    }
   }
+}
+
+/** Customer details, with the balance and the age of the oldest unpaid credit. */
+export function account(state: State, name: string, now = Date.now()) {
+  const profile = state.profiles?.find((p) => p.name === name);
+  const due = balance(state, name);
+  // Payments settle the oldest credit first.
+  let paid = state.payments
+    .filter((p) => p.customer === name)
+    .reduce((sum, p) => sum + p.amount, 0);
+  let oldest: number | null = null;
+  const credit = state.sales
+    .filter((s) => s.customer === name && !s.voided)
+    .sort((a, b) => a.at - b.at);
+  for (const sale of credit) {
+    const owed = sale.total - sale.cash;
+    if (paid >= owed) {
+      paid -= owed;
+      continue;
+    }
+    oldest = sale.at;
+    break;
+  }
+  const days = oldest === null ? 0 : Math.floor((now - oldest) / 86_400_000);
+  const overdue = !!profile?.terms && due > 0 && days > profile.terms;
+  return { profile, due, days, overdue };
 }
 
 const hour = 3_600_000;
@@ -420,6 +714,7 @@ export function seed(now = Date.now()): State {
   const rice: Rice[] = [
     {
       id: "dinorado",
+      cost: 5_000,
       name: "Dinorado",
       retail: 6_000,
       wholesale: 5_600,
@@ -429,6 +724,7 @@ export function seed(now = Date.now()): State {
     },
     {
       id: "sinandomeng",
+      cost: 4_600,
       name: "Sinandomeng",
       retail: 5_500,
       wholesale: 5_100,
@@ -438,6 +734,7 @@ export function seed(now = Date.now()): State {
     },
     {
       id: "jasmine",
+      cost: 5_400,
       name: "Jasmine",
       retail: 6_500,
       wholesale: 6_100,
@@ -447,6 +744,7 @@ export function seed(now = Date.now()): State {
     },
     {
       id: "regular",
+      cost: 4_000,
       name: "Regular Milled",
       retail: 4_800,
       wholesale: 4_500,
@@ -456,6 +754,7 @@ export function seed(now = Date.now()): State {
     },
     {
       id: "premium",
+      cost: 4_800,
       name: "Premium Quality",
       retail: 5_800,
       wholesale: 5_400,
@@ -469,6 +768,17 @@ export function seed(now = Date.now()): State {
     sales: [],
     payments: [],
     customers: ["Aling Nena", "Mang Tony", "Ate Liza"],
+    shop: {
+      name: "Demo Bigasan",
+      address: "Sample St., Barangay Uno",
+      phone: "0900 000 0000",
+      footer: "Salamat po! Balik po kayo.",
+    },
+    profiles: [
+      { name: "Aling Nena", phone: "0900 000 0001", limit: 300_000, terms: 15 },
+      { name: "Mang Tony", phone: "0900 000 0002", limit: 200_000, terms: 1 },
+      { name: "Ate Liza", phone: "0900 000 0003", limit: 150_000, terms: 15 },
+    ],
     movements: rice.map((item) => ({
       id: `opening:${item.id}`,
       at: openingAt,
@@ -516,6 +826,26 @@ export function seed(now = Date.now()): State {
       id: "demo-payment-1",
       at: manilaMidnight - day + 13 * hour,
       action: { type: "pay", customer: "Mang Tony", amount: 45_000 },
+    },
+    {
+      id: "demo-expense-1",
+      at: manilaMidnight - day + 15 * hour,
+      action: {
+        type: "expense",
+        category: "Labor",
+        amount: 30_000,
+        note: "Kargador",
+      },
+    },
+    {
+      id: "demo-expense-2",
+      at: manilaMidnight - 2 * day + 9 * hour,
+      action: {
+        type: "expense",
+        category: "Delivery",
+        amount: 25_000,
+        note: "Tricycle hauling",
+      },
     },
     {
       id: "demo-sale-4",

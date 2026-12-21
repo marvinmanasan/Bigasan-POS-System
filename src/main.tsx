@@ -257,6 +257,10 @@ function App() {
               archive: "Variety archived",
               restoreRice: "Variety restored",
               void: "Sale cancelled · Stock restored",
+              expense: "Expense recorded",
+              close: "Day closed",
+              profile: "Customer saved",
+              shop: "Store details saved",
             }[action.type]
           : "Demo data restored",
       );
