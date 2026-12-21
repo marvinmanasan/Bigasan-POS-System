@@ -56,7 +56,7 @@ import Chart from "./Chart";
 import { download } from "./csv";
 import { lastDays, dailySales, salesCsv } from "./reports";
 import { hashPin } from "./pin";
-import { t } from "./i18n";
+import { locale, t, tr } from "./i18n";
 
 const pages = [
   "Home",
@@ -224,7 +224,7 @@ function App() {
     }
   }, [notice]);
   if (!state || !summary)
-    return <div className="loading">{error || status}</div>;
+    return <div className="loading">{t(error || status)}</div>;
   function go(next: Page) {
     setPage(next);
     setDirty(false);
@@ -294,7 +294,9 @@ function App() {
     } catch (e) {
       if (action?.type === "sale" || action?.type === "shop") throw e;
       fail(
-        e instanceof Error ? e.message : "Could not save. Please try again.",
+        e instanceof Error
+          ? t(e.message)
+          : t("Could not save. Please try again."),
       );
     } finally {
       setBusy(false);
@@ -401,16 +403,13 @@ function App() {
     label: shortDay(d.day),
     value: d.total,
   }));
-  const date = new Date(now).toLocaleDateString(
-    t("en-US") === "en-US" ? "en-US" : "fil-PH",
-    {
-      timeZone: "Asia/Manila",
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    },
-  );
+  const date = new Date(now).toLocaleDateString(locale(), {
+    timeZone: "Asia/Manila",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
   const online = status.startsWith("Online");
   const sale =
     modal && "id" in modal
@@ -425,8 +424,8 @@ function App() {
   const label = (p: Page) =>
     p === "Sales History" ? (
       <>
-        <span className="desktop">{t("Sales")} </span>
-        {t("History")}
+        <span className="desktop">{t("Sales History")}</span>
+        <span className="short">{t("History")}</span>
       </>
     ) : (
       t(p)
@@ -525,10 +524,10 @@ function App() {
               className={"status " + (online ? "" : "waiting")}
               onClick={() => void sync()}
               aria-live="polite"
-              title={status}
+              title={t(status)}
             >
               {online ? <CloudCheck size={19} /> : <CloudOff size={19} />}
-              <span className="status-long">{status}</span>
+              <span className="status-long">{t(status)}</span>
               <span className="status-short">
                 {online
                   ? t("Saved")
@@ -539,7 +538,7 @@ function App() {
             </button>
             <button
               className="mobile gear"
-              aria-label="Settings"
+              aria-label={t("Settings")}
               onClick={() => nav("Settings")}
             >
               <Settings />
@@ -690,7 +689,7 @@ function App() {
               <input
                 type="search"
                 placeholder={t("Search customers")}
-                aria-label="Search customers"
+                aria-label={t("Search customers")}
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
@@ -771,7 +770,7 @@ function App() {
               <div className="history-filters">
                 <input
                   type="search"
-                  aria-label="Search sales"
+                  aria-label={t("Search sales")}
                   placeholder={t("Search customer, rice or receipt no.")}
                   value={query}
                   onChange={(e) => {
@@ -856,7 +855,10 @@ function App() {
                     {t("Previous")}
                   </button>
                   <span>
-                    {index + 1} of {pagesCount}
+                    {tr("{page} of {pages}", {
+                      page: index + 1,
+                      pages: pagesCount,
+                    })}
                   </span>
                   <button
                     className="btn secondary"

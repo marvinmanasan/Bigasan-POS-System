@@ -42,7 +42,9 @@ export default function Settings({
     try {
       await submit({ type: "shop", shop: next });
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Could not save.");
+      setProblem(
+        error instanceof Error ? t(error.message) : t("Could not save."),
+      );
     } finally {
       setSaving(false);
     }
@@ -201,7 +203,7 @@ export default function Settings({
         <h2>
           <Languages size={20} /> {t("Language")}
         </h2>
-        <div className="choices" role="group" aria-label="Language">
+        <div className="choices" role="group" aria-label={t("Language")}>
           {(
             [
               ["en", "English"],
@@ -228,7 +230,7 @@ export default function Settings({
         <hr />
         <h2>{t("Online Copy")}</h2>
         <p>
-          {status}.{" "}
+          {t(status)}.{" "}
           {cloudConfigured
             ? t("Only changes saved online can be recovered.")
             : t("Records are saved on this device only.")}

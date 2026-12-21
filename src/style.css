@@ -234,7 +234,8 @@ main {
   background: #fff2d4;
   color: #8e5104;
 }
-.mobile {
+.mobile,
+.short {
   display: none;
 }
 .hero {
@@ -496,6 +497,9 @@ main {
   }
   .mobile {
     display: flex;
+  }
+  .short {
+    display: inline;
   }
   .date {
     display: none;

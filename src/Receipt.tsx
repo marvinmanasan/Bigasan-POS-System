@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Printer, Share2, Undo2 } from "lucide-react";
 import { kg, money, stamp } from "./format";
-import { t } from "./i18n";
+import { t, tr, unitText } from "./i18n";
 import type { Sale, Shop } from "./ledger";
 
 export const receiptNumber = (s: Sale) =>
@@ -23,7 +23,7 @@ export function receiptText(s: Sale, shop?: Shop) {
     "",
     ...s.lines.map(
       (l) =>
-        `${l.name} ${l.qty} ${l.unit} (${kg(l.grams)}) @ ${money(l.price)}/kg  ${money(l.total)}`,
+        `${l.name} ${unitText(l.qty, l.unit)} (${kg(l.grams)}) @ ${money(l.price)}/kg  ${money(l.total)}`,
     ),
     ...(s.discount ? [`Discount -${money(s.discount)}`] : []),
     `Total ${money(s.total)}`,
@@ -98,7 +98,11 @@ export default function Receipt({
           <div>
             <strong>{l.name}</strong>
             <small>
-              {l.qty} {l.unit} · {kg(l.grams)} at {money(l.price)}/kg
+              {tr("{qty} · {weight} at {price}/kg", {
+                qty: unitText(l.qty, l.unit),
+                weight: kg(l.grams),
+                price: money(l.price),
+              })}
             </small>
           </div>
           <strong>{money(l.total)}</strong>
@@ -130,7 +134,7 @@ export default function Receipt({
         </>
       ) : s.method && s.method !== "Cash" ? (
         <div className="pair">
-          {s.method}
+          {t(s.method)}
           {s.reference ? ` · ${t("Ref")} ${s.reference}` : ""}
           <b>{money(s.total)}</b>
         </div>

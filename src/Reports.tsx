@@ -4,7 +4,7 @@ import Chart from "./Chart";
 import type { Form } from "./Forms";
 import { day, kg, money, stamp } from "./format";
 import { download } from "./csv";
-import { t } from "./i18n";
+import { locale, t } from "./i18n";
 import type { State } from "./ledger";
 import {
   dailySales,
@@ -20,7 +20,7 @@ const ranges = ["Today", "7 Days", "30 Days", "This Month"] as const;
 type Range = (typeof ranges)[number];
 
 export const shortDay = (d: string) =>
-  new Date(d + "T00:00:00+08:00").toLocaleDateString("en-US", {
+  new Date(d + "T00:00:00+08:00").toLocaleDateString(locale(), {
     timeZone: "Asia/Manila",
     month: "short",
     day: "numeric",
@@ -78,7 +78,11 @@ export default function Reports({
           </button>
         </div>
       </div>
-      <div className="stock-tabs mt" role="group" aria-label="Report range">
+      <div
+        className="stock-tabs mt"
+        role="group"
+        aria-label={t("Report range")}
+      >
         {ranges.map((option) => (
           <button
             key={option}

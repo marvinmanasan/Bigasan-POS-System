@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { kg, money } from "./format";
-import { t } from "./i18n";
+import { t, tr, unitText } from "./i18n";
 import {
   account,
   findCustomer,
@@ -76,7 +76,9 @@ function Keypad({
   useEffect(() => {
     pad.current?.scrollIntoView({ block: "nearest" });
   }, [target]);
-  const label = target === "quantity" ? "Quantity" : "Cash received";
+  const label = t(
+    target === "quantity" ? "Quantity keypad" : "Cash received keypad",
+  );
   function edit(key: string, backspace = false) {
     const field = input.current;
     if (!field) return;
@@ -100,11 +102,11 @@ function Keypad({
   }
 
   return (
-    <section ref={pad} className="co-keypad" aria-label={`${label} keypad`}>
+    <section ref={pad} className="co-keypad" aria-label={label}>
       <div className="co-keypad-heading">
-        <strong>{label} keypad</strong>
+        <strong>{label}</strong>
         <button type="button" onClick={onDone}>
-          Done
+          {t("Done")}
         </button>
       </div>
       <div className="co-keypad-grid">
@@ -112,7 +114,7 @@ function Keypad({
           <button
             key={key}
             type="button"
-            aria-label={key === "." ? "Decimal point" : key}
+            aria-label={key === "." ? t("Decimal point") : key}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => edit(key)}
           >
@@ -121,7 +123,7 @@ function Keypad({
         ))}
         <button
           type="button"
-          aria-label="Backspace"
+          aria-label={t("Backspace")}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => edit("", true)}
         >
@@ -132,7 +134,7 @@ function Keypad({
           className="co-keypad-clear"
           onClick={() => onChange("")}
         >
-          Clear
+          {t("Clear")}
         </button>
       </div>
     </section>
@@ -213,29 +215,32 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   const requested = pendingItem ? [...items, pendingItem] : items;
   const lines: Line[] = [];
   let itemError = malformed
-    ? "Enter a quantity like 2.5 using a decimal point."
+    ? t("Enter a quantity like 2.5 using a decimal point.")
     : qty && !rice
-      ? "Choose rice for this quantity."
+      ? t("Choose rice for this quantity.")
       : "";
   for (const item of requested) {
     try {
       const variety = state.rice.find((entry) => entry.id === item.riceId);
-      if (!variety) throw new Error("Choose another rice variety.");
+      if (!variety) throw new Error(t("Choose another rice variety."));
       const quoted = line(variety, item.unit, item.qty, wholesale);
       const alreadyRequested = lines
         .filter((entry) => entry.riceId === quoted.riceId)
         .reduce((sum, entry) => sum + entry.grams, 0);
       if (alreadyRequested + quoted.grams > variety.stock) {
         throw new Error(
-          `Only ${kg(variety.stock)} of ${variety.name} available.`,
+          tr("Only {amount} of {name} available.", {
+            amount: kg(variety.stock),
+            name: variety.name,
+          }),
         );
       }
       lines.push(quoted);
     } catch (reason) {
       itemError =
         reason instanceof Error
-          ? reason.message
-          : "Check your rice and quantity.";
+          ? t(reason.message)
+          : t("Check your rice and quantity.");
       break;
     }
   }
@@ -243,9 +248,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   const discountValue = discountText ? cents(discountText) : 0;
   const discountError =
     discountValue === null
-      ? "Enter the discount in pesos, such as 20 or 20.50."
+      ? t("Enter the discount in pesos, such as 20 or 20.50.")
       : lines.length && discountValue >= subtotal
-        ? "The discount must be less than the sale total."
+        ? t("The discount must be less than the sale total.")
         : "";
   const discount = discountError ? 0 : (discountValue ?? 0);
   const total = subtotal - discount;
@@ -265,9 +270,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   const down = downText ? cents(downText) : 0;
   const downError =
     down === null
-      ? "Enter the down payment in pesos."
+      ? t("Enter the down payment in pesos.")
       : validOrder && down >= total
-        ? "A down payment must be less than the total. Use Cash instead."
+        ? t("A down payment must be less than the total. Use Cash instead.")
         : "";
   const owedNow = total - (downError ? 0 : (down ?? 0));
   const known = credit && !addingCustomer && customer;
@@ -374,8 +379,8 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
     } catch (reason) {
       setError(
         reason instanceof Error
-          ? reason.message
-          : "Could not save the sale. Try again.",
+          ? t(reason.message)
+          : t("Could not save the sale. Try again."),
       );
     } finally {
       saveLock.current = false;
@@ -420,20 +425,24 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             <h2 id="co-rice-label" ref={riceHeading} tabIndex={-1}>
               {t("Choose Rice")}
             </h2>
-            <div className="co-switch" role="group" aria-label="Price type">
+            <div
+              className="co-switch"
+              role="group"
+              aria-label={t("Price type")}
+            >
               <button
                 type="button"
                 aria-pressed={!wholesale}
                 onClick={() => setWholesale(false)}
               >
-                Retail
+                {t("Retail")}
               </button>
               <button
                 type="button"
                 aria-pressed={wholesale}
                 onClick={() => setWholesale(true)}
               >
-                Wholesale
+                {t("Wholesale")}
               </button>
             </div>
           </div>
@@ -442,7 +451,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               className="co-varieties"
               ref={varietyGroup}
               role="group"
-              aria-label="Rice variety"
+              aria-label={t("Rice variety")}
             >
               {state.rice.map((entry) => (
                 <button
@@ -484,7 +493,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               ))}
             </div>
           ) : (
-            <p className="co-muted">Add rice in Stock to start selling.</p>
+            <p className="co-muted">
+              {t("Add a rice variety in Stock to start selling.")}
+            </p>
           )}
 
           <div className="co-measure">
@@ -505,9 +516,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               </div>
               <p className="co-help">
                 {unit === "Gantang"
-                  ? "1 gantang = 2.25 kg"
+                  ? t("1 gantang = 2.25 kg")
                   : unit === "Sack" && rice
-                    ? `1 sack = ${kg(rice.sack)}`
+                    ? tr("1 sack = {weight}", { weight: kg(rice.sack) })
                     : "\u00a0"}
               </p>
             </fieldset>
@@ -516,7 +527,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               <div className="co-stepper">
                 <button
                   type="button"
-                  aria-label="Decrease quantity"
+                  aria-label={t("Decrease quantity")}
                   disabled={malformed || Number(qty) < 1}
                   onClick={() => adjustQty(-1)}
                 >
@@ -540,7 +551,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 />
                 <button
                   type="button"
-                  aria-label="Increase quantity"
+                  aria-label={t("Increase quantity")}
                   disabled={malformed && qty !== "."}
                   onClick={() => adjustQty(1)}
                 >
@@ -550,7 +561,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
               <div
                 className="co-quantity-shortcuts"
                 role="group"
-                aria-label="Quick quantity"
+                aria-label={t("Quick quantity")}
               >
                 {[1, 2, 5, 10].map((amount) => (
                   <button
@@ -567,7 +578,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 {currentLine
                   ? kg(currentLine.grams) + " · " + money(currentLine.total)
                   : rice && !qty
-                    ? "Type or tap a quantity"
+                    ? t("Type or tap a quantity")
                     : "\u00a0"}
               </p>
             </div>
@@ -604,20 +615,22 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             <h2 id="co-summary-label">{t("Your Sale")}</h2>
           </div>
           {lines.length ? (
-            <ul className="co-lines" aria-label="Rice in this sale">
+            <ul className="co-lines" aria-label={t("Rice in this sale")}>
               {lines.map((entry, index) => (
                 <li key={index}>
                   <span>
                     <strong>{entry.name}</strong>
                     <small>
-                      {entry.qty} {entry.unit.toLowerCase()} · {kg(entry.grams)}
+                      {unitText(entry.qty, entry.unit)} · {kg(entry.grams)}
                     </small>
                   </span>
                   <strong>{money(entry.total)}</strong>
                   <button
                     type="button"
                     className="co-remove"
-                    aria-label={`Remove ${entry.name} from sale`}
+                    aria-label={tr("Remove {name} from sale", {
+                      name: entry.name,
+                    })}
                     onClick={() => removeLine(index)}
                   >
                     <X size={16} aria-hidden="true" />
@@ -627,8 +640,8 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             </ul>
           ) : (
             <p className="co-empty">
-              <ShoppingBag size={19} aria-hidden="true" /> Choose rice to see
-              your total.
+              <ShoppingBag size={19} aria-hidden="true" />{" "}
+              {t("Choose rice to see your total.")}
             </p>
           )}
           {discount > 0 && !itemError && (
@@ -676,7 +689,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             <div
               className="co-switch co-methods"
               role="group"
-              aria-label="Payment type"
+              aria-label={t("Payment type")}
             >
               {(["Cash", "GCash", "Maya", "Credit"] as const).map((option) => (
                 <button
@@ -704,7 +717,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             {wallet ? (
               <div className="co-field">
                 <label htmlFor="co-reference">
-                  {pay} {t("reference no. (optional)")}
+                  {t(pay)} {t("reference no. (optional)")}
                 </label>
                 <input
                   id="co-reference"
@@ -737,7 +750,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                       maxLength={60}
                       value={newName}
                       onChange={(event) => setNewName(event.target.value)}
-                      placeholder="Enter a name"
+                      placeholder={t("Enter a name")}
                       aria-invalid={!!duplicate}
                       aria-describedby={
                         duplicate ? "duplicate-name" : undefined
@@ -745,14 +758,16 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                     />
                     {duplicate && (
                       <p className="co-error" role="alert" id="duplicate-name">
-                        {duplicate} already exists. Choose the existing customer
-                        or add an initial for someone else.
+                        {tr(
+                          "{name} already exists. Choose the existing customer or add an initial for someone else.",
+                          { name: duplicate },
+                        )}
                       </p>
                     )}
                   </>
                 ) : (
                   <>
-                    <label htmlFor="co-customer">Customer</label>
+                    <label htmlFor="co-customer">{t("Customer")}</label>
                     <div className="co-select">
                       <select
                         id="co-customer"
@@ -761,7 +776,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                           setCustomerChoice(event.target.value)
                         }
                       >
-                        <option value="">Choose a customer</option>
+                        <option value="">{t("Choose a customer")}</option>
                         {state.customers.map((entry) => (
                           <option key={entry}>{entry}</option>
                         ))}
@@ -858,7 +873,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 </div>
                 {cash && cashAmount === null && (
                   <p className="co-error" role="alert">
-                    Enter a valid peso amount, such as 500 or 500.50.
+                    {t("Enter a valid peso amount, such as 500 or 500.50.")}
                   </p>
                 )}
                 <div
@@ -873,10 +888,10 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                   <span>
                     <Coins size={16} aria-hidden="true" />{" "}
                     {confirmCash && validOrder
-                      ? "Confirm cash again"
+                      ? t("Confirm cash again")
                       : validOrder && cashAmount !== null && change === null
-                        ? "More needed"
-                        : "Change"}
+                        ? t("More needed")
+                        : t("Change")}
                   </span>
                   <strong>
                     {!validOrder || cashAmount === null
@@ -914,7 +929,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       </div>
       <div className="co-mobile-pay">
         <div>
-          <small>Total</small>
+          <small>{t("Total")}</small>
           <b>{itemError ? "—" : money(total)}</b>
         </div>
         <button
@@ -933,7 +948,11 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 ?.scrollIntoView({ block: "end" });
           }}
         >
-          {saving ? "Saving…" : ready ? "Complete Sale" : "Payment"}
+          {saving
+            ? t("Saving…")
+            : ready
+              ? t("Complete Sale")
+              : t("Payment")}
         </button>
       </div>
       <dialog className="co-dialog" ref={dialog} aria-labelledby="co-discard">

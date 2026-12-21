@@ -305,6 +305,286 @@ const fil: Record<string, string> = {
   "Turn On PIN": "I-on ang PIN",
   "Turn Off PIN": "I-off ang PIN",
   "en-US": "fil-PH",
+  // Checkout
+  "Quantity keypad": "Keypad ng dami",
+  "Cash received keypad": "Keypad ng perang tinanggap",
+  Done: "Tapos",
+  Clear: "Burahin",
+  "Decimal point": "Tuldok",
+  Backspace: "Burahin ang huli",
+  "Price type": "Uri ng presyo",
+  "Rice variety": "Klase ng bigas",
+  "Choose rice to see your total.": "Pumili ng bigas para makita ang kabuuan.",
+  "{name} already exists. Choose the existing customer or add an initial for someone else.":
+    "May {name} na. Piliin ang dating customer o magdagdag ng initial kung ibang tao.",
+  Customer: "Customer",
+  "Choose a customer": "Pumili ng customer",
+  "Enter a valid peso amount, such as 500 or 500.50.":
+    "Maglagay ng tamang halaga, gaya ng 500 o 500.50.",
+  "Discard this order?": "Itapon ang order na ito?",
+  "The rice and payment you entered will be cleared.":
+    "Mabubura ang bigas at bayad na inilagay mo.",
+  "Keep selling": "Ituloy ang benta",
+  Discard: "Itapon",
+  "Decrease quantity": "Bawasan ang dami",
+  "Increase quantity": "Dagdagan ang dami",
+  "Quick quantity": "Mabilis na dami",
+  "Set quantity to {n}": "Gawing {n} ang dami",
+  "Rice in this sale": "Bigas sa bentang ito",
+  "Remove {name} from sale": "Alisin ang {name} sa benta",
+  "Payment type": "Uri ng bayad",
+  "Enter a name": "Ilagay ang pangalan",
+  "Type or tap a quantity": "I-type o pindutin ang dami",
+  "Confirm cash again": "Kumpirmahin ulit ang pera",
+  "More needed": "Kulang pa",
+  "Enter a quantity like 2.5 using a decimal point.":
+    "Maglagay ng dami gaya ng 2.5, gamit ang tuldok.",
+  "Choose rice for this quantity.": "Pumili ng bigas para sa dami na ito.",
+  "Choose another rice variety.": "Pumili ng ibang klase ng bigas.",
+  "Only {amount} of {name} available.": "{amount} na lang ang {name}.",
+  "Check your rice and quantity.": "Tingnan ang bigas at dami.",
+  "Enter the discount in pesos, such as 20 or 20.50.":
+    "Ilagay ang discount sa piso, gaya ng 20 o 20.50.",
+  "The discount must be less than the sale total.":
+    "Dapat mas mababa ang discount sa kabuuan.",
+  "Enter the down payment in pesos.": "Ilagay ang paunang bayad sa piso.",
+  "A down payment must be less than the total. Use Cash instead.":
+    "Dapat mas mababa ang paunang bayad sa kabuuan. Gamitin ang Cash.",
+  "Could not save the sale. Try again.":
+    "Hindi na-save ang benta. Subukan ulit.",
+  "1 gantang = 2.25 kg": "1 gantang = 2.25 kg",
+  "1 sack = {weight}": "1 sako = {weight}",
+  "Wholesale prices": "Presyong wholesale",
+  kilo: "kilo",
+  gantang: "gantang",
+  "Choose rice to start.": "Pumili ng bigas para magsimula.",
+  "Enter the cash received.": "Ilagay ang perang tinanggap.",
+  "Cash received is less than the total.":
+    "Kulang ang perang tinanggap sa kabuuan.",
+  "Choose or add a customer.": "Pumili o magdagdag ng customer.",
+  "Fix the message above to continue.":
+    "Ayusin ang nasa itaas para tumuloy.",
+  "Keep the reference under 40 characters.":
+    "Panatilihing wala pang 40 character ang reference.",
+  // Receipt
+  "{qty} · {weight} at {price}/kg": "{qty} · {weight} sa {price}/kg",
+  "Sale saved · Receipt": "Naitala ang benta · Resibo",
+  "Shows for 60 seconds after a sale. Later, an owner can cancel from Sales History.":
+    "Lalabas ito nang 60 segundo pagkatapos ng benta. Pagkatapos, sa Mga Benta magkakansela ang may-ari.",
+  // Dialog and header
+  Close: "Isara",
+  "Saved on this device": "Naka-save sa device na ito",
+  "On this device · Cloud not set up": "Naka-save sa device na ito",
+  "Offline · Saved on this device": "Offline · Naka-save sa device",
+  "Online · All saved": "Online · Naka-save lahat",
+  "Records changed · Review before saving":
+    "May nagbago · Tingnan bago mag-save",
+  "Records changed · Reopen this screen": "May nagbago · Buksan ulit ang screen",
+  "Opening…": "Binubuksan…",
+  "Saving online…": "Sine-save online…",
+  "Search sales": "Hanapin ang benta",
+  "{page} of {pages}": "{page} sa {pages}",
+  "Has balance": "May balanse",
+  "Last activity {date}": "Huling galaw {date}",
+  "Help": "Tulong",
+  // Stock
+  "Add Rice Variety": "Magdagdag ng Klase",
+  Active: "Aktibo",
+  Archived: "Naka-archive",
+  Activity: "Galaw",
+  "Find rice": "Hanapin ang bigas",
+  "Clear search": "Burahin ang hinahanap",
+  "No matching rice. Try a different name or clear the search.":
+    "Walang tugmang bigas. Ibang pangalan o burahin ang hinahanap.",
+  "Show More": "Ipakita Pa",
+  "No archived varieties. You can archive a variety when its stock reaches zero.":
+    "Walang naka-archive. Puwedeng i-archive ang klase kapag ubos na ang stock.",
+  "No active varieties. Add a variety or restore one from Archived.":
+    "Walang aktibong klase. Magdagdag o ibalik mula sa Naka-archive.",
+  "Retail {price}/kg": "Retail {price}/kg",
+  "Wholesale {price}/kg": "Wholesale {price}/kg",
+  "{weight}/sack": "{weight}/sako",
+  Restore: "Ibalik",
+  "Add Stock": "Dagdag Stock",
+  "Remove Stock": "Bawas Stock",
+  Archive: "I-archive",
+  Edit: "Baguhin",
+  "Edit {name}": "Baguhin ang {name}",
+  "To remove a variety from checkout, bring its stock to zero, then choose Archive.":
+    "Para alisin ang klase sa bentahan, ubusin ang stock nito at pindutin ang I-archive.",
+  "Opening stock": "Panimulang stock",
+  Sale: "Benta",
+  "Cancelled sale": "Kinanselang benta",
+  "Unknown variety": "Hindi kilalang klase",
+  "Owner view": "Para sa may-ari",
+  "Cost and margin are hidden. Unlock with the owner PIN to see them.":
+    "Nakatago ang puhunan at tubo. Gamitin ang PIN ng may-ari para makita.",
+  "Show cost": "Ipakita ang puhunan",
+  // Forms
+  "Remove {weight}?": "Bawasan ng {weight}?",
+  "{name} will go from {from} to {to}. This will not count as a sale.":
+    "Ang {name} ay magiging {to} mula {from}. Hindi ito bilang benta.",
+  "Reason · {reason}": "Dahilan · {reason}",
+  "Confirm Removal": "Kumpirmahin ang Pagbawas",
+  "{name} · {weight} on hand": "{name} · {weight} na stock",
+  "1 {unit} = {weight}": "1 {unit} = {weight}",
+  "Enter a positive quantity measured in whole grams.":
+    "Maglagay ng positibong dami na buong gramo.",
+  "Use digits and a decimal point, such as 1.25.":
+    "Gumamit ng numero at tuldok, gaya ng 1.25.",
+  "Stock to remove": "Stock na babawasin",
+  "Stock to add": "Stock na idadagdag",
+  "Stock after this change · {weight}": "Stock pagkatapos · {weight}",
+  "Only {weight} available.": "{weight} na lang ang meron.",
+  "e.g. Nueva Ecija Mill": "hal. Nueva Ecija Mill",
+  "Enter the cost in pesos, such as 2600 or 2600.50.":
+    "Ilagay ang puhunan sa piso, gaya ng 2600 o 2600.50.",
+  Reason: "Dahilan",
+  "e.g. Damaged sack": "hal. Sirang sako",
+  "Enter a reason to continue.": "Maglagay ng dahilan para tumuloy.",
+  "Enter a quantity to continue.": "Maglagay ng dami para tumuloy.",
+  "Review Removal": "Suriin ang Pagbawas",
+  "Adding…": "Idinadagdag…",
+  "Edit Rice": "Baguhin ang Bigas",
+  "Rice name": "Pangalan ng bigas",
+  "Retail (₱/kg)": "Retail (₱/kg)",
+  "Wholesale (₱/kg)": "Wholesale (₱/kg)",
+  "Sack weight (kg)": "Timbang ng sako (kg)",
+  "Low stock (kg)": "Paubos kapag (kg)",
+  "Opening stock (kg)": "Panimulang stock (kg)",
+  "Enter a non-negative weight with up to three decimal places.":
+    "Maglagay ng timbang na zero o higit, hanggang tatlong decimal.",
+  "Enter a rice name, positive prices and sack weight, and a valid low-stock amount.":
+    "Ilagay ang pangalan, presyo, timbang ng sako at tamang paubos na dami.",
+  "Add Variety": "Idagdag ang Klase",
+  "Unpaid balance": "Natitirang utang",
+  "Payment Amount": "Halaga ng Bayad",
+  "Pay Full Balance": "Bayaran Lahat",
+  "The payment is larger than the unpaid balance.":
+    "Mas malaki ang bayad sa natitirang utang.",
+  "Enter a valid amount above zero.": "Maglagay ng halagang higit sa zero.",
+  "Balance after payment {amount}": "Utang pagkatapos ng bayad {amount}",
+  "Recording…": "Itinatala…",
+  "Payment History": "Kasaysayan ng Bayad",
+  "No payments recorded yet.": "Wala pang naitalang bayad.",
+  "Credit Purchases": "Mga Inutang",
+  "No credit purchases yet.": "Wala pang inutang.",
+  "This rice variety is unavailable.": "Hindi available ang klaseng ito.",
+  "Archive {name}?": "I-archive ang {name}?",
+  "Restore {name}?": "Ibalik ang {name}?",
+  "This removes the variety from checkout. Receipts and stock history stay available. You can restore it later.":
+    "Aalisin ito sa bentahan. Mananatili ang resibo at kasaysayan ng stock. Puwede itong ibalik.",
+  "Return this variety to Stock and add a delivery before selling it.":
+    "Ibalik ito sa Stock at magdagdag ng delivery bago ibenta.",
+  "Archive Variety": "I-archive ang Klase",
+  "Restore Variety": "Ibalik ang Klase",
+  "Could not save. Try again.": "Hindi na-save. Subukan ulit.",
+  "Could not save. Please try again.": "Hindi na-save. Subukan ulit.",
+  "Could not save.": "Hindi na-save.",
+  "e.g. 15": "hal. 15",
+  "e.g. Tricycle hauling": "hal. Tricycle na hakot",
+  day: "araw",
+  "Enter an amount to continue.": "Maglagay ng halaga para tumuloy.",
+  "Enter the counted cash to continue.":
+    "Ilagay ang nabilang na pera para tumuloy.",
+  "Enter a 4 to 6 digit PIN in both boxes.":
+    "Maglagay ng 4 hanggang 6 na numerong PIN sa dalawang kahon.",
+  // Recovery
+  "Set up online saving to recover records on another device.":
+    "I-set up ang online saving para maibalik ang records sa ibang device.",
+  "Backup & Recovery": "Backup at Pagbawi",
+  "Keep a private code outside this device. It opens the latest online copy if you lose this browser.":
+    "Itabi ang pribadong code sa labas ng device. Mabubuksan nito ang huling kopya online kung mawala ang browser.",
+  "Recovery Code": "Recovery Code",
+  "Recover Records": "Bawiin ang Records",
+  "Save this code in a password manager now. Anyone with it can read this demo. It will disappear when you leave.":
+    "I-save agad ang code sa password manager. Mababasa ng may hawak nito ang demo. Mawawala ito pag-alis mo.",
+  "Private recovery code": "Pribadong recovery code",
+  Copied: "Nakopya",
+  "Copy Code": "Kopyahin ang Code",
+  "Creating a code replaces any previous code for this online copy. Save the new one right away.":
+    "Papalitan ng bagong code ang dati para sa kopyang online. I-save agad ang bago.",
+  "Create New Code": "Gumawa ng Bagong Code",
+  "This browser already has records. To keep them safe, open the demo in a fresh browser profile and recover there.":
+    "May records na ang browser na ito. Para ligtas, buksan ang demo sa bagong browser profile at doon bawiin.",
+  "Use a fresh browser and stop selling on the old device. Only records saved online can be recovered.":
+    "Gumamit ng bagong browser at huwag nang magbenta sa lumang device. Ang naka-save online lang ang maibabalik.",
+  "Recovery code": "Recovery code",
+  "Saved {date} · {receipts} receipts · {weight} of rice":
+    "Na-save {date} · {receipts} resibo · {weight} na bigas",
+  "Replace the sample records here? After recovery, create a code for this browser’s online copy.":
+    "Palitan ang sample records dito? Pagkatapos, gumawa ng code para sa kopyang online ng browser na ito.",
+  "Confirm Recovery": "Kumpirmahin ang Pagbawi",
+  "Preview Backup": "Silipin ang Backup",
+  Cancel: "Kanselahin",
+  "Checking online copy…": "Tinitingnan ang kopyang online…",
+  "Could not reach the backup. Please try again.":
+    "Hindi maabot ang backup. Subukan ulit.",
+  "Report range": "Saklaw ng ulat",
+  English: "English",
+  Filipino: "Filipino",
+  "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.":
+    "Papalitan nito ang lahat ng benta, bayad, presyo at stock sa device at online ng orihinal na sample records. Hindi na ito maibabalik.",
+  // Ledger errors
+  "Choose a rice variety.": "Pumili ng klase ng bigas.",
+  "Restore this rice variety before using it.":
+    "Ibalik muna ang klaseng ito bago gamitin.",
+  "Enter a quantity above zero.": "Maglagay ng dami na higit sa zero.",
+  "Choose a valid rice measurement.": "Pumili ng tamang sukat.",
+  "Set a valid rice price before selling.":
+    "Maglagay ng tamang presyo bago magbenta.",
+  "Add rice to this sale first.": "Magdagdag muna ng bigas sa benta.",
+  "Cash received must cover the sale total.":
+    "Dapat sapat ang perang tinanggap sa kabuuan.",
+  "A down payment must be less than the sale total.":
+    "Dapat mas mababa ang paunang bayad sa kabuuan.",
+  "This sale is unavailable or already cancelled.":
+    "Wala na o kinansela na ang bentang ito.",
+  "Enter a reason for removing stock.": "Maglagay ng dahilan ng pagbawas.",
+  "Check the quantity and available stock.":
+    "Tingnan ang dami at natitirang stock.",
+  "That rice name already exists. Choose another name.":
+    "May ganyang pangalan na. Pumili ng iba.",
+  "Enter an expense amount above zero.":
+    "Maglagay ng gastos na higit sa zero.",
+  // Help
+  "How to use": "Paano gamitin",
+  "Quick guide": "Mabilis na gabay",
+  "Sell rice": "Magbenta ng bigas",
+  "Tap a rice, pick kilo, gantang or sack, then tap a quantity. Add another rice if the customer buys more than one kind.":
+    "Pumili ng bigas, kilo, gantang o sako, tapos ang dami. Pindutin ang Magdagdag ng Ibang Bigas kung higit sa isang klase.",
+  "Get paid": "Tumanggap ng bayad",
+  "Choose Cash, GCash, Maya or Credit. For cash, type what the customer gave or tap a quick amount. The change shows right away.":
+    "Pumili ng Cash, GCash, Maya o Utang. Sa cash, ilagay ang inabot ng customer o pindutin ang mabilis na halaga. Lalabas agad ang sukli.",
+  "Fix a mistake": "Itama ang mali",
+  "Right after a sale, tap Undo Sale within 60 seconds. Later, the owner cancels the sale from Sales History with the PIN.":
+    "Pagkatapos ng benta, pindutin ang Bawiin sa loob ng 60 segundo. Pagkatapos noon, sa Mga Benta magkakansela ang may-ari gamit ang PIN.",
+  "End of day": "Pagsara ng araw",
+  "In Reports, choose Close Today and count the cash drawer. The app shows if it is short or over.":
+    "Sa Ulat, pindutin ang Isara ang Araw at bilangin ang kaha. Ipapakita kung kulang o sobra.",
+  Keyboard: "Keyboard",
+  "Enter completes a ready sale. Number keys 1 to 9 pick a rice.":
+    "Enter para tapusin ang handang benta. Numero 1 hanggang 9 para pumili ng bigas.",
+  "Got it": "Sige",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;
+
+/** Translates text, then fills {name} slots with the given values. */
+export const tr = (text: string, values: Record<string, string | number>) =>
+  t(text).replace(/\{(\w+)\}/g, (slot, key: string) =>
+    key in values ? String(values[key]) : slot,
+  );
+
+/** Unit name in lower case, as staff say it: "2 gantang", "1 sack". */
+export const unitText = (qty: number, unit: "Kilo" | "Gantang" | "Sack") =>
+  `${qty} ${t(unit === "Sack" && qty !== 1 ? "sacks" : unit.toLowerCase())}`;
+
+/** "1 day" or "15 days". Filipino uses "araw" for both. */
+export const days = (n: number) => `${n} ${t(n === 1 ? "day" : "days")}`;
+
+/** Locale for dates and times in the chosen language. */
+export const locale = () => (lang === "fil" ? "fil-PH" : "en-US");
+
+/** Exported for the translation coverage test. */
+export const filipino = fil;

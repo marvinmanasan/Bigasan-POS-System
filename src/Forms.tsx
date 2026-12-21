@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Pencil, Printer } from "lucide-react";
 import { day, kg, money, stamp } from "./format";
-import { t } from "./i18n";
+import { days, t, tr } from "./i18n";
 import {
   account,
   balance,
@@ -57,7 +57,9 @@ function useSubmit(submit: Submit) {
       await submit(action);
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Could not save. Try again.",
+        reason instanceof Error
+          ? t(reason.message)
+          : t("Could not save. Try again."),
       );
     } finally {
       lock.current = false;
@@ -108,14 +110,18 @@ function Delivery({
           void save(e, { type: "removeStock", riceId: rice.id, grams, reason })
         }
       >
-        <h2>Remove {kg(grams)}?</h2>
+        <h2>{tr("Remove {weight}?", { weight: kg(grams) })}</h2>
         <p>
-          {rice.name} will go from {kg(rice.stock)} to {kg(remaining)}. This
-          will not count as a sale.
+          {tr(
+            "{name} will go from {from} to {to}. This will not count as a sale.",
+            { name: rice.name, from: kg(rice.stock), to: kg(remaining) },
+          )}
         </p>
-        <p className="rp-form-subtitle">Reason · {reason}</p>
+        <p className="rp-form-subtitle">
+          {tr("Reason · {reason}", { reason })}
+        </p>
         <button type="submit" className="btn danger" disabled={pending}>
-          Confirm Removal
+          {t("Confirm Removal")}
         </button>
         <button
           type="button"
@@ -123,7 +129,7 @@ function Delivery({
           disabled={pending}
           onClick={() => setConfirm(false)}
         >
-          Go Back
+          {t("Go Back")}
         </button>
       </form>
     );
@@ -144,24 +150,27 @@ function Delivery({
           });
       }}
     >
-      <h2>{remove ? "Remove Stock" : "Add Stock"}</h2>
+      <h2>{remove ? t("Remove Stock") : t("Add Stock")}</h2>
       <p className="rp-form-subtitle">
-        {rice.name} · {kg(rice.stock)} on hand
+        {tr("{name} · {weight} on hand", {
+          name: rice.name,
+          weight: kg(rice.stock),
+        })}
       </p>
       <div className="rp-form-pair">
         <label>
-          Unit
+          {t("Unit")}
           <select
             value={unit}
             onChange={(event) => setUnit(event.target.value as Unit)}
           >
-            <option>Kilo</option>
-            <option>Gantang</option>
-            <option>Sack</option>
+            <option value="Kilo">{t("Kilo")}</option>
+            <option value="Gantang">{t("Gantang")}</option>
+            <option value="Sack">{t("Sack")}</option>
           </select>
         </label>
         <label>
-          Quantity
+          {t("Quantity")}
           <input
             required
             aria-invalid={!!quantity && !valid}
@@ -174,28 +183,33 @@ function Delivery({
       </div>
       {unit !== "Kilo" && (
         <p className="rp-form-hint">
-          1 {unit.toLowerCase()} = {kg(unitGrams)}
+          {tr("1 {unit} = {weight}", {
+            unit: t(unit.toLowerCase()),
+            weight: kg(unitGrams),
+          })}
         </p>
       )}
       {quantity && !valid && (
         <p className="rp-form-error" role="alert">
           {decimal
-            ? "Enter a positive quantity measured in whole grams."
-            : "Use digits and a decimal point, such as 1.25."}
+            ? t("Enter a positive quantity measured in whole grams.")
+            : t("Use digits and a decimal point, such as 1.25.")}
         </p>
       )}
       <div className="rp-form-total">
-        <span>{remove ? "Stock to remove" : "Stock to add"}</span>
+        <span>{remove ? t("Stock to remove") : t("Stock to add")}</span>
         <strong>{valid ? kg(grams) : "—"}</strong>
       </div>
       {valid && remaining >= 0 && (
         <p className="rp-form-hint">
-          Stock after this change · {kg(remaining)}
+          {tr("Stock after this change · {weight}", {
+            weight: kg(remaining),
+          })}
         </p>
       )}
       {valid && remaining < 0 && (
         <p role="alert" className="rp-form-error">
-          Only {kg(rice.stock)} available.
+          {tr("Only {weight} available.", { weight: kg(rice.stock) })}
         </p>
       )}
       {!remove && (
@@ -205,7 +219,7 @@ function Delivery({
             <input
               maxLength={60}
               value={supplier}
-              placeholder="e.g. Nueva Ecija Mill"
+              placeholder={t("e.g. Nueva Ecija Mill")}
               onChange={(e) => setSupplier(e.target.value)}
             />
           </label>
@@ -223,7 +237,7 @@ function Delivery({
       )}
       {!remove && paid === null && (
         <p className="rp-form-error" role="alert">
-          Enter the cost in pesos, such as 2600 or 2600.50.
+          {t("Enter the cost in pesos, such as 2600 or 2600.50.")}
         </p>
       )}
       {!remove && !!paid && valid && (
@@ -235,13 +249,13 @@ function Delivery({
       )}
       {remove && (
         <label>
-          Reason
+          {t("Reason")}
           <input
             required
             value={reason}
             maxLength={150}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Damaged sack"
+            placeholder={t("e.g. Damaged sack")}
           />
         </label>
       )}
@@ -255,7 +269,11 @@ function Delivery({
         type="submit"
         disabled={!canSave || pending}
       >
-        {remove ? "Review Removal" : pending ? "Adding…" : "Add Stock"}
+        {remove
+          ? t("Review Removal")
+          : pending
+            ? t("Adding…")
+            : t("Add Stock")}
       </button>
     </form>
   );
@@ -321,9 +339,9 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
 
   return (
     <form className="rp-form" onSubmit={(event) => void save(event, action)}>
-      <h2>{isNew ? "Add Rice Variety" : "Edit Rice"}</h2>
+      <h2>{isNew ? t("Add Rice Variety") : t("Edit Rice")}</h2>
       <label>
-        Rice name
+        {t("Rice name")}
         <input
           required
           maxLength={60}
@@ -333,7 +351,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
       </label>
       <div className="rp-form-pair">
         <label>
-          Retail (₱/kg)
+          {t("Retail (₱/kg)")}
           <input
             required
             inputMode="decimal"
@@ -342,7 +360,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
         <label>
-          Wholesale (₱/kg)
+          {t("Wholesale (₱/kg)")}
           <input
             required
             inputMode="decimal"
@@ -351,7 +369,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
         <label>
-          Sack weight (kg)
+          {t("Sack weight (kg)")}
           <input
             required
             inputMode="decimal"
@@ -360,7 +378,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
         <label>
-          Low stock (kg)
+          {t("Low stock (kg)")}
           <input
             required
             inputMode="decimal"
@@ -389,7 +407,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
       ) : null}
       {isNew && (
         <label>
-          Opening stock (kg)
+          {t("Opening stock (kg)")}
           <input
             inputMode="decimal"
             placeholder="0"
@@ -400,14 +418,15 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
       )}
       {initialGrams === null && (
         <p className="rp-form-error" role="alert">
-          Enter a non-negative weight with up to three decimal places.
+          {t("Enter a non-negative weight with up to three decimal places.")}
         </p>
       )}
       {!action &&
         (!isNew || (retail && wholesale && name && initialGrams !== null)) && (
           <p className="rp-form-error" role="alert">
-            Enter a rice name, positive prices and sack weight, and a valid
-            low-stock amount.
+            {t(
+              "Enter a rice name, positive prices and sack weight, and a valid low-stock amount.",
+            )}
           </p>
         )}
       {error && (
@@ -420,7 +439,11 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
         type="submit"
         disabled={!action || pending}
       >
-        {pending ? "Saving…" : isNew ? "Add Variety" : "Save Changes"}
+        {pending
+          ? t("Saving…")
+          : isNew
+            ? t("Add Variety")
+            : t("Save Changes")}
       </button>
     </form>
   );
@@ -458,7 +481,7 @@ function Customer({
           ? ` · ${t("Limit")} ${money(details.profile.limit)}`
           : ""}
         {details.profile?.terms
-          ? ` · ${t("Pay within")} ${details.profile.terms} ${t("days")}`
+          ? ` · ${t("Pay within")} ${days(details.profile.terms)}`
           : ""}
       </p>
       {details.overdue && (
@@ -468,7 +491,7 @@ function Customer({
         </p>
       )}
       <div className="rp-form-total">
-        <span>Unpaid balance</span>
+        <span>{t("Unpaid balance")}</span>
         <strong>{money(owed)}</strong>
       </div>
       {owed > 0 && (
@@ -489,7 +512,7 @@ function Customer({
           }
         >
           <label>
-            Payment Amount
+            {t("Payment Amount")}
             <input
               required
               inputMode="decimal"
@@ -517,18 +540,20 @@ function Customer({
             disabled={pending}
             onClick={() => setPayment((owed / 100).toFixed(2))}
           >
-            Pay Full Balance
+            {t("Pay Full Balance")}
           </button>
           {payment && !valid && (
             <p className="rp-form-error" role="alert">
               {amount !== null && amount > owed
-                ? "The payment is larger than the unpaid balance."
-                : "Enter a valid amount above zero."}
+                ? t("The payment is larger than the unpaid balance.")
+                : t("Enter a valid amount above zero.")}
             </p>
           )}
           {valid && (
             <p className="rp-form-hint">
-              Balance after payment {money(owed - amount)}
+              {tr("Balance after payment {amount}", {
+                amount: money(owed - amount),
+              })}
             </p>
           )}
           {error && (
@@ -541,12 +566,12 @@ function Customer({
             type="submit"
             disabled={!valid || pending}
           >
-            {pending ? "Recording…" : "Record Payment"}
+            {pending ? t("Recording…") : t("Record Payment")}
           </button>
         </form>
       )}
       <section aria-labelledby="rp-payment-history">
-        <h3 id="rp-payment-history">Payment History</h3>
+        <h3 id="rp-payment-history">{t("Payment History")}</h3>
         {history.length ? (
           <ul className="rp-form-history">
             {history.map((entry) => (
@@ -556,17 +581,17 @@ function Customer({
                 </time>
                 <strong>
                   {money(entry.amount)}
-                  {entry.method ? <small>{entry.method}</small> : null}
+                  {entry.method ? <small>{t(entry.method)}</small> : null}
                 </strong>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rp-form-hint">No payments recorded yet.</p>
+          <p className="rp-form-hint">{t("No payments recorded yet.")}</p>
         )}
       </section>
       <section aria-labelledby="rp-credit-history">
-        <h3 id="rp-credit-history">Credit Purchases</h3>
+        <h3 id="rp-credit-history">{t("Credit Purchases")}</h3>
         {purchases.length ? (
           <ul className="rp-form-history">
             {purchases.map((sale) => (
@@ -587,7 +612,7 @@ function Customer({
             ))}
           </ul>
         ) : (
-          <p className="rp-form-hint">No credit purchases yet.</p>
+          <p className="rp-form-hint">{t("No credit purchases yet.")}</p>
         )}
       </section>
       <div className="receipt-tools no-print">
@@ -680,7 +705,7 @@ function CustomerProfile({
           {t("Pay within (days)")}
           <input
             inputMode="numeric"
-            placeholder="e.g. 15"
+            placeholder={t("e.g. 15")}
             value={terms}
             onChange={(e) => setTerms(e.target.value)}
           />
@@ -757,7 +782,7 @@ function ExpenseForm({ submit }: { submit: Submit }) {
         {t("Note (optional)")}
         <input
           maxLength={120}
-          placeholder="e.g. Tricycle hauling"
+          placeholder={t("e.g. Tricycle hauling")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -936,18 +961,25 @@ export default function Forms({
       />
     );
   const rice = state.rice.find((entry) => entry.id === form.id);
-  if (!rice) return <p role="alert">This rice variety is unavailable.</p>;
+  if (!rice)
+    return <p role="alert">{t("This rice variety is unavailable.")}</p>;
   if (form.kind === "archive" || form.kind === "restoreRice") {
     const archive = form.kind === "archive";
     return (
       <div className="rp-form">
         <h2>
-          {archive ? "Archive" : "Restore"} {rice.name}?
+          {tr(archive ? "Archive {name}?" : "Restore {name}?", {
+            name: rice.name,
+          })}
         </h2>
         <p>
           {archive
-            ? "This removes the variety from checkout. Receipts and stock history stay available. You can restore it later."
-            : "Return this variety to Stock and add a delivery before selling it."}
+            ? t(
+                "This removes the variety from checkout. Receipts and stock history stay available. You can restore it later.",
+              )
+            : t(
+                "Return this variety to Stock and add a delivery before selling it.",
+              )}
         </p>
         <button
           type="button"
@@ -959,7 +991,7 @@ export default function Forms({
             })
           }
         >
-          {archive ? "Archive Variety" : "Restore Variety"}
+          {archive ? t("Archive Variety") : t("Restore Variety")}
         </button>
       </div>
     );

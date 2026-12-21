@@ -1,3 +1,5 @@
+import { locale } from "./i18n";
+
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
@@ -15,7 +17,7 @@ export const day = (at: number) => manilaDay.format(at);
 export const untilMidnight = (at: number) =>
   86400000 - ((at + 28800000) % 86400000);
 export const stamp = (at: number) =>
-  new Date(at).toLocaleString("en-US", {
+  new Date(at).toLocaleString(locale(), {
     timeZone: "Asia/Manila",
     month: "short",
     day: "numeric",

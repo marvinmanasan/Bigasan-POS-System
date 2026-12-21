@@ -12,7 +12,7 @@ import {
 import type { Form } from "./Forms";
 import type { State } from "./ledger";
 import { money, kg, stamp } from "./format";
-import { t } from "./i18n";
+import { t, tr } from "./i18n";
 
 export default function Stock({
   state,
@@ -34,7 +34,10 @@ export default function Stock({
   function movementName(m: State["movements"][number]) {
     const rice = riceById.get(m.riceId);
     return (
-      m.riceName ?? rice?.legacyMovementName ?? rice?.name ?? "Unknown variety"
+      m.riceName ??
+      rice?.legacyMovementName ??
+      rice?.name ??
+      t("Unknown variety")
     );
   }
   const activity =
@@ -77,22 +80,22 @@ export default function Stock({
           }}
         >
           <Plus size={21} />
-          Add Rice Variety
+          {t("Add Rice Variety")}
         </button>
       </div>
       <div className="stock-tools">
         <div className="stock-tabs">
-          {["Active", "Archived", "Activity"].map((t) => (
+          {["Active", "Archived", "Activity"].map((name) => (
             <button
-              key={t}
-              aria-pressed={tab === t}
+              key={name}
+              aria-pressed={tab === name}
               onClick={() => {
-                setTab(t);
+                setTab(name);
                 setSearch("");
                 setLimit(20);
               }}
             >
-              {t}
+              {t(name)}
             </button>
           ))}
         </div>
@@ -100,8 +103,8 @@ export default function Stock({
           <Search size={19} aria-hidden="true" />
           <input
             type="search"
-            aria-label="Find rice"
-            placeholder="Find rice"
+            aria-label={t("Find rice")}
+            placeholder={t("Find rice")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -111,7 +114,7 @@ export default function Stock({
           {search && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("Clear search")}
               onClick={() => {
                 setSearch("");
                 setLimit(20);
@@ -124,7 +127,7 @@ export default function Stock({
       </div>
       {query && !(tab === "Activity" ? activity.length : varieties.length) ? (
         <p role="status" className="panel empty">
-          No matching rice. Try a different name or clear the search.
+          {t("No matching rice. Try a different name or clear the search.")}
         </p>
       ) : tab === "Activity" ? (
         <section className="panel">
@@ -133,7 +136,7 @@ export default function Stock({
               <div className="grow">
                 <strong>{movementName(m)}</strong>
                 <small>
-                  {labels[m.type]} ·{" "}
+                  {t(labels[m.type])} ·{" "}
                   <time style={{ whiteSpace: "nowrap" }}>{stamp(m.at)}</time>
                 </small>
                 {m.reason && <small>{m.reason}</small>}
@@ -156,7 +159,7 @@ export default function Stock({
               className="btn secondary wide"
               onClick={() => setLimit(limit + 20)}
             >
-              Show More
+              {t("Show More")}
             </button>
           )}
         </section>
@@ -166,8 +169,12 @@ export default function Stock({
             {!varieties.length && (
               <p className="empty">
                 {archived
-                  ? "No archived varieties. You can archive a variety when its stock reaches zero."
-                  : "No active varieties. Add a variety or restore one from Archived."}
+                  ? t(
+                      "No archived varieties. You can archive a variety when its stock reaches zero.",
+                    )
+                  : t(
+                      "No active varieties. Add a variety or restore one from Archived.",
+                    )}
               </p>
             )}
             {varieties.map((r) => (
@@ -175,11 +182,17 @@ export default function Stock({
                 <div className="grow">
                   <h3>{r.name}</h3>
                   <small>
-                    <span>Retail {money(r.retail)}/kg</span>
-                    <span className="sack">
-                      Wholesale {money(r.wholesale)}/kg
+                    <span>
+                      {tr("Retail {price}/kg", { price: money(r.retail) })}
                     </span>
-                    <span className="sack">{kg(r.sack)}/sack</span>
+                    <span className="sack">
+                      {tr("Wholesale {price}/kg", {
+                        price: money(r.wholesale),
+                      })}
+                    </span>
+                    <span className="sack">
+                      {tr("{weight}/sack", { weight: kg(r.sack) })}
+                    </span>
                     <span className="sack">
                       {r.cost
                         ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
@@ -192,7 +205,7 @@ export default function Stock({
                     <b>{kg(r.stock)}</b>
                     {r.stock <= r.low && (
                       <small className="warn">
-                        {r.stock ? "Low stock" : "Out of stock"}
+                        {r.stock ? t("Low stock") : t("Out of stock")}
                       </small>
                     )}
                   </div>
@@ -203,7 +216,7 @@ export default function Stock({
                     onClick={() => open({ kind: "restoreRice", id: r.id })}
                   >
                     <RotateCcw size={18} />
-                    Restore
+                    {t("Restore")}
                   </button>
                 ) : (
                   <div className="stock-actions">
@@ -212,7 +225,7 @@ export default function Stock({
                       onClick={() => open({ kind: "delivery", id: r.id })}
                     >
                       <Plus size={19} />
-                      Add Stock
+                      {t("Add Stock")}
                     </button>
                     {r.stock > 0 ? (
                       <button
@@ -220,7 +233,7 @@ export default function Stock({
                         onClick={() => open({ kind: "removeStock", id: r.id })}
                       >
                         <Minus size={19} />
-                        Remove Stock
+                        {t("Remove Stock")}
                       </button>
                     ) : (
                       <button
@@ -228,16 +241,16 @@ export default function Stock({
                         onClick={() => open({ kind: "archive", id: r.id })}
                       >
                         <Archive size={18} />
-                        Archive
+                        {t("Archive")}
                       </button>
                     )}
                     <button
                       className="btn secondary edit"
-                      aria-label={"Edit " + r.name}
+                      aria-label={tr("Edit {name}", { name: r.name })}
                       onClick={() => open({ kind: "edit", id: r.id })}
                     >
                       <Pencil size={18} />
-                      <span>Edit</span>
+                      <span>{t("Edit")}</span>
                     </button>
                   </div>
                 )}
@@ -247,8 +260,9 @@ export default function Stock({
           {!archived && (
             <p className="stock-note">
               <Wheat size={18} />
-              To remove a variety from checkout, bring its stock to zero, then
-              choose Archive.
+              {t(
+                "To remove a variety from checkout, bring its stock to zero, then choose Archive.",
+              )}
             </p>
           )}
         </>

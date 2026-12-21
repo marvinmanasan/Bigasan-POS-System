@@ -10,6 +10,7 @@ import {
 import type { State } from "./ledger";
 import type { Backup } from "./backup";
 import { stamp, kg } from "./format";
+import { t, tr } from "./i18n";
 
 export default function Recovery({
   state,
@@ -38,32 +39,35 @@ export default function Recovery({
     } catch (e) {
       fail(
         e instanceof Error
-          ? e.message
-          : "Could not reach the backup. Please try again.",
+          ? t(e.message)
+          : t("Could not reach the backup. Please try again."),
       );
     } finally {
       setBusy(false);
     }
   }
   if (!cloudConfigured)
-    return <p>Set up online saving to recover records on another device.</p>;
+    return (
+      <p>{t("Set up online saving to recover records on another device.")}</p>
+    );
   return (
     <div className="recovery">
-      <h2>Backup & Recovery</h2>
+      <h2>{t("Backup & Recovery")}</h2>
       {mode === "closed" ? (
         <>
           <p>
-            Keep a private code outside this device. It opens the latest online
-            copy if you lose this browser.
+            {t(
+              "Keep a private code outside this device. It opens the latest online copy if you lose this browser.",
+            )}
           </p>
           <div className="choices">
             <button className="btn secondary" onClick={() => open("create")}>
               <KeyRound />
-              Recovery Code
+              {t("Recovery Code")}
             </button>
             <button className="btn secondary" onClick={() => open("restore")}>
               <CloudDownload />
-              Recover Records
+              {t("Recover Records")}
             </button>
           </div>
         </>
@@ -71,12 +75,13 @@ export default function Recovery({
         code ? (
           <>
             <p>
-              Save this code in a password manager now. Anyone with it can read
-              this demo. It will disappear when you leave.
+              {t(
+                "Save this code in a password manager now. Anyone with it can read this demo. It will disappear when you leave.",
+              )}
             </p>
             <input
               readOnly
-              aria-label="Private recovery code"
+              aria-label={t("Private recovery code")}
               value={code}
               onFocus={(e) => e.currentTarget.select()}
             />
@@ -90,18 +95,19 @@ export default function Recovery({
                   })
                 }
               >
-                {copied ? "Copied" : "Copy Code"}
+                {copied ? t("Copied") : t("Copy Code")}
               </button>
               <button className="btn primary" onClick={() => open("closed")}>
-                Done
+                {t("Done")}
               </button>
             </div>
           </>
         ) : (
           <>
             <p>
-              Creating a code replaces any previous code for this online copy.
-              Save the new one right away.
+              {t(
+                "Creating a code replaces any previous code for this online copy. Save the new one right away.",
+              )}
             </p>
             <button
               className="btn primary"
@@ -113,23 +119,25 @@ export default function Recovery({
                 })
               }
             >
-              Create New Code
+              {t("Create New Code")}
             </button>
           </>
         )
       ) : !canRecover() ? (
         <p>
-          This browser already has records. To keep them safe, open the demo in
-          a fresh browser profile and recover there.
+          {t(
+            "This browser already has records. To keep them safe, open the demo in a fresh browser profile and recover there.",
+          )}
         </p>
       ) : (
         <>
           <p>
-            Use a fresh browser and stop selling on the old device. Only records
-            saved online can be recovered.
+            {t(
+              "Use a fresh browser and stop selling on the old device. Only records saved online can be recovered.",
+            )}
           </p>
           <label>
-            Recovery code
+            {t("Recovery code")}
             <input
               autoComplete="off"
               type="password"
@@ -145,13 +153,16 @@ export default function Recovery({
           {backup ? (
             <>
               <p>
-                Saved {stamp(Date.parse(backup.savedAt))} ·{" "}
-                {backup.state.sales.length} receipts ·{" "}
-                {kg(backup.state.rice.reduce((n, r) => n + r.stock, 0))} of rice
+                {tr("Saved {date} · {receipts} receipts · {weight} of rice", {
+                  date: stamp(Date.parse(backup.savedAt)),
+                  receipts: backup.state.sales.length,
+                  weight: kg(backup.state.rice.reduce((n, r) => n + r.stock, 0)),
+                })}
               </p>
               <p>
-                Replace the sample records here? After recovery, create a code
-                for this browser’s online copy.
+                {t(
+                  "Replace the sample records here? After recovery, create a code for this browser’s online copy.",
+                )}
               </p>
               <button
                 className="btn primary"
@@ -167,7 +178,7 @@ export default function Recovery({
                   })
                 }
               >
-                Confirm Recovery
+                {t("Confirm Recovery")}
               </button>
             </>
           ) : (
@@ -178,7 +189,7 @@ export default function Recovery({
                 void run(async () => preview(await readBackup(code)))
               }
             >
-              Preview Backup
+              {t("Preview Backup")}
             </button>
           )}
         </>
@@ -189,10 +200,10 @@ export default function Recovery({
           disabled={busy}
           onClick={() => open("closed")}
         >
-          Cancel
+          {t("Cancel")}
         </button>
       )}
-      {busy && <p role="status">Checking online copy…</p>}
+      {busy && <p role="status">{t("Checking online copy…")}</p>}
       {error && (
         <p role="alert" className="problem">
           {error}
