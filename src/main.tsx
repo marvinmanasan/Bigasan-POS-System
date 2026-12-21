@@ -283,30 +283,32 @@ function App() {
         show(null);
         if (!action) go("Home");
       }
-      notify(
-        t(
-          action
-            ? {
-                sale: "Sale saved",
-                pay: "Payment recorded",
-                edit: "Rice details saved",
-                deliver: "Stock added",
-                addRice: "Rice variety added",
-                removeStock: "Stock removed",
-                archive: "Variety archived",
-                restoreRice: "Variety restored",
-                void:
-                  fresh && action.type === "void" && action.id === fresh
-                    ? "Sale undone · Stock restored"
-                    : "Sale cancelled · Stock restored",
-                expense: "Expense recorded",
-                close: "Day closed",
-                profile: "Customer saved",
-                shop: "Store details saved",
-              }[action.type]
-            : "Demo data restored",
-        ),
-      );
+      // The receipt itself confirms a sale, so no toast covers it.
+      if (action?.type !== "sale")
+        notify(
+          t(
+            action
+              ? {
+                  sale: "Sale saved",
+                  pay: "Payment recorded",
+                  edit: "Rice details saved",
+                  deliver: "Stock added",
+                  addRice: "Rice variety added",
+                  removeStock: "Stock removed",
+                  archive: "Variety archived",
+                  restoreRice: "Variety restored",
+                  void:
+                    fresh && action.type === "void" && action.id === fresh
+                      ? "Sale undone · Stock restored"
+                      : "Sale cancelled · Stock restored",
+                  expense: "Expense recorded",
+                  close: "Day closed",
+                  profile: "Customer saved",
+                  shop: "Store details saved",
+                }[action.type]
+              : "Demo data restored",
+          ),
+        );
       if (action?.type === "void") setFresh("");
     } catch (e) {
       if (action?.type === "sale" || action?.type === "shop") throw e;

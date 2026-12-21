@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Printer, Share2, Undo2 } from "lucide-react";
+import { CheckCircle2, Printer, Share2, Undo2 } from "lucide-react";
 import { kg, money, stamp } from "./format";
 import { t, tr, unitText } from "./i18n";
 import type { Sale, Shop } from "./ledger";
@@ -80,6 +80,12 @@ export default function Receipt({
   const subtotal = s.lines.reduce((sum, l) => sum + l.total, 0);
   return (
     <div className="receipt">
+      {undo && !s.voided && (
+        <p className="receipt-saved no-print" role="status">
+          <CheckCircle2 size={20} aria-hidden="true" />
+          {t("Sale saved")}
+        </p>
+      )}
       <div className="receipt-shop">
         <strong>{shop?.name ?? "Bigasan POS"}</strong>
         {shop?.address && <small>{shop.address}</small>}
@@ -155,6 +161,9 @@ export default function Receipt({
       )}
       {shop?.footer && <p className="receipt-footer">{shop.footer}</p>}
       <p className="sub">{t("Demo only · Not an official receipt")}</p>
+      <button className="btn primary wide no-print" onClick={go}>
+        {t("New Sale")}
+      </button>
       <div className="receipt-tools no-print">
         <button className="btn secondary" onClick={() => window.print()}>
           <Printer size={18} />
@@ -165,19 +174,24 @@ export default function Receipt({
           {t("Share")}
         </button>
       </div>
-      {canUndo && (
-        <button className="btn secondary wide no-print" onClick={undo}>
-          <Undo2 size={18} />
-          {t("Undo Sale")} ({left}s)
-        </button>
-      )}
-      <button className="btn primary wide no-print" onClick={go}>
-        {t("New Sale")}
-      </button>
-      {!s.voided && (
-        <button className="link-danger no-print" onClick={cancel}>
-          {t("Cancel Sale")}
-        </button>
+      {canUndo ? (
+        <div className="receipt-undo no-print">
+          <button className="btn secondary wide" onClick={undo}>
+            <Undo2 size={18} />
+            {t("Undo Sale")} ({left}s)
+          </button>
+          <small>
+            {t(
+              "Shows for 60 seconds after a sale. Later, an owner can cancel from Sales History.",
+            )}
+          </small>
+        </div>
+      ) : (
+        !s.voided && (
+          <button className="link-danger no-print" onClick={cancel}>
+            {t("Cancel Sale")}
+          </button>
+        )
       )}
     </div>
   );
