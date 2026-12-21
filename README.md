@@ -22,7 +22,7 @@ Open [the demo](http://localhost:4173) in Chrome or Edge. Leave the terminal ope
 
 The first launch needs a connection to the app server. Wait for the page to load and refresh once before demonstrating offline use. Use the same browser, profile and URL each time. Do not use private browsing for a demo you want to keep.
 
-On a fresh clone, the app saves locally. Configure [.env.example](.env.example) as described in [cloud setup](docs/sync.md) before building to enable a real Supabase copy. Keep .env.local private. The configured development machine already has this file.
+On a fresh clone, the app saves locally. Cloud projects need every file in supabase/migrations, including 20261221030000_store_records.sql, so expenses, closings, customer details and store details survive incremental saves. Configure [.env.example](.env.example) as described in [cloud setup](docs/sync.md) before building to enable a real Supabase copy. Keep .env.local private. The configured development machine already has this file.
 
 ## Install and present
 
@@ -50,8 +50,13 @@ For a real hosted test, configure the cloud build first and follow [verification
 - **Sell Rice** starts with an empty quantity. Type a number, tap +1, +2, +5 or +10, or choose Show Keypad. The minus and plus beside Quantity adjust by one. Choose Add Another Rice for a mixed sale.
 - **Cash** accepts typed or keypad amounts. Exact amount, ₱500 and ₱1,000 set the full payment. When a correction changes the total, choose Exact amount again or enter the actual cash. **Credit** records a balance. Open Credit to record an installment.
 - **Stock** lets you find, add or edit varieties, accept deliveries and remove stock with a reason. Archive only after stock reaches zero. Open Archived to restore a variety. Activity keeps the recorded name of each movement.
-- **Sales History** reopens receipts. Cancelling a sale requires confirmation and returns its rice. **Settings** separates restoring the samples from recovering a saved backup.
+- **GCash and Maya** record the e-wallet and an optional reference number. They count separately from drawer cash. **Add discount** takes pesos off the total. A credit sale can take a **down payment**.
+- **Sales History** searches by customer, rice or receipt number and filters by date and payment. Export saves the filtered list as CSV. Cancelling a sale requires confirmation and returns its rice. A new sale can be undone for 60 seconds from its receipt.
+- **Receipts** show the store name, address and message. Print and Share work from the receipt. They are not official receipts.
+- **Reports** show sales, gross profit, expenses and net profit for today, 7 days, 30 days or this month. Close Today compares counted cash with the expected drawer. Export to Excel downloads sales, payments, stock and expenses.
+- **Stock** keeps a cost per kilo. A delivery with a supplier and total cost updates it. **Credit** stores phone, credit limit and payment terms, and marks overdue customers.
+- **Settings** holds store details, the owner PIN and the English or Filipino choice. The PIN guards cancelling sales, editing prices, removing stock, archiving, settings and restoring samples. It is a demo convenience, not account security. Settings also separates restoring the samples from recovering a saved backup.
 
 ## Current scope
 
-The demo includes retail and wholesale pricing, mixed baskets, per-variety sack sizes, stock deliveries, low-stock warnings, digital receipts, cancellation history and customer credit. It accepts no real payments. Keep real names and business data out. Before real use, plan accountable sign-in, recovery, secure operations, appropriate receipts and multi-device stock controls.
+The demo includes retail and wholesale pricing, mixed baskets, per-variety sack sizes, stock deliveries with supplier cost, low-stock and reorder warnings, cash, GCash, Maya and credit payments, discounts, printable receipts, cancellation history, customer credit with limits, profit reports, expenses, day closings, CSV export, an owner PIN and Filipino labels. It accepts no real payments. Keep real names and business data out. Before real use, plan accountable sign-in, recovery, secure operations, appropriate receipts and multi-device stock controls.

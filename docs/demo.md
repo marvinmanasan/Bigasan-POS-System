@@ -10,7 +10,7 @@ Use the built app with the same browser profile throughout. Start with **Setting
 | 2:00 | Sell Rice, Dinorado, Kilo, quantity 10, Credit, Aling Nena, Complete Sale.                                                      | ₱600 on credit. Dinorado now weighs 85.5 kg.                                                                           |
 | 2:45 | Open Credit, Aling Nena. Enter 200 and choose Record Payment. Reopen her name.                                                  | ₱200 appears in Payment History. ₱400 remains. Stock stays at 85.5 kg.                                                 |
 | 3:30 | In Chrome DevTools, use Network and select Offline. Keep DevTools open. Sell 1 kilo of Dinorado for exact cash. Reload the tab. | The ₱60 sale remains. Dinorado shows 84.5 kg.                                                                          |
-| 4:30 | Return Network to No throttling. Wait for Online · All saved. Open History, then Home.                                          | Nine receipts including six samples. ₱1,625 sales today, ₱705 cash received, 501.5 kg remaining, ₱1,820 unpaid credit. |
+| 4:30 | Return Network to No throttling. Wait for Online · All saved. Open History, then Home.                                          | Fifteen receipts including twelve samples. ₱1,625 sales today, ₱705 cash received, 501.5 kg remaining, ₱1,820 unpaid credit. |
 
 On mobile, tap **Payment** to jump to the payment fields. The bottom action becomes **Complete Sale** when the payment is valid. On Windows, F12 opens DevTools in most Chrome installations. Network emulation applies to the inspected tab. The browser test also opens a second page with the entire browser context offline.
 
@@ -21,6 +21,15 @@ Quantity starts empty. Type a value or tap **+1**, **+2**, **+5** or **+10**. Th
 After the timed pitch, open **Stock** and choose **Add Rice Variety**. Try Malagkit at ₱70 retail and ₱62 wholesale per kilo. Set a 10 kg sack and zero opening stock. Use **Add Stock** for one sack. Use **Remove Stock** for two gantang with the reason “Damaged sack”. Check the 5.5 kg remaining before confirming. Open **Activity** to see the adjustment. Only record an actual stock loss or correction here. Use Sell Rice for customer purchases.
 
 To fix a digit, select it and tap its replacement. Backspace removes selected digits or the digit before the cursor. Add Another Rice moves keyboard focus to the first available variety. In Stock, type Malagkit in **Find rice** to find the adjustment under Activity. Switching tabs clears the search.
+
+## Owner tour (three minutes)
+
+1. **Home** shows today's profit under Sales Today and a seven-day sales chart. Sinandomeng shows "reorder 1 sack".
+2. **Sell Rice**, two kilos of Dinorado, choose **GCash** and type a reference number. Choose **Add discount** and enter 20. The receipt shows ₱100, the reference and the store name. Choose **Print** to show the receipt layout.
+3. **Sell Rice** on **Credit** for Aling Nena with a ₱50 down payment. The receipt shows the down payment and the amount added to credit. Choose **Undo Sale** within 60 seconds to show how a mistake is fixed.
+4. **Credit** marks Mang Tony as overdue. Open him to show his phone, limit and payment history.
+5. **Reports** shows gross profit, expenses, net profit and best sellers. Choose **Close Today**, enter the counted cash and show the shortage or overage.
+6. **Settings**, set PIN 2468, then try Cancel Sale from History. The PIN is needed. Switch the language to **Filipino**.
 
 ## Short pitch
 
