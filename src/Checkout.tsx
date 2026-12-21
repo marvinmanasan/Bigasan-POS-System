@@ -613,6 +613,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
         >
           <div className="co-card-top">
             <h2 id="co-summary-label">{t("Your Sale")}</h2>
+            {wholesale && (
+              <span className="co-badge">{t("Wholesale prices")}</span>
+            )}
           </div>
           {lines.length ? (
             <ul className="co-lines" aria-label={t("Rice in this sale")}>
@@ -929,7 +932,10 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       </div>
       <div className="co-mobile-pay">
         <div>
-          <small>{t("Total")}</small>
+          <small>
+            {t("Total")}
+            {wholesale && <span className="co-badge">{t("Wholesale")}</span>}
+          </small>
           <b>{itemError ? "—" : money(total)}</b>
         </div>
         <button

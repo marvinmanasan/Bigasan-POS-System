@@ -792,3 +792,16 @@
 .co-discount-link:disabled {
   opacity: 0.5;
 }
+
+.co-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #fff2d4;
+  color: #8e5104;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
