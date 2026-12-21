@@ -12,6 +12,8 @@ npm.cmd run e2e
 Remove-Item Env:LIVE_SYNC
 ```
 
+With LIVE_SYNC unset, 16 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the three tagged cases use port 4173 and the other 14 remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
+
 The test opens isolated browser profiles. Its restore and failed-save tests affect only those new profiles. A configured cloud run leaves test accounts and their fictional snapshots in the project. Without LIVE_SYNC, the browser test still exercises offline reopening but skips assertions against the hosted database.
 
 ## Results
@@ -19,8 +21,8 @@ The test opens isolated browser profiles. Its restore and failed-save tests affe
 | Scope                    | Observed                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | TypeScript, ESLint, Vite | Strict type check, lint and production build passed. The generated service worker precached the application and local artwork. |
-| Vitest                   | 24 tests across business rules, storage, SQL and audit regressions passed.                                                     |
-| Browser                  | All six Playwright tests passed with LIVE_SYNC enabled.                                                                        |
+| Vitest                   | 30 tests across business rules, storage, SQL and audit regressions passed.                                                     |
+| Browser                  | All 17 passed in one run with LIVE_SYNC enabled. 14 were local and three used Supabase.                                        |
 | Dependencies             | npm audit reported zero known vulnerabilities at the time checked.                                                             |
 
 ### Business rules
@@ -42,15 +44,30 @@ T31–T38 include both automated and manual checks. With the preview running, us
 | Home          | [Desktop](screens/home-1366.png)          | [Mobile](screens/home-390.png)                                           |
 | Checkout      | [Desktop](screens/sell-rice-1366.png)     | [Mobile](screens/sell-rice-390.png) · [Payment](screens/payment-390.png) |
 | Stock         | [Desktop](screens/stock-1366.png)         | [Mobile](screens/stock-390.png)                                          |
+| Keypad        | [Desktop](screens/keypad-1366.png)        | [Mobile](screens/keypad-390.png)                                         |
+| New variety   | [Desktop](screens/new-rice-1366.png)      | [Mobile](screens/new-rice-390.png)                                       |
+| Remove stock  | [Desktop](screens/remove-stock-1366.png)  | [Mobile](screens/remove-stock-390.png)                                   |
+| Find rice     | [Desktop](screens/find-rice-1366.png)     | [Mobile](screens/find-rice-390.png)                                      |
+| Activity      | [Desktop](screens/activity-1366.png)      | [Mobile](screens/activity-390.png)                                       |
 | Credit        | [Desktop](screens/credit-1366.png)        | [Mobile](screens/credit-390.png)                                         |
 | Sales history | [Desktop](screens/sales-history-1366.png) | [Mobile](screens/sales-history-390.png)                                  |
 | Settings      | [Desktop](screens/settings-1366.png)      | [Mobile](screens/settings-390.png)                                       |
 
 The first phone review found a split rice name, a crowded quantity control and a wrapped sack weight. The revised layout removes repeated decorative icons, groups the dashboard totals, labels Edit explicitly and reserves checkout space for the total and payment action. The style sheet uses shared shadow levels for controls, panels, actions and dialogs. Touch and keyboard feedback stays short. Reduced-motion preferences disable animations.
 
-## Audit follow-up
+See the [checkout and stock review](checkout-stock-audit.md) for the five additional browser cases, three inventory tests and screenshots.
 
-All six Playwright scenarios passed with LIVE_SYNC enabled. A second profile rejected an incorrect code and a stale recovery preview. It then recovered seven receipts and 99 kg of Dinorado, reloaded successfully, and refused another restore over used records. The reconnect test verified an incremental upload of just the 20 new receipts. A database test reconstructed a mixed update including a reversal, new customer, credit sale and installment. The 10,000-receipt fixture kept a one-sale update below 2,500 bytes and below 1% of the full JSON size.
+## Earlier counter follow-up
+
+The [follow-up review](counter-review.md) adds three regression tests and a touch walkthrough. The hosted suite passed 12 of 14 initially. After an HTTP 429 on anonymous sign-in, the offline pitch and fresh-browser recovery passed in separate unchanged runs with LIVE_SYNC enabled. A separate build with cloud settings omitted passed all 13 local cases. The hosted recovery case only runs with LIVE_SYNC enabled.
+
+## Final audit checks
+
+The [seven fixes](counter-review.md#remaining-seven-findings-resolved) add tests for sign-in backoff, malformed movements, stable activity names, focus on available stock, caret editing, archived duplicates and search. The hosted run confirmed the removal name and weight, offline receipt uniqueness and successful recovery after rejecting stale or incorrect codes. A separate touch replay completed the two-gantang sale at all five widths. The last visual pass widened the phone search field and kept each activity timestamp together.
+
+## Earlier audit follow-up
+
+All six original Playwright scenarios passed with LIVE_SYNC enabled. A second profile rejected an incorrect code and a stale recovery preview. It then recovered seven receipts and 99 kg of Dinorado, reloaded successfully, and refused another restore over used records. The reconnect test verified an incremental upload of just the 20 new receipts. A database test reconstructed a mixed update including a reversal, new customer, credit sale and installment. The 10,000-receipt fixture kept a one-sale update below 2,500 bytes and below 1% of the full JSON size.
 
 Two tabs refreshed idle views while preserving an active draft. The history test reached the 31st receipt and verified an open dashboard reset its daily figures at Manila midnight. Credit balances carried over. Duplicate product names, clock changes and customer-name conflicts have regression tests.
 

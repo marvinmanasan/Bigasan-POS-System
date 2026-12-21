@@ -1,7 +1,9 @@
 import { createId } from "./id";
 export type Rice = {
+  archived?: boolean;
   id: string;
   name: string;
+  legacyMovementName?: string;
   retail: number;
   wholesale: number;
   sack: number;
@@ -45,8 +47,10 @@ export type StockMovement = {
   id: string;
   at: number;
   riceId: string;
+  riceName?: string;
   grams: number;
-  type: "opening" | "delivery" | "sale" | "void";
+  type: "opening" | "delivery" | "sale" | "void" | "removal";
+  reason?: string;
   saleId?: string;
 };
 
@@ -69,15 +73,23 @@ export type Action =
     }
   | { type: "pay"; customer: string; amount: number }
   | { type: "deliver"; riceId: string; grams: number }
+  | {
+      type: "addRice";
+      rice: Omit<Rice, "id" | "archived" | "legacyMovementName">;
+    }
+  | { type: "removeStock"; riceId: string; grams: number; reason: string }
+  | { type: "archive" | "restoreRice"; riceId: string }
   | { type: "edit"; rice: Rice }
   | { type: "void"; id: string };
 
 const validInteger = (value: number, min = 1) =>
   Number.isSafeInteger(value) && value >= min;
 
-function riceById(state: State, id: string): Rice {
+function riceById(state: State, id: string, allowArchived = false): Rice {
   const rice = state.rice.find((item) => item.id === id);
   if (!rice) throw new Error("Choose a rice variety.");
+  if (rice.archived && !allowArchived)
+    throw new Error("Restore this rice variety before using it.");
   return rice;
 }
 
@@ -195,6 +207,7 @@ function recordSale(
     id: `${id}:${riceId}`,
     at,
     riceId,
+    riceName: riceById(state, riceId).name,
     grams: -grams,
     type: "sale",
     saleId: id,
@@ -232,7 +245,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
 
   const returned = new Map<string, number>();
   for (const item of sale.lines) {
-    const rice = riceById(state, item.riceId);
+    const rice = riceById(state, item.riceId, true);
     if (!validInteger(rice.stock, 0) || !validInteger(item.grams)) {
       throw new Error(
         "Cannot cancel this sale because the stock record is invalid.",
@@ -244,6 +257,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
     id: `${id}:${riceId}`,
     at,
     riceId,
+    riceName: riceById(state, riceId, true).name,
     grams,
     type: "void",
     saleId,
@@ -258,7 +272,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
       const stock = rice.stock + (returned.get(rice.id) ?? 0);
       if (!validInteger(stock))
         throw new Error("Cancelling would make the stock too large.");
-      return { ...rice, stock };
+      return { ...rice, stock, ...(rice.archived ? { archived: false } : {}) };
     }),
     movements: [...movements, ...state.movements],
   };
@@ -287,35 +301,70 @@ export function apply(
       };
       return { ...state, payments: [payment, ...state.payments] };
     }
+    case "archive":
+    case "restoreRice": {
+      const rice = riceById(state, action.riceId, true);
+      const archive = action.type === "archive";
+      if (archive === !!rice.archived)
+        throw new Error("This variety already has that status.");
+      if (rice.stock !== 0)
+        throw new Error(
+          "Record the remaining stock before archiving this variety.",
+        );
+      return {
+        ...state,
+        rice: state.rice.map((r) =>
+          r.id === rice.id ? { ...r, archived: archive } : r,
+        ),
+      };
+    }
+    case "removeStock":
     case "deliver": {
       const rice = riceById(state, action.riceId);
-      const stock = rice.stock + action.grams;
-      if (!validInteger(action.grams) || !validInteger(stock)) {
-        throw new Error("Enter a valid delivery weight above zero.");
-      }
+      const removing = action.type === "removeStock";
+      const reason = removing ? action.reason.trim() : "";
+      if (removing && (!reason || reason.length > 150))
+        throw new Error("Enter a reason for removing stock.");
+      const grams = removing ? -action.grams : action.grams;
+      const stock = rice.stock + grams;
+      if (!validInteger(action.grams) || !validInteger(stock, 0))
+        throw new Error("Check the quantity and available stock.");
       return {
         ...state,
         rice: state.rice.map((item) =>
           item.id === rice.id ? { ...item, stock } : item,
         ),
         movements: [
-          { id, at, riceId: rice.id, grams: action.grams, type: "delivery" },
+          {
+            id,
+            at,
+            riceId: rice.id,
+            riceName: rice.name,
+            grams,
+            type: removing ? "removal" : "delivery",
+            ...(removing ? { reason } : {}),
+          },
           ...state.movements,
         ],
       };
     }
+    case "addRice":
     case "edit": {
-      const original = riceById(state, action.rice.id);
+      const original =
+        action.type === "edit" ? riceById(state, action.rice.id) : null;
       const { retail, wholesale, sack, low } = action.rice;
       const name = action.rice.name.trim().replace(/\s+/g, " ");
-      if (
-        state.rice.some(
-          (item) =>
-            item.id !== original.id &&
-            item.name.trim().replace(/\s+/g, " ").toLowerCase() ===
-              name.toLowerCase(),
-        )
-      )
+      const duplicate = state.rice.find(
+        (item) =>
+          item.id !== original?.id &&
+          item.name.trim().replace(/\s+/g, " ").toLowerCase() ===
+            name.toLowerCase(),
+      );
+      if (duplicate?.archived)
+        throw new Error(
+          "That rice variety is archived. Open Archived in Stock to restore it.",
+        );
+      if (duplicate)
         throw new Error("That rice name already exists. Choose another name.");
       if (!name || name.length > 60)
         throw new Error("Enter a rice name between 1 and 60 characters.");
@@ -325,7 +374,31 @@ export function apply(
       ) {
         throw new Error("Enter valid prices, sack weight and low-stock level.");
       }
+      if (!original) {
+        const stock = action.rice.stock;
+        if (!validInteger(stock, 0))
+          throw new Error("Enter an opening weight of zero or more.");
+        const rice = { id, name, retail, wholesale, sack, low, stock };
+        return {
+          ...state,
+          rice: [...state.rice, rice],
+          movements: [
+            {
+              id: "opening:" + id,
+              at,
+              riceId: id,
+              riceName: name,
+              grams: stock,
+              type: "opening",
+            },
+            ...state.movements,
+          ],
+        };
+      }
       const rice = { ...original, name, retail, wholesale, sack, low };
+      // Keep the first known name for old movements that lack their own.
+      if (name !== original.name && !rice.legacyMovementName)
+        rice.legacyMovementName = original.name;
       return {
         ...state,
         rice: state.rice.map((item) => (item.id === rice.id ? rice : item)),
@@ -400,6 +473,7 @@ export function seed(now = Date.now()): State {
       id: `opening:${item.id}`,
       at: openingAt,
       riceId: item.id,
+      riceName: item.name,
       grams: item.stock,
       type: "opening",
     })),

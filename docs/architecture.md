@@ -39,6 +39,14 @@ The build pins a patched glob version under workbox-build to remove audit findin
 
 The [audit](self-audit.md) records the original findings. The [recovery guide](sync.md) covers incremental uploads and explicit recovery. Recovery.tsx and backup.ts handle confirmation and validation. changes.ts builds incremental uploads. summary.ts aggregates customer balances in one pass. History displays 30 transactions at a time. A Manila midnight timer and focus refresh keep daily totals current. Receipt and device IDs use the same random-byte generator.
 
+## Checkout and stock update
+
+The cash field distinguishes manually entered cash from Exact amount, which belongs to a particular total. The shared keypad edits the selected range and restores the insertion point after React renders. Its preference is stored locally outside the shop backup.
+
+Stock.tsx filters each view by variety. Activity matches the saved movement name or current variety name before applying its 20-row display limit. A fallback name on the variety preserves older movement labels without rewriting uploaded records. These additions work with the existing snapshot and incremental upload format.
+
+The [project history](history.md) links the milestones and checks.
+
 ## Release 0.1.0
 
 Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, printer support, supplier costs and cross-device synchronization remain outside scope.

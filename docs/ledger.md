@@ -8,7 +8,13 @@ Save that copy as a single change so a receipt and its stock deduction stay toge
 | Rice           | Current stock, retail and wholesale prices per kilo, sack weight, and low-stock threshold     |
 | Sale           | Time, permanent ID, original line details, total, and either cash tender or a credit customer |
 | Payment        | A named customer's installment or full payment                                                |
-| Stock movement | Opening stock, delivery, sale deduction, or cancellation reversal                             |
+| Stock movement | Opening stock, delivery, removal with reason, sale deduction or cancellation reversal         |
+
+A variety can start empty. **Archive** hides a zero-stock variety from checkout while keeping its ID, receipts and activity. Choose **Archived** and **Restore** to reuse it. A cancelled sale automatically restores an archived variety if it returns rice. Stock removals need a reason and confirmation. They do not change sales, cash or customer balances.
+
+Find rice searches the selected Stock view without changing saved records. Search Activity by the current or saved name. Renaming a variety preserves the names on new movements. For older records without a saved name, the app keeps the name known at the first rename after upgrading. It cannot reconstruct earlier unrecorded names.
+
+Backup recovery checks the direction of every stock movement in addition to matching closing stock. Opening weights can be zero. Deliveries and cancellation returns must be positive. Sales and removals must be negative. Every removal needs a reason. A malformed backup is rejected before replacing the local shop.
 
 A kilo weighs 1,000 grams. A gantang weighs 2,250 grams. Each variety sets its own
 sack weight. The ledger stores weight in whole grams and money in centavos.

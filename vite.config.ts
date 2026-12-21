@@ -2,7 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Keep ordinary browser tests isolated from the shop's Supabase project.
+  envPrefix: mode === "test-local" ? "LOCAL_TEST_" : "VITE_",
   plugins: [
     react(),
     tailwind(),
@@ -26,4 +28,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

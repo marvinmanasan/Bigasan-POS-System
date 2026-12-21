@@ -6,6 +6,8 @@ A Philippine rice-shop checkout demo for one shop and one active browser. Sell r
 
 [Five-minute pitch](docs/demo.md) · [Screen gallery and tests](docs/verification.md) · [Sales and stock rules](docs/ledger.md) · [Cloud setup](docs/sync.md) · [Architecture and decisions](docs/architecture.md)
 
+[Project history](docs/history.md) covers the first checkout through the latest release. The [checkout review](docs/checkout-stock-audit.md) and [follow-up audit](docs/counter-review.md) include before-and-after examples, fixes and regression tests.
+
 ## Run on Windows
 
 Use Node.js 24 and npm. Open PowerShell in the project folder.
@@ -41,7 +43,14 @@ npm.cmd run e2e
 npm.cmd audit
 ```
 
-For a real hosted test, configure the cloud build first and follow [verification](docs/verification.md). The browser suite uses new profiles and fictional data. Each online profile may create a separate anonymous Supabase user.
+For a real hosted test, configure the cloud build first and follow [verification](docs/verification.md). Routine browser tests build an isolated app on port 4196 without cloud settings. The hosted run uses port 4173 for cloud scenarios only.
+
+## Counter guide
+
+- **Sell Rice** starts with an empty quantity. Type a number, tap +1, +2, +5 or +10, or choose Show Keypad. The minus and plus beside Quantity adjust by one. Choose Add Another Rice for a mixed sale.
+- **Cash** accepts typed or keypad amounts. Exact amount, ₱500 and ₱1,000 set the full payment. When a correction changes the total, choose Exact amount again or enter the actual cash. **Credit** records a balance. Open Credit to record an installment.
+- **Stock** lets you find, add or edit varieties, accept deliveries and remove stock with a reason. Archive only after stock reaches zero. Open Archived to restore a variety. Activity keeps the recorded name of each movement.
+- **Sales History** reopens receipts. Cancelling a sale requires confirmation and returns its rice. **Settings** separates restoring the samples from recovering a saved backup.
 
 ## Current scope
 

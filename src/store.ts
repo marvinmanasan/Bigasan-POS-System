@@ -14,6 +14,13 @@ export type DemoSnapshot = {
 
 type View = { state: State | null; status: string; error?: string };
 type Upload = (snapshot: DemoSnapshot) => Promise<number>;
+const cloudBusyStatus = "Saved here · Cloud busy";
+
+class CloudBusyError extends Error {
+  constructor(readonly retryAt: number) {
+    super("Cloud is busy. Wait a moment and try again.");
+  }
+}
 type StoreOptions = {
   databaseName: string;
   online: () => boolean;
@@ -38,6 +45,7 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
   let uploading: Promise<void> | undefined;
   let writing = false;
   let acknowledged = 0;
+  let retryAt = 0;
   let protectedView = false;
   let stale = false;
   const channel =
@@ -103,6 +111,10 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
       publish("Online · All saved");
       return Promise.resolve();
     }
+    if (retryAt > Date.now()) {
+      publish(cloudBusyStatus);
+      return Promise.resolve();
+    }
 
     const uploadSnapshot = upload;
     // Schedule the work so subscribers always see the same in-flight promise.
@@ -112,6 +124,7 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
           const pending = current;
           publish("Saving online…");
           const accepted = await uploadSnapshot(pending);
+          retryAt = 0;
           if (accepted !== pending.revision)
             throw new Error("Unexpected cloud version.");
           acknowledged = accepted;
@@ -119,10 +132,13 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
         publish(
           online() ? "Online · All saved" : "Offline · Saved on this device",
         );
-      } catch {
+      } catch (error) {
+        if (error instanceof CloudBusyError) retryAt = error.retryAt;
         publish(
           online()
-            ? "Saved here · Will retry"
+            ? retryAt > Date.now()
+              ? cloudBusyStatus
+              : "Saved here · Will retry"
             : "Offline · Saved on this device",
         );
       } finally {
@@ -254,7 +270,39 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 
-function createCloud(endpoint: string, key: string) {
+export function createCloud(endpoint: string, key: string) {
+  const cooldownKey = `bigasan-pos.signup-retry:${endpoint}`;
+  let localDeadline = 0;
+  let waitMs = 60_000;
+  function signupRetryAt() {
+    try {
+      return Math.max(
+        localDeadline,
+        Number(localStorage.getItem(cooldownKey)) || 0,
+      );
+    } catch {
+      return localDeadline;
+    }
+  }
+  function pauseSignup(retryAfter: string | null) {
+    const now = Date.now();
+    const advertised = !retryAfter
+      ? 0
+      : /^\d+$/.test(retryAfter)
+        ? now + Number(retryAfter) * 1000
+        : Date.parse(retryAfter);
+    localDeadline = Math.max(
+      signupRetryAt(),
+      now + waitMs,
+      Number.isFinite(advertised) ? advertised : 0,
+    );
+    waitMs = Math.min(waitMs * 2, 300_000);
+    try {
+      localStorage.setItem(cooldownKey, String(localDeadline));
+    } catch {
+      // The in-memory deadline also works when browser storage is unavailable.
+    }
+  }
   // Client and auth are loaded only in builds with cloud settings.
   let client:
     Promise<import("@supabase/supabase-js").SupabaseClient> | undefined;
@@ -263,12 +311,19 @@ function createCloud(endpoint: string, key: string) {
       .then(({ createClient }) =>
         createClient(endpoint, key, {
           global: {
-            fetch: (input, options) => {
+            fetch: async (input, options) => {
               const timeout = AbortSignal.timeout(12_000);
               const signal = options?.signal
                 ? AbortSignal.any([options.signal, timeout])
                 : timeout;
-              return fetch(input, { ...options, signal });
+              const response = await fetch(input, { ...options, signal });
+              if (response.status === 429) {
+                const requestUrl =
+                  input instanceof Request ? input.url : String(input);
+                if (new URL(requestUrl).pathname.endsWith("/auth/v1/signup"))
+                  pauseSignup(response.headers.get("Retry-After"));
+              }
+              return response;
             },
           },
         }),
@@ -281,8 +336,15 @@ function createCloud(endpoint: string, key: string) {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     if (!data.session) {
+      const retryAt = signupRetryAt();
+      if (retryAt > Date.now()) throw new CloudBusyError(retryAt);
       const { error: signInError } = await supabase.auth.signInAnonymously();
-      if (signInError) throw signInError;
+      if (signInError) {
+        const nextRetry = signupRetryAt();
+        if (nextRetry > Date.now()) throw new CloudBusyError(nextRetry);
+        throw signInError;
+      }
+      waitMs = 60_000;
     }
     return supabase;
   }

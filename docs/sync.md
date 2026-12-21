@@ -13,6 +13,12 @@ The device saves each change in IndexedDB before showing success. IndexedDB is s
 
 Without both settings the app saves locally and displays **On this device · Cloud not set up** while connected. That mode is fully usable for local checkout. It uploads nothing.
 
+## When cloud sign-in is busy
+
+If Supabase limits anonymous sign-ins with HTTP 429, the status reads **Saved here · Cloud busy**. Keep the same browser open. Local sales still work. The first pause lasts at least one minute. Repeated limits in the same session double the pause up to five minutes. A longer server delay takes priority. Tabs and reloads share the deadline when browser storage permits. Automatic retries resume after the pause. Wait for **Online · All saved** before relying on recovery.
+
+Routine Playwright tests use an isolated local build. Only the hosted checks for reconnect, inventory and recovery need Supabase. Those checks use four fresh anonymous profiles in a full run. Repeated runs can still reach the provider limit.
+
 ## What happens when the connection drops
 
 - The app saves the whole updated ledger locally in one transaction. A sale and its stock deduction become visible together.

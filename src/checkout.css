@@ -635,3 +635,135 @@
     min-height: 58px;
   }
 }
+.co-page .co-keypad-toggle,
+.co-quantity-shortcuts button,
+.co-keypad button {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: var(--control-shadow);
+  color: var(--green);
+  font-weight: 700;
+}
+.co-page .co-keypad-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 8px 14px;
+  font-size: 0.94rem;
+}
+.co-page .co-keypad-toggle[aria-pressed="true"],
+.co-page .co-keypad-toggle:hover,
+.co-quantity-shortcuts button:hover:not(:disabled),
+.co-keypad button:hover {
+  background: #e6f2e9;
+  border-color: #b1cbba;
+}
+.co-page .co-keypad button:active,
+.co-quantity-shortcuts button:active {
+  background: #cde6d5;
+}
+.co-quantity-shortcuts,
+.co-keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.co-quantity-shortcuts button:disabled {
+  opacity: 0.5;
+}
+.co-quantity-shortcuts button {
+  font-size: 0.95rem;
+}
+.co-keypad {
+  width: 100%;
+  max-width: 410px;
+  background: #f2f6f1;
+  padding: 12px;
+  border-radius: 16px;
+  margin: 10px auto;
+  border: 1px solid var(--line);
+  scroll-margin-top: 12px;
+}
+.co-keypad-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.co-keypad-heading button {
+  padding: 0 13px;
+  background: var(--green);
+  color: white;
+}
+.co-keypad-heading button:hover {
+  background: #0b4531;
+}
+.co-keypad-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.co-keypad-grid button {
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+}
+.co-keypad-grid .co-keypad-clear {
+  grid-column: 1/-1;
+  background: transparent;
+  font-size: 1rem;
+}
+.co-page input.co-target {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  background: #f5fbf6;
+}
+.co-measure {
+  align-items: start;
+}
+.co-page .co-stepper {
+  max-width: none;
+}
+@media (max-width: 560px) {
+  .co-page .co-keypad-toggle {
+    font-size: 0.82rem;
+    padding: 8px;
+    gap: 4px;
+  }
+  .co-page .co-header {
+    gap: 16px;
+  }
+  .co-page .co-header h1 {
+    font-size: 1.23rem;
+  }
+  .co-page .co-back {
+    padding: 0;
+    gap: 3px;
+    font-size: 0.88rem;
+  }
+  .co-keypad {
+    padding: 9px;
+  }
+}
+@media (max-width: 370px) {
+  .co-page .co-keypad-toggle svg {
+    display: none;
+  }
+  .co-page .co-header h1 {
+    font-size: 1.12rem;
+  }
+}
+.co-change.co-short {
+  color: #92510a;
+}
+.co-measure .co-help {
+  min-height: 22px;
+}
+@media (max-width: 375px) {
+  .co-page .co-header {
+    gap: 9px;
+  }
+}

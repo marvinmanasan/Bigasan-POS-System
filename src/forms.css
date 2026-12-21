@@ -79,3 +79,14 @@
 .rp-form-history time {
   color: #52655b;
 }
+.rp-form-pair label {
+  grid-template-rows: 1fr auto;
+}
+.rp-form-pair input {
+  align-self: end;
+}
+@media (max-width: 500px) {
+  .rp-form-pair label {
+    font-size: 0.92rem;
+  }
+}

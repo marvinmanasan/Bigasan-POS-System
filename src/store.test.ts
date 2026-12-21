@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { checkBackup } from "./backup";
 import { checkpoint, changesSince } from "./changes";
 import { apply, seed, line, type Action } from "./ledger";
-import { createPosStore, type DemoSnapshot } from "./store";
+import { createCloud, createPosStore, type DemoSnapshot } from "./store";
 
 const stores: ReturnType<typeof createPosStore>[] = [];
 
@@ -18,6 +18,7 @@ function openStore(options: Parameters<typeof createPosStore>[0]) {
 afterEach(() => {
   stores.splice(0).forEach((store) => store.close());
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function cashSale(
@@ -98,6 +99,60 @@ test("serializes local writes and preserves earlier data when validation fails",
     }),
   ).rejects.toThrow();
   expect(store.getSnapshot().state).toBe(after);
+});
+
+test("pauses cloud sign-up after a 429 while continuing to save receipts", async () => {
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const values = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  });
+  const request = vi.fn(
+    async () =>
+      new Response(JSON.stringify({ message: "Rate limit reached" }), {
+        status: 429,
+        headers: { "Retry-After": "120" },
+      }),
+  );
+  vi.stubGlobal("fetch", request);
+  const endpoint = "https://rate-limited.example";
+  const cloud = createCloud(endpoint, "public-demo-key");
+  let online = true;
+  let uploaded: DemoSnapshot | undefined;
+  const store = openStore({
+    databaseName: "cloud-cooldown",
+    online: () => online,
+    upload: async (snapshot) => {
+      if (request.mock.calls.length === 0) await cloud.connected();
+      uploaded = snapshot;
+      return snapshot.revision;
+    },
+  });
+  await store.init();
+  await store.sync();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(store.getSnapshot().status).toBe("Saved here · Cloud busy");
+  await store.dispatch(cashSale(store));
+  online = false;
+  await store.sync();
+  expect(store.getSnapshot().status).toContain("Offline");
+  online = true;
+  now += 119_999;
+  await store.sync();
+  expect(uploaded).toBeUndefined();
+  expect(store.getSnapshot().state?.rice[0].stock).toBe(95_500);
+  const reopened = createCloud(endpoint, "public-demo-key");
+  await expect(reopened.connected()).rejects.toThrow(/cloud is busy/i);
+  expect(request).toHaveBeenCalledTimes(1);
+  now += 1;
+  await store.sync();
+  expect(uploaded).toMatchObject({ revision: 2 });
+  expect(uploaded?.state).toEqual(store.getSnapshot().state);
+  expect(store.getSnapshot().status).toBe("Online · All saved");
+  await expect(reopened.connected()).rejects.toThrow(/cloud is busy/i);
+  expect(request).toHaveBeenCalledTimes(2);
 });
 
 test("uploads the newer restore after an older sale upload finishes", async () => {

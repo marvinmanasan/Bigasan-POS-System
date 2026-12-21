@@ -1,4 +1,4 @@
-import type { State } from "./ledger";
+import type { State, StockMovement } from "./ledger";
 
 export type Backup = {
   state: State;
@@ -6,6 +6,22 @@ export type Backup = {
   revision: number;
   sameDevice: string | null;
 };
+
+function validMovementWeight({ type, grams }: StockMovement): boolean {
+  if (!Number.isSafeInteger(grams)) return false;
+  switch (type) {
+    case "opening":
+      return grams >= 0;
+    case "delivery":
+    case "void":
+      return grams > 0;
+    case "sale":
+    case "removal":
+      return grams < 0;
+    default:
+      return false;
+  }
+}
 
 // A restored record crosses a trust boundary. Reject damaged copies before touching IndexedDB.
 export function checkBackup(value: unknown): Backup {
@@ -52,8 +68,9 @@ export function checkBackup(value: unknown): Backup {
     if (
       !date(m.at) ||
       !stock.has(m.riceId) ||
-      !Number.isSafeInteger(m.grams) ||
-      !["opening", "sale", "void", "delivery"].includes(m.type)
+      !validMovementWeight(m) ||
+      (m.riceName !== undefined && !text(m.riceName)) ||
+      (m.type === "removal" && (!m.reason || !text(m.reason)))
     )
       bad();
     stock.set(m.riceId, stock.get(m.riceId)! + m.grams);
@@ -61,6 +78,9 @@ export function checkBackup(value: unknown): Backup {
   for (const r of rice)
     if (
       !text(r.name) ||
+      (r.legacyMovementName !== undefined && !text(r.legacyMovementName)) ||
+      (r.archived !== undefined && typeof r.archived !== "boolean") ||
+      (r.archived && r.stock !== 0) ||
       !amount(r.stock) ||
       r.stock !== stock.get(r.id) ||
       !amount(r.low) ||

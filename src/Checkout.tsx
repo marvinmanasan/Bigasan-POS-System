@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   ArrowLeft,
   Banknote,
+  Calculator,
   Check,
   ChevronDown,
   Coins,
+  Delete,
   Minus,
   Plus,
   ShoppingBag,
@@ -30,6 +38,102 @@ type Props = {
 };
 type Item = { riceId: string; unit: Unit; qty: number };
 const units: Unit[] = ["Kilo", "Gantang", "Sack"];
+const keypadPreference = "bigasan-pos.checkout-keypad";
+type KeypadTarget = "quantity" | "cash";
+
+function keypadPreferred() {
+  try {
+    return localStorage.getItem(keypadPreference) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function Keypad({
+  target,
+  value,
+  input,
+  onChange,
+  onDone,
+}: {
+  target: KeypadTarget;
+  value: string;
+  input: RefObject<HTMLInputElement | null>;
+  onChange: (value: string) => void;
+  onDone: () => void;
+}) {
+  const pad = useRef<HTMLElement>(null);
+  const nextCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (nextCaret.current === null) return;
+    input.current?.setSelectionRange(nextCaret.current, nextCaret.current);
+    nextCaret.current = null;
+  }, [input, value]);
+  useEffect(() => {
+    pad.current?.scrollIntoView({ block: "nearest" });
+  }, [target]);
+  const label = target === "quantity" ? "Quantity" : "Cash received";
+  function edit(key: string, backspace = false) {
+    const field = input.current;
+    if (!field) return;
+    const end = field.selectionEnd ?? value.length;
+    let start = field.selectionStart ?? end;
+    if (backspace && start === end) start = Math.max(0, start - 1);
+    let next = value.slice(0, start) + key + value.slice(end);
+    let caret = start + key.length;
+    if (next.startsWith(".") && !backspace) {
+      next = "0" + next;
+      caret++;
+    }
+    const allowed =
+      target === "cash" ? /^\d{1,13}(\.\d{0,2})?$/ : /^\d{1,13}(\.\d{0,6})?$/;
+    if (!backspace && !allowed.test(next)) return;
+    if (next === value) field.setSelectionRange(caret, caret);
+    else {
+      nextCaret.current = caret;
+      onChange(next);
+    }
+  }
+
+  return (
+    <section ref={pad} className="co-keypad" aria-label={`${label} keypad`}>
+      <div className="co-keypad-heading">
+        <strong>{label} keypad</strong>
+        <button type="button" onClick={onDone}>
+          Done
+        </button>
+      </div>
+      <div className="co-keypad-grid">
+        {["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0"].map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={key === "." ? "Decimal point" : key}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => edit(key)}
+          >
+            {key}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-label="Backspace"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => edit("", true)}
+        >
+          <Delete size={19} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="co-keypad-clear"
+          onClick={() => onChange("")}
+        >
+          Clear
+        </button>
+      </div>
+    </section>
+  );
+}
 
 function cents(value: string) {
   if (!/^\d+(\.\d{0,2})?$/.test(value)) return null;
@@ -43,19 +147,37 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [riceId, setRiceId] = useState("");
   const [unit, setUnit] = useState<Unit>("Kilo");
-  const [qty, setQty] = useState("1");
+  const [qty, setQty] = useState("");
   const [credit, setCredit] = useState(false);
-  const [cash, setCash] = useState("");
+  const [tender, setTender] = useState<{ cash: string; exactTotal?: number }>({
+    cash: "",
+  });
+  function setCash(cash: string) {
+    setTender({ cash });
+  }
   const [customerChoice, setCustomerChoice] = useState("");
   const [newName, setNewName] = useState("");
   const [addingCustomer, setAddingCustomer] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [keypad, setKeypad] = useState(keypadPreferred);
+  const [keypadTarget, setKeypadTarget] = useState<KeypadTarget | null>(null);
+  const lastTarget = useRef<KeypadTarget>("quantity");
+  const quantityInput = useRef<HTMLInputElement>(null);
+  const cashInput = useRef<HTMLInputElement>(null);
   const saveLock = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const firstRiceButton = useRef<HTMLButtonElement>(null);
+  const riceHeading = useRef<HTMLHeadingElement>(null);
+  const varietyGroup = useRef<HTMLDivElement>(null);
   const rice = state.rice.find((entry) => entry.id === riceId);
-  const dirty = !!(riceId || items.length || cash || customerChoice || newName);
+  const dirty = !!(
+    riceId ||
+    qty ||
+    items.length ||
+    tender.cash ||
+    customerChoice ||
+    newName
+  );
 
   useEffect(() => {
     onDirty?.(dirty || saving);
@@ -72,10 +194,17 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
     return () => window.removeEventListener("beforeunload", protect);
   }, [dirty]);
 
-  const pendingItem = rice ? { riceId, unit, qty: Number(qty) } : null;
+  const malformed =
+    !!qty && !/^(?:\d{1,13}(?:\.\d{0,6})?|\.\d{1,6})$/.test(qty);
+  const pendingItem =
+    rice && qty && !malformed ? { riceId, unit, qty: Number(qty) } : null;
   const requested = pendingItem ? [...items, pendingItem] : items;
   const lines: Line[] = [];
-  let itemError = "";
+  let itemError = malformed
+    ? "Enter a quantity like 2.5 using a decimal point."
+    : qty && !rice
+      ? "Choose rice for this quantity."
+      : "";
   for (const item of requested) {
     try {
       const variety = state.rice.find((entry) => entry.id === item.riceId);
@@ -99,25 +228,69 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
     }
   }
   const total = lines.reduce((sum, entry) => sum + entry.total, 0);
+  const confirmCash =
+    tender.exactTotal !== undefined && tender.exactTotal !== total;
+  const cash = confirmCash ? "" : tender.cash;
   const cashAmount = cents(cash);
   const change =
     cashAmount !== null && cashAmount >= total ? cashAmount - total : null;
   const customer = addingCustomer ? newName.trim() : customerChoice;
-  const validOrder = lines.length > 0 && !itemError;
+  const validOrder = lines.length > 0 && !itemError && (!rice || !!pendingItem);
   const duplicate = credit && addingCustomer && findCustomer(state, customer);
   const ready =
     validOrder && (credit ? !!customer && !duplicate : change !== null);
   const canAdd = !!pendingItem && !itemError;
   const currentLine = canAdd ? lines.at(-1) : undefined;
+  const activeTarget =
+    keypad && (!credit || keypadTarget !== "cash") ? keypadTarget : null;
+
+  function toggleKeypad() {
+    const enabled = !keypad;
+    setKeypad(enabled);
+    const target = !credit && validOrder ? lastTarget.current : "quantity";
+    setKeypadTarget(enabled ? target : null);
+    try {
+      localStorage.setItem(keypadPreference, enabled ? "on" : "off");
+    } catch {
+      // The number pad still works if the browser blocks saving preferences.
+    }
+  }
+
+  function targetKeypad(target: KeypadTarget) {
+    lastTarget.current = target;
+    if (keypad) setKeypadTarget(target);
+  }
+
+  function closeKeypad(target: KeypadTarget) {
+    (target === "quantity" ? quantityInput : cashInput).current?.focus();
+    setKeypadTarget(null);
+  }
+
+  function adjustQty(amount: number) {
+    setQty((previous) => {
+      if (malformed && previous !== ".") return previous;
+      const next = Math.max(
+        0,
+        Math.round(
+          ((previous === "." ? 0 : Number(previous)) + amount) * 1_000_000,
+        ) / 1_000_000,
+      );
+      return next ? String(next) : "";
+    });
+  }
 
   function addAnother() {
+    setKeypadTarget(null);
     if (!pendingItem || !canAdd) return;
     setItems([...items, pendingItem]);
     setRiceId("");
     setUnit("Kilo");
-    setQty("1");
+    setQty("");
     setError("");
-    firstRiceButton.current?.focus();
+    const available = varietyGroup.current?.querySelector<HTMLButtonElement>(
+      "button:not(:disabled)",
+    );
+    (available ?? riceHeading.current)?.focus();
   }
 
   function removeLine(index: number) {
@@ -126,7 +299,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       setItems(items.filter((_, itemIndex) => itemIndex !== index));
     } else {
       setRiceId("");
-      setQty("1");
+      setQty("");
     }
   }
 
@@ -163,7 +336,16 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
   }
 
   return (
-    <section className="co-page" aria-labelledby="co-heading">
+    <section
+      className="co-page"
+      aria-labelledby="co-heading"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && activeTarget && !dialog.current?.open) {
+          event.preventDefault();
+          closeKeypad(activeTarget);
+        }
+      }}
+    >
       <header className="co-header">
         <button
           type="button"
@@ -174,11 +356,22 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
           <ArrowLeft size={18} aria-hidden="true" /> Back
         </button>
         <h1 id="co-heading">Sell Rice</h1>
+        <button
+          type="button"
+          className="co-keypad-toggle"
+          aria-pressed={keypad}
+          onClick={toggleKeypad}
+        >
+          <Calculator size={18} aria-hidden="true" />
+          {keypad ? "Hide Keypad" : "Show Keypad"}
+        </button>
       </header>
       <div className="co-layout">
         <section className="co-card co-picker" aria-labelledby="co-rice-label">
           <div className="co-card-top">
-            <h2 id="co-rice-label">Choose Rice</h2>
+            <h2 id="co-rice-label" ref={riceHeading} tabIndex={-1}>
+              Choose Rice
+            </h2>
             <div className="co-switch" role="group" aria-label="Price type">
               <button
                 type="button"
@@ -199,15 +392,15 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
           {state.rice.length ? (
             <div
               className="co-varieties"
+              ref={varietyGroup}
               role="group"
               aria-label="Rice variety"
             >
-              {state.rice.map((entry, index) => (
+              {state.rice.map((entry) => (
                 <button
                   type="button"
                   className="co-variety"
                   key={entry.id}
-                  ref={index === 0 ? firstRiceButton : undefined}
                   disabled={entry.stock <= 0}
                   aria-pressed={riceId === entry.id}
                   onClick={() => {
@@ -270,39 +463,70 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 <button
                   type="button"
                   aria-label="Decrease quantity"
-                  disabled={Number(qty) <= 1}
-                  onClick={() => setQty(String(Number(qty) - 1))}
+                  disabled={malformed || Number(qty) < 1}
+                  onClick={() => adjustQty(-1)}
                 >
                   <Minus size={18} aria-hidden="true" />
                 </button>
                 <input
                   id="co-quantity"
-                  type="number"
-                  min="0"
-                  step="any"
-                  inputMode="decimal"
+                  ref={quantityInput}
+                  className={
+                    activeTarget === "quantity" ? "co-target" : undefined
+                  }
+                  aria-invalid={malformed}
+                  inputMode={keypad ? "none" : "decimal"}
                   value={qty}
-                  onChange={(event) => setQty(event.target.value)}
+                  placeholder="0"
+                  onFocus={() => targetKeypad("quantity")}
+                  onClick={() => targetKeypad("quantity")}
+                  onChange={(event) => {
+                    setQty(event.target.value);
+                  }}
                 />
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() =>
-                    setQty(
-                      String(Math.round((Number(qty) + 1) * 1000000) / 1000000),
-                    )
-                  }
+                  disabled={malformed && qty !== "."}
+                  onClick={() => adjustQty(1)}
                 >
                   <Plus size={18} aria-hidden="true" />
                 </button>
               </div>
-              {currentLine && (
-                <p className="co-help">
-                  {kg(currentLine.grams)} · {money(currentLine.total)}
-                </p>
-              )}
+              <div
+                className="co-quantity-shortcuts"
+                role="group"
+                aria-label="Quick quantity"
+              >
+                {[1, 2, 5, 10].map((amount) => (
+                  <button
+                    key={amount}
+                    type="button"
+                    disabled={malformed && qty !== "."}
+                    onClick={() => adjustQty(amount)}
+                  >
+                    +{amount}
+                  </button>
+                ))}
+              </div>
+              <p className="co-help">
+                {currentLine
+                  ? kg(currentLine.grams) + " · " + money(currentLine.total)
+                  : rice && !qty
+                    ? "Type or tap a quantity"
+                    : "\u00a0"}
+              </p>
             </div>
           </div>
+          {activeTarget === "quantity" && (
+            <Keypad
+              target="quantity"
+              value={qty}
+              input={quantityInput}
+              onChange={setQty}
+              onDone={() => closeKeypad("quantity")}
+            />
+          )}
           {itemError && (
             <p className="co-error" role="alert">
               {itemError}
@@ -374,6 +598,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                 aria-pressed={credit}
                 onClick={() => {
                   setCredit(true);
+                  if (keypadTarget === "cash") setKeypadTarget(null);
                   setError("");
                 }}
               >
@@ -446,9 +671,15 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                   <span aria-hidden="true">₱</span>
                   <input
                     id="co-cash"
-                    inputMode="decimal"
+                    ref={cashInput}
+                    className={
+                      activeTarget === "cash" ? "co-target" : undefined
+                    }
+                    inputMode={keypad ? "none" : "decimal"}
                     placeholder="0.00"
                     value={cash}
+                    onFocus={() => targetKeypad("cash")}
+                    onClick={() => targetKeypad("cash")}
                     onChange={(event) => setCash(event.target.value)}
                   />
                 </div>
@@ -456,7 +687,12 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                   <button
                     type="button"
                     disabled={!validOrder}
-                    onClick={() => setCash((total / 100).toFixed(2))}
+                    onClick={() =>
+                      setTender({
+                        cash: (total / 100).toFixed(2),
+                        exactTotal: total,
+                      })
+                    }
                   >
                     Exact amount
                   </button>
@@ -476,19 +712,38 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
                     Enter a valid peso amount, such as 500 or 500.50.
                   </p>
                 )}
-                {validOrder && cashAmount !== null && change === null && (
-                  <p className="co-error" role="alert">
-                    {money(total - cashAmount)} more needed.
-                  </p>
-                )}
-                <div className="co-change">
+                <div
+                  className={
+                    "co-change" +
+                    (validOrder && cashAmount !== null && change === null
+                      ? " co-short"
+                      : "")
+                  }
+                  aria-live="polite"
+                >
                   <span>
-                    <Coins size={16} aria-hidden="true" /> Change
+                    <Coins size={16} aria-hidden="true" />{" "}
+                    {confirmCash && validOrder
+                      ? "Confirm cash again"
+                      : validOrder && cashAmount !== null && change === null
+                        ? "More needed"
+                        : "Change"}
                   </span>
                   <strong>
-                    {!validOrder || change === null ? "—" : money(change)}
+                    {!validOrder || cashAmount === null
+                      ? "—"
+                      : money(Math.abs(cashAmount - total))}
                   </strong>
                 </div>
+                {activeTarget === "cash" && (
+                  <Keypad
+                    target="cash"
+                    value={cash}
+                    input={cashInput}
+                    onChange={setCash}
+                    onDone={() => closeKeypad("cash")}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -511,7 +766,7 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       <div className="co-mobile-pay">
         <div>
           <small>Total</small>
-          <b>{money(total)}</b>
+          <b>{itemError ? "—" : money(total)}</b>
         </div>
         <button
           type="button"
@@ -519,7 +774,11 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
           disabled={!validOrder || saving}
           onClick={() => {
             if (ready) void complete();
-            else
+            else if (keypad && !credit) {
+              setKeypadTarget("cash");
+              lastTarget.current = "cash";
+              cashInput.current?.focus({ preventScroll: true });
+            } else
               document
                 .querySelector(".co-summary")
                 ?.scrollIntoView({ block: "end" });

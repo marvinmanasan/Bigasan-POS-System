@@ -23,7 +23,6 @@ import {
   ChevronRight,
   X,
   Plus,
-  Pencil,
   CheckCircle2,
   ArrowRight,
   RefreshCw,
@@ -45,6 +44,7 @@ import {
   sync,
 } from "./store";
 import { money, kg, day, stamp, untilMidnight } from "./format";
+import Stock from "./Stock";
 import Checkout from "./Checkout";
 import Forms, { type Form } from "./Forms";
 
@@ -252,6 +252,10 @@ function App() {
               pay: "Payment recorded",
               edit: "Rice details saved",
               deliver: "Stock added",
+              addRice: "Rice variety added",
+              removeStock: "Stock removed",
+              archive: "Variety archived",
+              restoreRice: "Variety restored",
               void: "Sale cancelled · Stock restored",
             }[action.type]
           : "Demo data restored",
@@ -274,7 +278,8 @@ function App() {
     window.scrollTo(0, 0);
   }
   const unpaid = customers.filter((c) => c.due > 0);
-  const low = state.rice.filter((r) => r.stock <= r.low);
+  const activeRice = state.rice.filter((r) => !r.archived);
+  const low = activeRice.filter((r) => r.stock <= r.low);
   const stats = [
     {
       label: "Sales Today",
@@ -293,7 +298,9 @@ function App() {
       label: "Rice Remaining",
       value: kg(sum(state.rice.map((r) => r.stock))),
       icon: Wheat,
-      detail: state.rice.length + " varieties",
+      detail:
+        activeRice.length +
+        (activeRice.length === 1 ? " variety" : " varieties"),
       to: "Stock",
     },
     {
@@ -479,7 +486,12 @@ function App() {
                       Manage <ArrowRight />
                     </button>
                   </div>
-                  {[...low, ...state.rice.filter((r) => r.stock > r.low)].map(
+                  {!activeRice.length && (
+                    <p className="empty">
+                      Add a rice variety in Stock to start selling.
+                    </p>
+                  )}
+                  {[...low, ...activeRice.filter((r) => r.stock > r.low)].map(
                     (r) => (
                       <button
                         className="row"
@@ -508,56 +520,24 @@ function App() {
               </div>
             </>
           )}
-          {page === "Sell Rice" && (
-            <Checkout
-              state={state}
-              back={() => go("Home")}
-              save={submit}
-              onDirty={setDirty}
-            />
-          )}
-          {page === "Stock" && (
-            <>
-              <h1>Stock</h1>
-              <p className="sub">1 gantang = 2.25 kg</p>
-              <section className="panel">
-                {state.rice.map((r) => (
-                  <div key={r.id} className="row stock">
-                    <div className="grow">
-                      <h3>{r.name}</h3>
-                      <small>
-                        <span>Retail {money(r.retail)}/kg</span>
-                        <span className="sack">
-                          Wholesale {money(r.wholesale)}/kg
-                        </span>
-                        <span className="sack">{kg(r.sack)}/sack</span>
-                      </small>
-                    </div>
-                    <div>
-                      <b>{kg(r.stock)}</b>
-                      {r.stock <= r.low && (
-                        <small className="warn">Low stock</small>
-                      )}
-                    </div>
-                    <button
-                      className="btn secondary"
-                      onClick={() => show({ kind: "delivery", id: r.id })}
-                    >
-                      <Plus />
-                      Add Stock
-                    </button>
-                    <button
-                      className="btn secondary edit"
-                      aria-label={"Edit " + r.name}
-                      onClick={() => show({ kind: "edit", id: r.id })}
-                    >
-                      <Pencil size={18} /> Edit
-                    </button>
-                  </div>
-                ))}
+          {page === "Sell Rice" &&
+            (!activeRice.length ? (
+              <section className="panel settings">
+                <h2>No active rice varieties</h2>
+                <p>Add or restore a variety in Stock.</p>
+                <button className="btn primary" onClick={() => go("Stock")}>
+                  Manage Stock
+                </button>
               </section>
-            </>
-          )}
+            ) : (
+              <Checkout
+                state={{ ...state, rice: activeRice }}
+                back={() => go("Home")}
+                save={submit}
+                onDirty={setDirty}
+              />
+            ))}
+          {page === "Stock" && <Stock state={state} open={show} />}
           {page === "Credit" && (
             <>
               <h1>Customer Credit</h1>
@@ -695,7 +675,11 @@ function App() {
             />
           ) : modal.kind === "customer" ||
             modal.kind === "edit" ||
-            modal.kind === "delivery" ? (
+            modal.kind === "delivery" ||
+            modal.kind === "archive" ||
+            modal.kind === "restoreRice" ||
+            modal.kind === "addRice" ||
+            modal.kind === "removeStock" ? (
             <Forms state={state} form={modal} submit={submit} />
           ) : (
             <>

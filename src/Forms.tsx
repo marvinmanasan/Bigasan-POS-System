@@ -9,7 +9,17 @@ import {
 } from "./ledger";
 import "./forms.css";
 
-export type Form = { kind: "edit" | "delivery" | "customer"; id: string };
+export type Form = {
+  kind:
+    | "edit"
+    | "delivery"
+    | "customer"
+    | "addRice"
+    | "removeStock"
+    | "archive"
+    | "restoreRice";
+  id: string;
+};
 type Submit = (action: Action) => Promise<void>;
 
 function fixed(value: string, places: number) {
@@ -47,29 +57,73 @@ function useSubmit(submit: Submit) {
   return { save, pending, error };
 }
 
-function Delivery({ rice, submit }: { rice: Rice; submit: Submit }) {
+function Delivery({
+  rice,
+  submit,
+  remove,
+}: {
+  rice: Rice;
+  submit: Submit;
+  remove: boolean;
+}) {
+  const [reason, setReason] = useState("");
+  const [confirm, setConfirm] = useState(false);
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState<Unit>("Kilo");
   const { save, pending, error } = useSubmit(submit);
   const unitGrams = { Kilo: 1000, Gantang: 2250, Sack: rice.sack }[unit];
-  const weight = Number(quantity) * unitGrams;
+  const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(quantity);
+  const weight = decimal ? Number(quantity) * unitGrams : NaN;
   const grams = Math.round(weight);
   const valid =
     Number.isSafeInteger(grams) &&
     grams > 0 &&
     Math.abs(weight - grams) <= 1e-7;
 
+  const remaining = rice.stock + (remove ? -grams : grams);
+  const canSave =
+    valid &&
+    Number.isSafeInteger(remaining) &&
+    remaining >= 0 &&
+    (!remove || !!reason.trim());
+  if (confirm && canSave)
+    return (
+      <form
+        className="rp-form"
+        onSubmit={(e) =>
+          void save(e, { type: "removeStock", riceId: rice.id, grams, reason })
+        }
+      >
+        <h2>Remove {kg(grams)}?</h2>
+        <p>
+          {rice.name} will go from {kg(rice.stock)} to {kg(remaining)}. This
+          will not count as a sale.
+        </p>
+        <p className="rp-form-subtitle">Reason · {reason}</p>
+        <button type="submit" className="btn danger" disabled={pending}>
+          Confirm Removal
+        </button>
+        <button
+          type="button"
+          className="btn secondary"
+          disabled={pending}
+          onClick={() => setConfirm(false)}
+        >
+          Go Back
+        </button>
+      </form>
+    );
   return (
     <form
       className="rp-form"
-      onSubmit={(event) =>
-        void save(
-          event,
-          valid ? { type: "deliver", riceId: rice.id, grams } : null,
-        )
-      }
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canSave) return;
+        if (remove) setConfirm(true);
+        else void save(event, { type: "deliver", riceId: rice.id, grams });
+      }}
     >
-      <h2>Add Stock</h2>
+      <h2>{remove ? "Remove Stock" : "Add Stock"}</h2>
       <p className="rp-form-subtitle">
         {rice.name} · {kg(rice.stock)} on hand
       </p>
@@ -89,9 +143,7 @@ function Delivery({ rice, submit }: { rice: Rice; submit: Submit }) {
           Quantity
           <input
             required
-            type="number"
-            min={0}
-            step="any"
+            aria-invalid={!!quantity && !valid}
             inputMode="decimal"
             placeholder="0"
             value={quantity}
@@ -106,13 +158,37 @@ function Delivery({ rice, submit }: { rice: Rice; submit: Submit }) {
       )}
       {quantity && !valid && (
         <p className="rp-form-error" role="alert">
-          Enter a positive quantity measured in whole grams.
+          {decimal
+            ? "Enter a positive quantity measured in whole grams."
+            : "Use digits and a decimal point, such as 1.25."}
         </p>
       )}
       <div className="rp-form-total">
-        <span>Stock to add</span>
+        <span>{remove ? "Stock to remove" : "Stock to add"}</span>
         <strong>{valid ? kg(grams) : "—"}</strong>
       </div>
+      {valid && remaining >= 0 && (
+        <p className="rp-form-hint">
+          Stock after this change · {kg(remaining)}
+        </p>
+      )}
+      {valid && remaining < 0 && (
+        <p role="alert" className="rp-form-error">
+          Only {kg(rice.stock)} available.
+        </p>
+      )}
+      {remove && (
+        <label>
+          Reason
+          <input
+            required
+            value={reason}
+            maxLength={150}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. Damaged sack"
+          />
+        </label>
+      )}
       {error && (
         <p className="rp-form-error" role="alert">
           {error}
@@ -121,18 +197,25 @@ function Delivery({ rice, submit }: { rice: Rice; submit: Submit }) {
       <button
         className="btn primary"
         type="submit"
-        disabled={!valid || pending}
+        disabled={!canSave || pending}
       >
-        {pending ? "Adding…" : "Add Stock"}
+        {remove ? "Review Removal" : pending ? "Adding…" : "Add Stock"}
       </button>
     </form>
   );
 }
 
 function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
+  const isNew = !rice.id;
+  const [opening, setOpening] = useState("");
+  const initialGrams = fixed(opening || "0", 3);
   const [name, setName] = useState(rice.name);
-  const [retail, setRetail] = useState((rice.retail / 100).toFixed(2));
-  const [wholesale, setWholesale] = useState((rice.wholesale / 100).toFixed(2));
+  const [retail, setRetail] = useState(
+    isNew ? "" : (rice.retail / 100).toFixed(2),
+  );
+  const [wholesale, setWholesale] = useState(
+    isNew ? "" : (rice.wholesale / 100).toFixed(2),
+  );
   const [sack, setSack] = useState(String(rice.sack / 1000));
   const [low, setLow] = useState(String(rice.low / 1000));
   const { save, pending, error } = useSubmit(submit);
@@ -145,23 +228,36 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
     retailCents &&
     wholesaleCents &&
     sackGrams &&
-    lowGrams !== null
-      ? {
-          type: "edit",
-          rice: {
-            ...rice,
-            name: name.trim(),
-            retail: retailCents,
-            wholesale: wholesaleCents,
-            sack: sackGrams,
-            low: lowGrams,
-          },
-        }
+    lowGrams !== null &&
+    initialGrams !== null
+      ? isNew
+        ? {
+            type: "addRice",
+            rice: {
+              name,
+              retail: retailCents,
+              wholesale: wholesaleCents,
+              sack: sackGrams,
+              low: lowGrams,
+              stock: initialGrams,
+            },
+          }
+        : {
+            type: "edit",
+            rice: {
+              ...rice,
+              name: name.trim(),
+              retail: retailCents,
+              wholesale: wholesaleCents,
+              sack: sackGrams,
+              low: lowGrams,
+            },
+          }
       : null;
 
   return (
     <form className="rp-form" onSubmit={(event) => void save(event, action)}>
-      <h2>Edit Rice</h2>
+      <h2>{isNew ? "Add Rice Variety" : "Edit Rice"}</h2>
       <label>
         Rice name
         <input
@@ -173,7 +269,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
       </label>
       <div className="rp-form-pair">
         <label>
-          Retail per kilo (₱)
+          Retail (₱/kg)
           <input
             required
             inputMode="decimal"
@@ -182,7 +278,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
         <label>
-          Wholesale per kilo (₱)
+          Wholesale (₱/kg)
           <input
             required
             inputMode="decimal"
@@ -200,7 +296,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
         <label>
-          Low-stock warning (kg)
+          Low stock (kg)
           <input
             required
             inputMode="decimal"
@@ -209,12 +305,29 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
           />
         </label>
       </div>
-      {!action && (
+      {isNew && (
+        <label>
+          Opening stock (kg)
+          <input
+            inputMode="decimal"
+            placeholder="0"
+            value={opening}
+            onChange={(e) => setOpening(e.target.value)}
+          />
+        </label>
+      )}
+      {initialGrams === null && (
         <p className="rp-form-error" role="alert">
-          Enter a rice name, positive prices and sack weight, and a valid
-          low-stock amount.
+          Enter a non-negative weight with up to three decimal places.
         </p>
       )}
+      {!action &&
+        (!isNew || (retail && wholesale && name && initialGrams !== null)) && (
+          <p className="rp-form-error" role="alert">
+            Enter a rice name, positive prices and sack weight, and a valid
+            low-stock amount.
+          </p>
+        )}
       {error && (
         <p className="rp-form-error" role="alert">
           {error}
@@ -225,7 +338,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
         type="submit"
         disabled={!action || pending}
       >
-        {pending ? "Saving…" : "Save Changes"}
+        {pending ? "Saving…" : isNew ? "Add Variety" : "Save Changes"}
       </button>
     </form>
   );
@@ -363,11 +476,58 @@ export default function Forms({
     return (
       <Customer key={form.id} state={state} name={form.id} submit={submit} />
     );
+  if (form.kind === "addRice")
+    return (
+      <EditRice
+        rice={{
+          id: "",
+          name: "",
+          stock: 0,
+          low: 10000,
+          sack: 50000,
+          retail: 0,
+          wholesale: 0,
+        }}
+        submit={submit}
+      />
+    );
   const rice = state.rice.find((entry) => entry.id === form.id);
   if (!rice) return <p role="alert">This rice variety is unavailable.</p>;
+  if (form.kind === "archive" || form.kind === "restoreRice") {
+    const archive = form.kind === "archive";
+    return (
+      <div className="rp-form">
+        <h2>
+          {archive ? "Archive" : "Restore"} {rice.name}?
+        </h2>
+        <p>
+          {archive
+            ? "This removes the variety from checkout. Receipts and stock history stay available. You can restore it later."
+            : "Return this variety to Stock and add a delivery before selling it."}
+        </p>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() =>
+            void submit({
+              type: archive ? "archive" : "restoreRice",
+              riceId: rice.id,
+            })
+          }
+        >
+          {archive ? "Archive Variety" : "Restore Variety"}
+        </button>
+      </div>
+    );
+  }
   return form.kind === "edit" ? (
     <EditRice key={form.id} rice={rice} submit={submit} />
   ) : (
-    <Delivery key={form.id} rice={rice} submit={submit} />
+    <Delivery
+      remove={form.kind === "removeStock"}
+      key={form.id}
+      rice={rice}
+      submit={submit}
+    />
   );
 }
