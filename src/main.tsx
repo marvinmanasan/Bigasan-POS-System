@@ -756,6 +756,15 @@ function App() {
                   )
                   .map((c) => {
                     const info = account(state, c.name, now);
+                    const last = Math.max(
+                      0,
+                      ...state.sales
+                        .filter((s) => s.customer === c.name && !s.voided)
+                        .map((s) => s.at),
+                      ...state.payments
+                        .filter((p) => p.customer === c.name)
+                        .map((p) => p.at),
+                    );
                     return (
                       <button
                         className="row"
@@ -765,7 +774,13 @@ function App() {
                         <span className="grow">
                           <strong>{c.name}</strong>
                           <small>
-                            {c.due ? t("Record Payment") : t("Fully paid")}
+                            {c.due ? t("Has balance") : t("Fully paid")}
+                            {last
+                              ? " · " +
+                                tr("Last activity {date}", {
+                                  date: shortDay(day(last)),
+                                })
+                              : ""}
                             {info.profile?.phone
                               ? " · " + info.profile.phone
                               : ""}
