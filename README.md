@@ -47,11 +47,11 @@ For a real hosted test, configure the cloud build first and follow [verification
 
 ## Counter guide
 
-- **Sell Rice** starts with an empty quantity. Type a number, tap +1, +2, +5 or +10, or choose Show Keypad. The minus and plus beside Quantity adjust by one. Choose Add Another Rice for a mixed sale.
+- **Sell Rice** starts with an empty quantity. Type a number, tap ½, 1, 2, 5 or 10 to set it, or choose Show Keypad. On a laptop, keys 1 to 9 pick a rice and Enter completes a ready sale. After a sale, Sell Rice stays open for the next customer. The minus and plus beside Quantity adjust by one. Choose Add Another Rice for a mixed sale.
 - **Cash** accepts typed or keypad amounts. Exact amount, ₱500 and ₱1,000 set the full payment. When a correction changes the total, choose Exact amount again or enter the actual cash. **Credit** records a balance. Open Credit to record an installment.
 - **Stock** lets you find, add or edit varieties, accept deliveries and remove stock with a reason. Archive only after stock reaches zero. Open Archived to restore a variety. Activity keeps the recorded name of each movement.
 - **GCash and Maya** record the e-wallet and an optional reference number. They count separately from drawer cash. **Add discount** takes pesos off the total. A credit sale can take a **down payment**.
-- **Sales History** searches by customer, rice or receipt number and filters by date and payment. Export saves the filtered list as CSV. Cancelling a sale requires confirmation and returns its rice. A new sale can be undone for 60 seconds from its receipt.
+- **Sales History** opens on today's sales, like Home. Choose All Sales for older receipts. It searches by customer, rice or receipt number and filters by date and payment. Export saves the filtered list as CSV. Cancelling a sale requires confirmation and returns its rice. A new sale can be undone for 60 seconds from its receipt. After that, the owner cancels it from Sales History.
 - **Receipts** show the store name, address and message. Print and Share work from the receipt. They are not official receipts.
 - **Reports** show sales, gross profit, expenses and net profit for today, 7 days, 30 days or this month. Close Today compares counted cash with the expected drawer. Export to Excel downloads sales, payments, stock and expenses.
 - **Stock** keeps a cost per kilo. A delivery with a supplier and total cost updates it. **Credit** stores phone, credit limit and payment terms, and marks overdue customers.

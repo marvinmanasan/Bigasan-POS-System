@@ -11,7 +11,7 @@ The device saves each change in IndexedDB before showing success. IndexedDB is s
 5. Start the app again. If using a production build, rebuild after changing these values. Open the app on the checkout device and wait for **Online · All saved**.
 6. Confirm the new row in the project's `demo_snapshots` table. It should have an owner, a device, a positive revision, and fictional demo data. See [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) for how the owner policies protect rows.
 
-Without both settings the app saves locally and displays **On this device · Cloud not set up** while connected. That mode is fully usable for local checkout. It uploads nothing.
+Without both settings the app saves locally and displays a grey **Saved on this device** badge while connected. Settings still says **On this device · Cloud not set up**. That mode is fully usable for local checkout. It uploads nothing.
 
 ## When cloud sign-in is busy
 
