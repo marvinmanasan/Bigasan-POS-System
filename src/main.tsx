@@ -25,15 +25,17 @@ import {
   Plus,
   CheckCircle2,
   ArrowRight,
-  RefreshCw,
   CircleAlert,
   CalendarDays,
+  BarChart3,
+  Download,
+  Lock,
+  UserPlus,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
-import Recovery from "./Recovery";
 import { summarize, pageSize } from "./summary";
-import { type State, type Sale, type Action } from "./ledger";
+import { account, profit, type State, type Action } from "./ledger";
 import {
   subscribe,
   protect,
@@ -47,6 +49,14 @@ import { money, kg, day, stamp, untilMidnight } from "./format";
 import Stock from "./Stock";
 import Checkout from "./Checkout";
 import Forms, { type Form } from "./Forms";
+import Receipt, { paidBy, receiptNumber } from "./Receipt";
+import Reports, { shortDay } from "./Reports";
+import SettingsPage from "./Settings";
+import Chart from "./Chart";
+import { download } from "./csv";
+import { lastDays, dailySales, salesCsv } from "./reports";
+import { hashPin } from "./pin";
+import { t } from "./i18n";
 
 const pages = [
   "Home",
@@ -54,6 +64,7 @@ const pages = [
   "Stock",
   "Credit",
   "Sales History",
+  "Reports",
   "Settings",
 ] as const;
 type Page = (typeof pages)[number];
@@ -63,18 +74,73 @@ const icons = [
   Warehouse,
   UsersRound,
   ReceiptText,
+  BarChart3,
   Settings,
 ];
 type Modal =
   | Form
   | { kind: "receipt" | "void"; id: string }
   | { kind: "reset" }
-  | { kind: "leave"; page: Page };
+  | { kind: "leave"; page: Page }
+  | { kind: "pin"; then: () => void };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const short = (s: Sale) =>
-  s.id.startsWith("demo-")
-    ? s.id.replace("demo-", "").toUpperCase()
-    : s.id.slice(0, 8).toUpperCase();
+const unlockFor = 5 * 60_000;
+const filters = [
+  "All",
+  "Cash",
+  "GCash",
+  "Maya",
+  "Credit",
+  "Cancelled",
+] as const;
+
+function PinCheck({ hash, done }: { hash: string; done: () => void }) {
+  const [pin, setPin] = useState("");
+  const [wrong, setWrong] = useState(false);
+  return (
+    <form
+      className="rp-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void hashPin(pin).then((value) => {
+          if (value === hash) done();
+          else {
+            setWrong(true);
+            setPin("");
+          }
+        });
+      }}
+    >
+      <h2>
+        <Lock size={20} /> {t("Owner PIN")}
+      </h2>
+      <p className="rp-form-subtitle">
+        {t("Enter the owner PIN to continue.")}
+      </p>
+      <input
+        autoFocus
+        type="password"
+        inputMode="numeric"
+        autoComplete="current-password"
+        aria-label={t("Owner PIN")}
+        maxLength={6}
+        value={pin}
+        onChange={(e) => {
+          setWrong(false);
+          setPin(e.target.value.replace(/\D/g, ""));
+        }}
+      />
+      {wrong && (
+        <p className="rp-form-error" role="alert">
+          {t("Wrong PIN. Try again.")}
+        </p>
+      )}
+      <button className="btn primary" disabled={pin.length < 4}>
+        {t("Unlock")}
+      </button>
+    </form>
+  );
+}
 
 function Dialog({
   children,
@@ -107,62 +173,6 @@ function Dialog({
   );
 }
 
-function Receipt({
-  sale: s,
-  go,
-  cancel,
-}: {
-  sale: Sale;
-  go: () => void;
-  cancel: () => void;
-}) {
-  return (
-    <>
-      <h2>{s.voided ? "Cancelled Sale" : "Sale Receipt"}</h2>
-      <p className="sub">
-        #{short(s)} · {stamp(s.at)}
-      </p>
-      <p className="badge">
-        {s.wholesale ? "Wholesale" : "Retail"} ·{" "}
-        {s.customer ? "Credit · " + s.customer : "Cash"}
-      </p>
-      {s.lines.map((l, i) => (
-        <div key={i} className="pair ruled">
-          <div>
-            <strong>{l.name}</strong>
-            <small>
-              {l.qty} {l.unit} · {kg(l.grams)} at {money(l.price)}/kg
-            </small>
-          </div>
-          <strong>{money(l.total)}</strong>
-        </div>
-      ))}
-      <div className="pair total">
-        Total <b>{money(s.total)}</b>
-      </div>
-      {!s.customer && (
-        <>
-          <div className="pair">
-            Cash received <b>{money(s.cash)}</b>
-          </div>
-          <div className="pair">
-            Change <b>{money(s.cash - s.total)}</b>
-          </div>
-        </>
-      )}
-      {s.voidedAt && <p>Cancelled {stamp(s.voidedAt)}</p>}
-      <p className="sub">Demo only · No real payment</p>
-      <button className="btn primary wide" onClick={go}>
-        New Sale
-      </button>
-      {!s.voided && (
-        <button className="btn danger wide" onClick={cancel}>
-          Cancel Sale
-        </button>
-      )}
-    </>
-  );
-}
 function App() {
   const { state, status, error } = useSyncExternalStore(subscribe, getSnapshot);
   const [page, setPage] = useState<Page>("Home");
@@ -173,6 +183,12 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [query, search] = useState("");
   const [todayOnly, filter] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [paidFilter, setPaidFilter] = useState<(typeof filters)[number]>("All");
+  const [unlocked, setUnlocked] = useState(0);
+  const [fresh, setFresh] = useState("");
+  const [, relabel] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -216,6 +232,9 @@ function App() {
     fail("");
     search("");
     filter(false);
+    setFrom("");
+    setTo("");
+    setPaidFilter("All");
     setHistoryPage(0);
     window.scrollTo(0, 0);
     tick(Date.now());
@@ -240,32 +259,40 @@ function App() {
       tick(Date.now());
       if (action?.type === "sale") {
         go("Home");
-        show({ kind: "receipt", id: getSnapshot().state!.sales[0].id });
+        const id = getSnapshot().state!.sales[0].id;
+        setFresh(id);
+        show({ kind: "receipt", id });
       } else {
         show(null);
         if (!action) go("Home");
       }
       notify(
-        action
-          ? {
-              sale: "Sale saved",
-              pay: "Payment recorded",
-              edit: "Rice details saved",
-              deliver: "Stock added",
-              addRice: "Rice variety added",
-              removeStock: "Stock removed",
-              archive: "Variety archived",
-              restoreRice: "Variety restored",
-              void: "Sale cancelled · Stock restored",
-              expense: "Expense recorded",
-              close: "Day closed",
-              profile: "Customer saved",
-              shop: "Store details saved",
-            }[action.type]
-          : "Demo data restored",
+        t(
+          action
+            ? {
+                sale: "Sale saved",
+                pay: "Payment recorded",
+                edit: "Rice details saved",
+                deliver: "Stock added",
+                addRice: "Rice variety added",
+                removeStock: "Stock removed",
+                archive: "Variety archived",
+                restoreRice: "Variety restored",
+                void:
+                  fresh && action.type === "void" && action.id === fresh
+                    ? "Sale undone · Stock restored"
+                    : "Sale cancelled · Stock restored",
+                expense: "Expense recorded",
+                close: "Day closed",
+                profile: "Customer saved",
+                shop: "Store details saved",
+              }[action.type]
+            : "Demo data restored",
+        ),
       );
+      if (action?.type === "void") setFresh("");
     } catch (e) {
-      if (action?.type === "sale") throw e;
+      if (action?.type === "sale" || action?.type === "shop") throw e;
       fail(
         e instanceof Error ? e.message : "Could not save. Please try again.",
       );
@@ -273,8 +300,46 @@ function App() {
       setBusy(false);
     }
   }
-  const { sales, cash, customers } = summary;
-  const history = todayOnly ? summary.receipts : state.sales;
+  const { sales, cash, wallet, customers } = summary;
+  const shop = state.shop;
+  const pinOn = !!shop?.pin;
+  function guard(then: () => void) {
+    if (!shop?.pin || Date.now() < unlocked) then();
+    else show({ kind: "pin", then });
+  }
+  const guarded = (next: Modal) => guard(() => show(next));
+  function open(form: Form) {
+    if (
+      form.kind === "edit" ||
+      form.kind === "removeStock" ||
+      form.kind === "archive"
+    )
+      guarded(form);
+    else show(form);
+  }
+  const query$ = query.trim().toLowerCase();
+  const base = todayOnly ? summary.receipts : state.sales;
+  const history = base.filter((s) => {
+    const d = day(s.at);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    if (paidFilter === "Cancelled") {
+      if (!s.voided) return false;
+    } else if (paidFilter !== "All" && (s.voided || paidBy(s) !== paidFilter))
+      return false;
+    if (!query$) return true;
+    return [
+      receiptNumber(s),
+      s.id,
+      s.customer ?? "",
+      s.reference ?? "",
+      ...s.lines.map((l) => l.name),
+    ].some((text) => text.toLowerCase().includes(query$));
+  });
+  const historyTotal = sum(
+    history.filter((s) => !s.voided).map((s) => s.total),
+  );
+  const filtered = !!(query$ || from || to || paidFilter !== "All");
   const pagesCount = Math.max(1, Math.ceil(history.length / pageSize));
   const index = Math.min(historyPage, pagesCount - 1);
   function moveHistory(next: number) {
@@ -282,21 +347,31 @@ function App() {
     window.scrollTo(0, 0);
   }
   const unpaid = customers.filter((c) => c.due > 0);
+  const overdue = unpaid.filter((c) => account(state, c.name, now).overdue);
   const activeRice = state.rice.filter((r) => !r.archived);
   const low = activeRice.filter((r) => r.stock <= r.low);
+  const todayProfit = sales.map(profit);
+  const profitKnown = todayProfit.every((p) => p !== null);
   const stats = [
     {
       label: "Sales Today",
       value: money(sum(sales.map((s) => s.total))),
       icon: ReceiptText,
-      detail: sales.length + " sales",
+      detail:
+        sales.length +
+        " " +
+        t("sales") +
+        (profitKnown && sales.length
+          ? ` · ${money(sum(todayProfit as number[]))} ${t("profit")}`
+          : ""),
       to: "Sales History",
     },
     {
       label: "Cash Received",
       value: money(cash),
       icon: Banknote,
-      detail: "Collected today",
+      detail: wallet ? `+ ${money(wallet)} GCash/Maya` : t("Collected today"),
+      to: "Reports",
     },
     {
       label: "Rice Remaining",
@@ -304,24 +379,38 @@ function App() {
       icon: Wheat,
       detail:
         activeRice.length +
-        (activeRice.length === 1 ? " variety" : " varieties"),
+        " " +
+        (activeRice.length === 1 ? t("variety") : t("varieties")) +
+        (low.length ? ` · ${low.length} ${t("low")}` : ""),
       to: "Stock",
     },
     {
       label: "Unpaid Credit",
       value: money(sum(unpaid.map((c) => c.due))),
       icon: Wallet,
-      detail: unpaid.length + " customers",
+      detail:
+        unpaid.length +
+        " " +
+        t("customers") +
+        (overdue.length ? ` · ${overdue.length} ${t("overdue")}` : ""),
       to: "Credit",
     },
   ] as const;
-  const date = new Date(now).toLocaleDateString("en-US", {
-    timeZone: "Asia/Manila",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const week = dailySales(state, lastDays(now, 7)).map((d) => ({
+    key: d.day,
+    label: shortDay(d.day),
+    value: d.total,
+  }));
+  const date = new Date(now).toLocaleDateString(
+    t("en-US") === "en-US" ? "en-US" : "fil-PH",
+    {
+      timeZone: "Asia/Manila",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    },
+  );
   const online = status.startsWith("Online");
   const sale =
     modal && "id" in modal
@@ -333,6 +422,15 @@ function App() {
       {notice}
     </div>
   );
+  const label = (p: Page) =>
+    p === "Sales History" ? (
+      <>
+        <span className="desktop">{t("Sales")} </span>
+        {t("History")}
+      </>
+    ) : (
+      t(p)
+    );
   function receipts(list: State["sales"]) {
     return list.length ? (
       list.map((s) => (
@@ -350,24 +448,40 @@ function App() {
               {day(s.at) === today
                 ? stamp(s.at).split(", ").pop()
                 : stamp(s.at)}
+              {" · "}
+              {kg(sum(s.lines.map((l) => l.grams)))}
+              {s.customer ? " · " + s.customer : ""}
             </small>
           </span>
           <span
-            className={"badge " + (s.voided ? "red" : s.customer ? "gold" : "")}
+            className={
+              "badge " +
+              (s.voided
+                ? "red"
+                : s.customer
+                  ? "gold"
+                  : s.method && s.method !== "Cash"
+                    ? "blue"
+                    : "")
+            }
           >
-            {s.voided ? "Cancelled" : s.customer ? "Credit" : "Cash"}
+            {s.voided ? t("Cancelled") : t(paidBy(s))}
           </span>
           <b className="price">{money(s.total)}</b>
           <ChevronRight size={18} />
         </button>
       ))
     ) : (
-      <p className="empty">No sales yet. Choose Sell Rice to start.</p>
+      <p className="empty">
+        {filtered
+          ? t("No sales match these filters.")
+          : t("No sales yet. Choose Sell Rice to start.")}
+      </p>
     );
   }
   return (
     <>
-      <aside>
+      <aside className="no-print">
         <div className="brand">
           <img src="/mark.svg" alt="" />
           Bigasan <span>POS</span>
@@ -383,25 +497,20 @@ function App() {
                 onClick={() => nav(p)}
               >
                 <Icon />
-                <span>
-                  {p === "Sales History" ? (
-                    <>
-                      <span className="desktop">Sales </span>History
-                    </>
-                  ) : (
-                    p
-                  )}
-                </span>
+                <span>{label(p)}</span>
               </button>
             );
           })}
         </nav>
         <div className="demo">
-          <b>Demo Store</b>
-          <small>Fictional records only</small>
+          <b>{shop?.name ?? "Demo Store"}</b>
+          <small>
+            {pinOn ? t("Owner PIN on") + " · " : ""}
+            {t("Fictional records only")}
+          </small>
         </div>
       </aside>
-      <main>
+      <main className="no-print">
         <div className="wrap">
           <header className="top">
             <div className="date">
@@ -416,10 +525,17 @@ function App() {
               className={"status " + (online ? "" : "waiting")}
               onClick={() => void sync()}
               aria-live="polite"
-              title="Check connection"
+              title={status}
             >
               {online ? <CloudCheck size={19} /> : <CloudOff size={19} />}
-              {status}
+              <span className="status-long">{status}</span>
+              <span className="status-short">
+                {online
+                  ? t("Saved")
+                  : status.includes("not set up")
+                    ? t("This device")
+                    : t("Offline")}
+              </span>
             </button>
             <button
               className="mobile gear"
@@ -433,92 +549,101 @@ function App() {
             <>
               <div className="hero">
                 <div>
-                  <h1>Store Overview</h1>
+                  {shop?.name && <p className="hero-shop">{shop.name}</p>}
+                  <h1>{t("Store Overview")}</h1>
                   <button
                     className="btn primary sell"
                     onClick={() => go("Sell Rice")}
                   >
                     <ShoppingBasket />
-                    Sell Rice
+                    {t("Sell Rice")}
                   </button>
                 </div>
               </div>
               <div className="stats panel">
-                {stats.map(({ label, value, icon: Icon, detail, ...rest }) => {
-                  const content = (
-                    <>
-                      <div>
-                        <Icon size={20} />
-                        {label}
-                      </div>
-                      <b>{value}</b>
-                      <small>{detail}</small>
-                    </>
-                  );
-                  return "to" in rest ? (
-                    <button
-                      className="metric"
-                      onClick={() => {
-                        go(rest.to);
-                        if (rest.to === "Sales History") filter(true);
-                      }}
-                      key={label}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div key={label} className="metric">
-                      {content}
+                {stats.map(({ label, value, icon: Icon, detail, ...rest }) => (
+                  <button
+                    className="metric"
+                    onClick={() => {
+                      go(rest.to);
+                      if (rest.to === "Sales History") filter(true);
+                    }}
+                    key={label}
+                  >
+                    <div>
+                      <Icon size={20} />
+                      {t(label)}
                     </div>
-                  );
-                })}
+                    <b>{value}</b>
+                    <small>{detail}</small>
+                  </button>
+                ))}
               </div>
+              <section className="panel pad mt">
+                <div className="section-title flush">
+                  <h2>{t("Last 7 Days")}</h2>
+                  <button onClick={() => go("Reports")}>
+                    {t("Reports")} <ArrowRight />
+                  </button>
+                </div>
+                <Chart bars={week} format={money} title={t("Last 7 Days")} />
+              </section>
               <div className="columns">
                 <section className="panel">
                   <div className="section-title">
-                    <h2>Recent Sales</h2>
+                    <h2>{t("Recent Sales")}</h2>
                     <button onClick={() => go("Sales History")}>
-                      View All <ArrowRight />
+                      {t("View All")} <ArrowRight />
                     </button>
                   </div>
                   {receipts(state.sales.slice(0, 5))}
                 </section>
                 <section className="panel">
                   <div className="section-title">
-                    <h2>Rice Stock</h2>
+                    <h2>{t("Rice Stock")}</h2>
                     <button onClick={() => go("Stock")}>
-                      Manage <ArrowRight />
+                      {t("Manage")} <ArrowRight />
                     </button>
                   </div>
                   {!activeRice.length && (
                     <p className="empty">
-                      Add a rice variety in Stock to start selling.
+                      {t("Add a rice variety in Stock to start selling.")}
                     </p>
                   )}
                   {[...low, ...activeRice.filter((r) => r.stock > r.low)].map(
-                    (r) => (
-                      <button
-                        className="row"
-                        aria-label={
-                          "Add stock to " +
-                          r.name +
-                          ", " +
-                          kg(r.stock) +
-                          " remaining"
-                        }
-                        key={r.id}
-                        onClick={() => show({ kind: "delivery", id: r.id })}
-                      >
-                        <span className="grow">
-                          <strong>{r.name}</strong>
-                          {r.stock <= r.low && (
-                            <small className="warn">Low stock</small>
-                          )}
-                        </span>
-                        <b>{kg(r.stock)}</b>
-                        <Plus size={18} />
-                      </button>
-                    ),
+                    (r) => {
+                      // Suggest enough sacks to reach twice the warning level.
+                      const sacks = Math.max(
+                        1,
+                        Math.ceil((r.low * 2 - r.stock) / r.sack),
+                      );
+                      return (
+                        <button
+                          className="row"
+                          aria-label={
+                            "Add stock to " +
+                            r.name +
+                            ", " +
+                            kg(r.stock) +
+                            " remaining"
+                          }
+                          key={r.id}
+                          onClick={() => show({ kind: "delivery", id: r.id })}
+                        >
+                          <span className="grow">
+                            <strong>{r.name}</strong>
+                            {r.stock <= r.low && (
+                              <small className="warn">
+                                {t("Low stock")} · {t("reorder")} {sacks}{" "}
+                                {sacks === 1 ? t("sack") : t("sacks")}
+                              </small>
+                            )}
+                          </span>
+                          <b>{kg(r.stock)}</b>
+                          <Plus size={18} />
+                        </button>
+                      );
+                    },
                   )}
                 </section>
               </div>
@@ -527,10 +652,10 @@ function App() {
           {page === "Sell Rice" &&
             (!activeRice.length ? (
               <section className="panel settings">
-                <h2>No active rice varieties</h2>
-                <p>Add or restore a variety in Stock.</p>
+                <h2>{t("No active rice varieties")}</h2>
+                <p>{t("Add or restore a variety in Stock.")}</p>
                 <button className="btn primary" onClick={() => go("Stock")}>
-                  Manage Stock
+                  {t("Manage Stock")}
                 </button>
               </section>
             ) : (
@@ -541,16 +666,30 @@ function App() {
                 onDirty={setDirty}
               />
             ))}
-          {page === "Stock" && <Stock state={state} open={show} />}
+          {page === "Stock" && <Stock state={state} open={open} />}
           {page === "Credit" && (
             <>
-              <h1>Customer Credit</h1>
-              <p className="sub">
-                {money(sum(unpaid.map((c) => c.due)))} outstanding
-              </p>
+              <div className="stock-head">
+                <div>
+                  <h1>{t("Customer Credit")}</h1>
+                  <p className="sub">
+                    {money(sum(unpaid.map((c) => c.due)))} {t("outstanding")}
+                    {overdue.length
+                      ? ` · ${overdue.length} ${t("overdue")}`
+                      : ""}
+                  </p>
+                </div>
+                <button
+                  className="btn primary"
+                  onClick={() => show({ kind: "profile", id: "" })}
+                >
+                  <UserPlus size={19} />
+                  {t("Add Customer")}
+                </button>
+              </div>
               <input
                 type="search"
-                placeholder="Search customers"
+                placeholder={t("Search customers")}
                 aria-label="Search customers"
                 value={query}
                 onChange={(e) => search(e.target.value)}
@@ -560,45 +699,148 @@ function App() {
                   .filter((c) =>
                     c.name.toLowerCase().includes(query.toLowerCase()),
                   )
-                  .map((c) => (
-                    <button
-                      className="row"
-                      key={c.name}
-                      onClick={() => show({ kind: "customer", id: c.name })}
-                    >
-                      <span className="grow">
-                        <strong>{c.name}</strong>
-                        <small>{c.due ? "Record Payment" : "Fully paid"}</small>
-                      </span>
-                      <b>{money(c.due)}</b>
-                      <ChevronRight />
-                    </button>
-                  ))}
+                  .map((c) => {
+                    const info = account(state, c.name, now);
+                    return (
+                      <button
+                        className="row"
+                        key={c.name}
+                        onClick={() => show({ kind: "customer", id: c.name })}
+                      >
+                        <span className="grow">
+                          <strong>{c.name}</strong>
+                          <small>
+                            {c.due ? t("Record Payment") : t("Fully paid")}
+                            {info.profile?.phone
+                              ? " · " + info.profile.phone
+                              : ""}
+                            {info.profile?.limit
+                              ? ` · ${t("limit")} ${money(info.profile.limit)}`
+                              : ""}
+                          </small>
+                        </span>
+                        {info.overdue && (
+                          <span className="badge red">
+                            {t("Overdue")} {info.days}d
+                          </span>
+                        )}
+                        <b>{money(c.due)}</b>
+                        <ChevronRight />
+                      </button>
+                    );
+                  })}
                 {!customers.some((c) =>
                   c.name.toLowerCase().includes(query.toLowerCase()),
-                ) && <p className="empty">No matching customers.</p>}
+                ) && <p className="empty">{t("No matching customers.")}</p>}
               </section>
             </>
           )}
           {page === "Sales History" && (
             <>
-              <h1>Sales History</h1>
+              <div className="stock-head">
+                <h1>{t("Sales History")}</h1>
+                <button
+                  className="btn secondary"
+                  onClick={() =>
+                    download(
+                      `sales-${today.replace(/-/g, "")}.csv`,
+                      salesCsv(history),
+                    )
+                  }
+                >
+                  <Download size={18} />
+                  {t("Export")}
+                </button>
+              </div>
               <div className="choices">
-                {["All Sales", "Today"].map((t, i) => (
+                {["All Sales", "Today"].map((label, i) => (
                   <button
                     className={
                       "btn " + (todayOnly === !!i ? "primary" : "secondary")
                     }
-                    key={t}
+                    key={label}
                     onClick={() => {
                       filter(!!i);
                       setHistoryPage(0);
                     }}
                   >
-                    {t}
+                    {t(label)}
                   </button>
                 ))}
               </div>
+              <div className="history-filters">
+                <input
+                  type="search"
+                  aria-label="Search sales"
+                  placeholder={t("Search customer, rice or receipt no.")}
+                  value={query}
+                  onChange={(e) => {
+                    search(e.target.value);
+                    setHistoryPage(0);
+                  }}
+                />
+                <label>
+                  {t("From")}
+                  <input
+                    type="date"
+                    value={from}
+                    max={to || today}
+                    onChange={(e) => {
+                      setFrom(e.target.value);
+                      setHistoryPage(0);
+                    }}
+                  />
+                </label>
+                <label>
+                  {t("To")}
+                  <input
+                    type="date"
+                    value={to}
+                    min={from}
+                    max={today}
+                    onChange={(e) => {
+                      setTo(e.target.value);
+                      setHistoryPage(0);
+                    }}
+                  />
+                </label>
+                <label>
+                  {t("Payment")}
+                  <select
+                    value={paidFilter}
+                    onChange={(e) => {
+                      setPaidFilter(e.target.value as typeof paidFilter);
+                      setHistoryPage(0);
+                    }}
+                  >
+                    {filters.map((f) => (
+                      <option key={f} value={f}>
+                        {t(f)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p className="sub">
+                {history.length} {t("receipts")} · {money(historyTotal)}{" "}
+                {t("in sales")}
+                {filtered && (
+                  <>
+                    {" · "}
+                    <button
+                      className="link"
+                      onClick={() => {
+                        search("");
+                        setFrom("");
+                        setTo("");
+                        setPaidFilter("All");
+                      }}
+                    >
+                      {t("Clear filters")}
+                    </button>
+                  </>
+                )}
+              </p>
               <section className="panel">
                 {receipts(
                   history.slice(index * pageSize, (index + 1) * pageSize),
@@ -611,7 +853,7 @@ function App() {
                     disabled={index === 0}
                     onClick={() => moveHistory(index - 1)}
                   >
-                    Previous
+                    {t("Previous")}
                   </button>
                   <span>
                     {index + 1} of {pagesCount}
@@ -621,61 +863,59 @@ function App() {
                     disabled={index + 1 >= pagesCount}
                     onClick={() => moveHistory(index + 1)}
                   >
-                    Next
+                    {t("Next")}
                   </button>
                 </div>
               )}
             </>
           )}
+          {page === "Reports" && (
+            <Reports state={state} now={now} open={show} />
+          )}
           {page === "Settings" && (
-            <>
-              <h1>Settings</h1>
-              <section className="panel settings">
-                <h2>Prices & Sack Weights</h2>
-                <p>Manage each rice variety in Stock.</p>
-                <button className="btn secondary" onClick={() => go("Stock")}>
-                  <Wheat />
-                  Manage Stock
-                </button>
-                <hr />
-                <h2>Online Copy</h2>
-                <p>{status}. Only changes saved online can be recovered.</p>
-                <button className="btn secondary" onClick={() => void sync()}>
-                  <RefreshCw />
-                  Try Again
-                </button>
-                <hr />
-                <Recovery
-                  state={state}
-                  done={() => {
-                    go("Home");
-                    notify(
-                      "Records recovered. Save a new recovery code in Settings.",
-                    );
-                  }}
-                />
-                <hr />
-                <h2>Demo Store</h2>
-                <p>Use fictional names only. No real payments are processed.</p>
-                <button
-                  className="btn danger"
-                  onClick={() => show({ kind: "reset" })}
-                >
-                  Restore Demo Data
-                </button>
-              </section>
-            </>
+            <SettingsPage
+              state={state}
+              status={status}
+              submit={submit}
+              guard={guard}
+              stock={() => go("Stock")}
+              reset={() => guarded({ kind: "reset" })}
+              recovered={() => {
+                go("Home");
+                notify(
+                  t("Records recovered. Save a new recovery code in Settings."),
+                );
+              }}
+              relabel={() => relabel((n) => n + 1)}
+            />
           )}
         </div>
       </main>
       {!modal && toast}
       {modal && (
         <Dialog key={modal.kind} close={close}>
-          {modal.kind === "receipt" && sale ? (
+          {modal.kind === "pin" && shop?.pin ? (
+            <PinCheck
+              hash={shop.pin}
+              done={() => {
+                setUnlocked(Date.now() + unlockFor);
+                const then = modal.then;
+                show(null);
+                then();
+              }}
+            />
+          ) : modal.kind === "receipt" && sale ? (
             <Receipt
               sale={sale}
+              shop={shop}
               go={() => go("Sell Rice")}
-              cancel={() => show({ kind: "void", id: sale.id })}
+              cancel={() => guarded({ kind: "void", id: sale.id })}
+              undo={
+                sale.id === fresh
+                  ? () => void submit({ type: "void", id: sale.id })
+                  : undefined
+              }
+              notify={notify}
             />
           ) : modal.kind === "customer" ||
             modal.kind === "edit" ||
@@ -683,27 +923,36 @@ function App() {
             modal.kind === "archive" ||
             modal.kind === "restoreRice" ||
             modal.kind === "addRice" ||
-            modal.kind === "removeStock" ? (
-            <Forms state={state} form={modal} submit={submit} />
-          ) : (
+            modal.kind === "removeStock" ||
+            modal.kind === "expense" ||
+            modal.kind === "close" ||
+            modal.kind === "profile" ? (
+            <Forms state={state} form={modal} submit={submit} open={show} />
+          ) : modal.kind === "leave" ||
+            modal.kind === "reset" ||
+            modal.kind === "void" ? (
             <>
               <h2>
                 {modal.kind === "leave"
-                  ? "Leave checkout?"
+                  ? t("Leave checkout?")
                   : modal.kind === "reset"
-                    ? "Restore demo data?"
-                    : "Cancel this sale?"}
+                    ? t("Restore demo data?")
+                    : t("Cancel this sale?")}
               </h2>
               <p className="sub">
                 {modal.kind === "leave"
-                  ? "Your unsaved sale will be discarded."
+                  ? t("Your unsaved sale will be discarded.")
                   : modal.kind === "reset"
-                    ? "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone."
-                    : "This restores the rice and reverses the sale amount. The receipt stays in history."}
+                    ? t(
+                        "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.",
+                      )
+                    : t(
+                        "This restores the rice and reverses the sale amount. The receipt stays in history.",
+                      )}
               </p>
               <div className="choices">
                 <button className="btn secondary" onClick={close}>
-                  Go Back
+                  {t("Go Back")}
                 </button>
                 <button
                   className="btn danger"
@@ -717,14 +966,14 @@ function App() {
                   }
                 >
                   {modal.kind === "leave"
-                    ? "Discard Sale"
+                    ? t("Discard Sale")
                     : modal.kind === "reset"
-                      ? "Restore Data"
-                      : "Yes, Cancel Sale"}
+                      ? t("Restore Data")
+                      : t("Yes, Cancel Sale")}
                 </button>
               </div>
             </>
-          )}
+          ) : null}
           {issue && (
             <p role="alert" className="problem">
               <CircleAlert />

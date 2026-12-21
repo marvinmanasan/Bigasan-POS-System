@@ -1033,3 +1033,210 @@ dialog[open] {
     padding-inline: 7px;
   }
 }
+
+/* Charts, reports and new tools */
+.panel.pad {
+  padding: 4px 22px 18px;
+}
+.section-title.flush {
+  padding-inline: 0;
+}
+.chart-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 30px;
+}
+.chart-readout b {
+  font-size: 1.25rem;
+}
+.chart-readout small {
+  color: var(--muted);
+}
+.chart-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 170px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+}
+.chart-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  padding: 0 2px 22px;
+  border-radius: 6px;
+}
+.chart-col:hover,
+.chart-col:focus-visible {
+  background: #f2f7f1;
+}
+.chart-bar {
+  width: min(100%, 44px);
+  background: #8fc3a2;
+  border-radius: 4px 4px 0 0;
+}
+.chart-col.on .chart-bar {
+  background: var(--green);
+}
+.chart-label {
+  position: absolute;
+  bottom: 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.hero-shop {
+  margin: 0 0 4px;
+  color: var(--green);
+  font-weight: 700;
+}
+.badge.blue {
+  background: #e3eefc;
+  color: #1d4f8f;
+}
+.history-filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin: 16px 0 6px;
+}
+.history-filters label,
+.settings-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: #365548;
+}
+.settings-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 12px 0 4px;
+}
+.settings-form > .btn,
+.settings-form > .choices,
+.settings-form > .problem {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.settings h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.link,
+.link-danger {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--green);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-danger {
+  display: block;
+  margin: 14px auto 0;
+  min-height: 44px;
+  color: #9d301c;
+}
+.receipt-shop {
+  display: grid;
+  text-align: center;
+  gap: 2px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+.receipt-shop small {
+  color: var(--muted);
+}
+.receipt-footer {
+  text-align: center;
+  font-style: italic;
+  margin-top: 12px;
+}
+.receipt-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.receipt-tools + .btn {
+  margin-top: 10px;
+}
+.status-short {
+  display: none;
+}
+@media (max-width: 1000px) {
+  nav {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  nav button {
+    font-size: 0.7rem;
+  }
+}
+@media (max-width: 760px) {
+  .history-filters,
+  .settings-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .history-filters > input {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .status-long {
+    display: none;
+  }
+  .status-short {
+    display: inline;
+  }
+  .chart-plot {
+    height: 140px;
+  }
+  .settings-form {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  aside,
+  main,
+  .toast,
+  .no-print,
+  .sheet .close {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  .sheet {
+    position: static;
+    box-shadow: none;
+    border: none;
+    max-width: 80mm;
+    margin: 0;
+    padding: 0;
+  }
+  .sheet::backdrop {
+    background: none;
+  }
+}
