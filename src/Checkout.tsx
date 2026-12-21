@@ -409,6 +409,41 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
     }
   }
 
+  // Number keys and Enter work wherever focus is on this screen, even
+  // right after arriving from the nav, but never behind an open dialog.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
+      const typing =
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLSelectElement ||
+        event.target instanceof HTMLTextAreaElement;
+      // Enter in any field completes a sale that is ready to save.
+      if (event.key === "Enter" && typing && ready) {
+        event.preventDefault();
+        void complete();
+        return;
+      }
+      // Number keys 1 to 9 pick a rice when no field has focus.
+      if (
+        !typing &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        /^[1-9]$/.test(event.key)
+      ) {
+        const entry = shown[Number(event.key) - 1];
+        if (entry && entry.stock > 0) {
+          event.preventDefault();
+          setRiceId(entry.id);
+          setError("");
+        }
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   return (
     <section
       className="co-page"
@@ -419,30 +454,6 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
           event.preventDefault();
           closeKeypad(activeTarget);
           return;
-        }
-        const typing =
-          event.target instanceof HTMLInputElement ||
-          event.target instanceof HTMLSelectElement;
-        // Enter in any field completes a sale that is ready to save.
-        if (event.key === "Enter" && typing && ready) {
-          event.preventDefault();
-          void complete();
-          return;
-        }
-        // Number keys 1 to 9 pick a rice when no field has focus.
-        if (
-          !typing &&
-          !event.altKey &&
-          !event.ctrlKey &&
-          !event.metaKey &&
-          /^[1-9]$/.test(event.key)
-        ) {
-          const entry = shown[Number(event.key) - 1];
-          if (entry && entry.stock > 0) {
-            event.preventDefault();
-            setRiceId(entry.id);
-            setError("");
-          }
         }
       }}
     >
