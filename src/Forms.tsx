@@ -271,6 +271,11 @@ function Delivery({
       >
         {remove ? t("Review Removal") : pending ? t("Adding…") : t("Add Stock")}
       </button>
+      {!quantity ? (
+        <p className="rp-form-hint">{t("Enter a quantity to continue.")}</p>
+      ) : remove && valid && remaining >= 0 && !reason.trim() ? (
+        <p className="rp-form-hint">{t("Enter a reason to continue.")}</p>
+      ) : null}
     </form>
   );
 }
@@ -560,6 +565,9 @@ function Customer({
           >
             {pending ? t("Recording…") : t("Record Payment")}
           </button>
+          {!payment && (
+            <p className="rp-form-hint">{t("Enter an amount to continue.")}</p>
+          )}
         </form>
       )}
       <section aria-labelledby="rp-payment-history">
@@ -901,6 +909,11 @@ function CloseDay({ state, submit }: { state: State; submit: Submit }) {
       >
         {pending ? t("Saving…") : t("Save Closing")}
       </button>
+      {!counted && (
+        <p className="rp-form-hint">
+          {t("Enter the counted cash to continue.")}
+        </p>
+      )}
     </form>
   );
 }

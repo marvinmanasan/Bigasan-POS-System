@@ -296,6 +296,20 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
       : wallet
         ? reference.trim().length <= 40
         : change !== null);
+  // Say why Complete Sale is not ready yet, instead of a silent grey button.
+  const blocker = ready
+    ? ""
+    : !lines.length && !itemError
+      ? t("Choose rice to start.")
+      : itemError || discountError || downError || duplicate
+        ? t("Fix the message above to continue.")
+        : credit
+          ? t("Choose or add a customer.")
+          : wallet
+            ? t("Keep the reference under 40 characters.")
+            : cashAmount !== null && change === null
+              ? t("Cash received is less than the total.")
+              : t("Enter the cash received.");
   const canAdd = !!pendingItem && !itemError;
   const currentLine = canAdd ? lines.at(-1) : undefined;
   const activeTarget =
@@ -980,6 +994,9 @@ export default function Checkout({ state, save, back, onDirty }: Props) {
             <Check size={20} aria-hidden="true" />{" "}
             {saving ? t("Saving…") : t("Complete Sale")}
           </button>
+          {blocker && !saving && (
+            <p className="co-help co-blocker">{blocker}</p>
+          )}
         </section>
       </div>
       <div className="co-mobile-pay">

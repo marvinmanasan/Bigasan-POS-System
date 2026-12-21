@@ -170,10 +170,16 @@ export default function Settings({
               onChange={(e) => setPinAgain(e.target.value.replace(/\D/g, ""))}
             />
           </label>
-          {pinMismatch && (
+          {pinMismatch ? (
             <p className="problem" role="alert">
               {t("The PINs do not match.")}
             </p>
+          ) : (
+            !(validPin(pin) && pin === pinAgain) && (
+              <p className="pin-hint">
+                {t("Enter a 4 to 6 digit PIN in both boxes.")}
+              </p>
+            )
           )}
           <div className="choices">
             <button
