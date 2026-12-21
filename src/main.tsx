@@ -194,8 +194,10 @@ function App() {
   const [issue, fail] = useState("");
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [customerQuery, searchCustomers] = useState("");
+  // Sales History filters stay put while staff visit other screens.
   const [query, search] = useState("");
-  const [todayOnly, filter] = useState(false);
+  const [todayOnly, filter] = useState(true);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [paidFilter, setPaidFilter] = useState<(typeof filters)[number]>("All");
@@ -245,11 +247,7 @@ function App() {
     setDirty(false);
     show(null);
     fail("");
-    search("");
-    filter(false);
-    setFrom("");
-    setTo("");
-    setPaidFilter("All");
+    searchCustomers("");
     setHistoryPage(0);
     window.scrollTo(0, 0);
     tick(Date.now());
@@ -451,7 +449,7 @@ function App() {
     ) : (
       t(p)
     );
-  function receipts(list: State["sales"]) {
+  function receipts(list: State["sales"], empty?: string) {
     return list.length ? (
       list.map((s) => (
         <button
@@ -493,9 +491,10 @@ function App() {
       ))
     ) : (
       <p className="empty">
-        {filtered
-          ? t("No sales match these filters.")
-          : t("No sales yet. Choose Sell Rice to start.")}
+        {empty ??
+          (filtered
+            ? t("No sales match these filters.")
+            : t("No sales yet. Choose Sell Rice to start."))}
       </p>
     );
   }
@@ -646,7 +645,12 @@ function App() {
                 <section className="panel">
                   <div className="section-title">
                     <h2>{t("Recent Sales")}</h2>
-                    <button onClick={() => go("Sales History")}>
+                    <button
+                      onClick={() => {
+                        go("Sales History");
+                        filter(false);
+                      }}
+                    >
                       {t("View All")} <ArrowRight />
                     </button>
                   </div>
@@ -746,13 +750,13 @@ function App() {
                 type="search"
                 placeholder={t("Search customers")}
                 aria-label={t("Search customers")}
-                value={query}
-                onChange={(e) => search(e.target.value)}
+                value={customerQuery}
+                onChange={(e) => searchCustomers(e.target.value)}
               />
               <section className="panel mt">
                 {customers
                   .filter((c) =>
-                    c.name.toLowerCase().includes(query.toLowerCase()),
+                    c.name.toLowerCase().includes(customerQuery.toLowerCase()),
                   )
                   .map((c) => {
                     const info = account(state, c.name, now);
@@ -800,7 +804,7 @@ function App() {
                     );
                   })}
                 {!customers.some((c) =>
-                  c.name.toLowerCase().includes(query.toLowerCase()),
+                  c.name.toLowerCase().includes(customerQuery.toLowerCase()),
                 ) && <p className="empty">{t("No matching customers.")}</p>}
               </section>
             </>
@@ -823,14 +827,14 @@ function App() {
                 </button>
               </div>
               <div className="choices">
-                {["All Sales", "Today"].map((label, i) => (
+                {["Today", "All Sales"].map((label, i) => (
                   <button
                     className={
-                      "btn " + (todayOnly === !!i ? "primary" : "secondary")
+                      "btn " + (todayOnly === !i ? "primary" : "secondary")
                     }
                     key={label}
                     onClick={() => {
-                      filter(!!i);
+                      filter(!i);
                       setHistoryPage(0);
                     }}
                   >
@@ -904,6 +908,7 @@ function App() {
                         setFrom("");
                         setTo("");
                         setPaidFilter("All");
+                        setHistoryPage(0);
                       }}
                     >
                       {t("Clear filters")}
@@ -914,6 +919,11 @@ function App() {
               <section className="panel">
                 {receipts(
                   history.slice(index * pageSize, (index + 1) * pageSize),
+                  todayOnly && !filtered && state.sales.length
+                    ? t(
+                        "No sales today yet. Choose All Sales to see older receipts.",
+                      )
+                    : undefined,
                 )}
               </section>
               {pagesCount > 1 && (

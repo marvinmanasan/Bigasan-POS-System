@@ -561,6 +561,8 @@ const fil: Record<string, string> = {
   "Enter completes a ready sale. Number keys 1 to 9 pick a rice.":
     "Enter para tapusin ang handang benta. Numero 1 hanggang 9 para pumili ng bigas.",
   "Got it": "Sige",
+  "No sales today yet. Choose All Sales to see older receipts.":
+    "Wala pang benta ngayon. Pindutin ang Lahat ng Benta para sa mga luma.",
   "{n} rice is low on stock": "{n} klase ng bigas ang paubos",
   "{n} rice varieties are low on stock": "{n} klase ng bigas ang paubos",
   "{n} customer is past due": "{n} customer ang lampas sa takdang araw",
