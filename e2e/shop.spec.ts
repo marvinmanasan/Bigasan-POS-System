@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
-import type { State } from "../src/ledger";
+import { seed, type State } from "../src/ledger";
+
+/** Receipts in the fictional starting records. */
+const samples = seed().sales.length;
 
 test(
   "pitch, offline restart, 20 sales, reconnect, restore",
@@ -81,7 +84,9 @@ test(
     await page.reload();
     await nav("History");
     await btn("All Sales").click();
-    await expect(page.getByText(/^34 receipts/)).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`^${samples + 22} receipts`)),
+    ).toBeVisible();
     await expect(page.locator(".row")).toHaveCount(30);
     const response = live
       ? page.waitForResponse(
@@ -113,8 +118,8 @@ test(
       expect(rows).toHaveLength(1);
       expect(rows[0].revision).toBe(24);
       const { sales, rice, payments } = rows[0].state;
-      expect(sales).toHaveLength(28);
-      expect(new Set(sales.map((s) => s.id)).size).toBe(28);
+      expect(sales).toHaveLength(samples + 22);
+      expect(new Set(sales.map((s) => s.id)).size).toBe(samples + 22);
       expect(rice[0].stock).toBe(65500);
       expect(payments[0].amount).toBe(20000);
       const unauthorized = await context.request.get(endpoint, {
@@ -256,7 +261,7 @@ test(
       await expect(other.getByRole("alert")).toContainText("No backup");
       await field.fill(code);
       await other.getByText("Preview Backup").click();
-      await expect(other.getByText(/12 receipts/)).toBeVisible();
+      await expect(other.getByText(`${samples} receipts`)).toBeVisible();
       await page.locator("nav").getByText("Sell Rice").click();
       await page.locator(".co-variety").first().click();
       await page.locator("#co-quantity").fill("1");
@@ -267,7 +272,7 @@ test(
       await other.getByText("Confirm Recovery").click();
       await expect(other.getByRole("alert")).toContainText("backup changed");
       await other.getByText("Preview Backup").click();
-      await expect(other.getByText(/13 receipts/)).toBeVisible();
+      await expect(other.getByText(`${samples + 1} receipts`)).toBeVisible();
       await other.getByText("Confirm Recovery").click();
       await expect(other.locator(".columns")).toContainText("99 kg");
       await expect(other.locator(".status")).toContainText("All saved");
@@ -331,8 +336,13 @@ test("history pages remain reachable and an open dashboard rolls over at Manila 
   await page.locator("nav").getByText("Sales History").click();
   await page.getByRole("button", { name: "All Sales" }).click();
   await expect(page.locator(".row")).toHaveCount(30);
+  const newest = await page.locator(".row").first().innerText();
   await page.getByText("Next", { exact: true }).click();
-  await expect(page.locator(".row")).toHaveCount(7);
+  await expect(page.locator(".row").first()).not.toHaveText(newest);
+  const last = (samples + 25) % 30 || 30;
+  while (await page.getByText("Next", { exact: true }).isEnabled())
+    await page.getByText("Next", { exact: true }).click();
+  await expect(page.locator(".row")).toHaveCount(last);
   await page.getByText("Previous", { exact: true }).click();
   await expect(page.locator(".row")).toHaveCount(30);
   const now = await page.evaluate(() => Date.now());

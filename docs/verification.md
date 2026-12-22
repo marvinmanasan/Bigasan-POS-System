@@ -12,7 +12,7 @@ npm.cmd run e2e
 Remove-Item Env:LIVE_SYNC
 ```
 
-With LIVE_SYNC unset, 31 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the tagged cases use port 4173 and the others remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
+With LIVE_SYNC unset, 34 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the tagged cases use port 4173 and the others remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
 
 The test opens isolated browser profiles. Its restore and failed-save tests affect only those new profiles. A configured cloud run leaves test accounts and their fictional snapshots in the project. Without LIVE_SYNC, the browser test still exercises offline reopening but skips assertions against the hosted database.
 
@@ -23,8 +23,8 @@ Checked on Linux with Chromium on 22 December 2026. The hosted Supabase cases we
 | Scope                              | Observed                                                                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | TypeScript, ESLint, Prettier, Vite | Passed                                                                                                             |
-| Vitest                             | 57 tests passed                                                                                                    |
-| Browser                            | 31 passed, 1 hosted case skipped                                                                                   |
+| Vitest                             | 66 tests passed                                                                                                    |
+| Browser                            | 34 passed, 1 hosted case skipped                                                                                   |
 | Accessibility                      | axe WCAG 2 A and AA rules found no violations on the main screens at 1280, 820 and 390 px, in English and Filipino |
 
 GitHub runs the same checks, without the hosted case, on every pull request.

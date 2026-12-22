@@ -1,8 +1,16 @@
 import { useState } from "react";
+import { t } from "./i18n";
 
-export type Bar = { key: string; label: string; value: number; note?: string };
+export type Bar = {
+  key: string;
+  label: string;
+  value: number;
+  /** The same day in the earlier period, drawn as a grey bar beside it. */
+  before?: number;
+  note?: string;
+};
 
-/** One-series bar chart. Bars show sales per day; hover or focus shows the value. */
+/** Bar chart of sales per day. Hover, focus or tap shows the value. */
 export default function Chart({
   bars,
   format,
@@ -13,7 +21,10 @@ export default function Chart({
   title: string;
 }) {
   const [active, setActive] = useState<string | null>(null);
-  const max = Math.max(1, ...bars.map((b) => b.value));
+  const max = Math.max(1, ...bars.map((b) => Math.max(b.value, b.before ?? 0)));
+  const height = (value: number) =>
+    `${Math.max(value ? 3 : 0, (value / max) * 100)}%`;
+  const paired = bars.some((b) => b.before !== undefined);
   const shown = bars.find((b) => b.key === active) ?? bars.at(-1);
   const dense = bars.length > 10;
   return (
@@ -29,23 +40,40 @@ export default function Chart({
           </>
         )}
       </figcaption>
+      {paired && (
+        <ul className="heat-key" aria-hidden="true">
+          <li>
+            <span className="swatch now" />
+            {t("Now")}
+          </li>
+          <li>
+            <span className="swatch before" />
+            {t("Before")}
+          </li>
+        </ul>
+      )}
       <div className="chart-plot" onMouseLeave={() => setActive(null)}>
         {bars.map((b, i) => (
           <button
             type="button"
             key={b.key}
             className={"chart-col" + (b.key === shown?.key ? " on" : "")}
-            aria-label={`${b.label}: ${format(b.value)}`}
+            aria-label={
+              `${b.label}: ${format(b.value)}` + (b.note ? `. ${b.note}` : "")
+            }
             onMouseEnter={() => setActive(b.key)}
             onFocus={() => setActive(b.key)}
             onClick={() => setActive(b.key)}
           >
-            <span
-              className="chart-bar"
-              style={{
-                height: `${Math.max(b.value ? 3 : 0, (b.value / max) * 100)}%`,
-              }}
-            />
+            <span className="chart-pair">
+              {b.before !== undefined && (
+                <span
+                  className="chart-bar before"
+                  style={{ height: height(b.before) }}
+                />
+              )}
+              <span className="chart-bar" style={{ height: height(b.value) }} />
+            </span>
             <small
               className="chart-label"
               aria-hidden="true"
@@ -79,6 +107,7 @@ export default function Chart({
             <tr key={b.key}>
               <th scope="row">{b.label}</th>
               <td>{format(b.value)}</td>
+              {b.note && <td>{b.note}</td>}
             </tr>
           ))}
         </tbody>

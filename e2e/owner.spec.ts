@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { seed } from "../src/ledger";
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -35,10 +36,13 @@ test("GCash sale with a discount prints the store details", async ({
   await button(page, "Close").click();
   await nav(page, "Home");
   await expect(page.locator(".stats")).toContainText("+ ₱100.00 GCash/Maya");
+  const gcash = seed().sales.filter((s) => s.method === "GCash").length;
   await nav(page, "Sales History");
   await button(page, "All Sales").click();
   await page.getByLabel("Payment").selectOption("GCash");
-  await expect(page.getByText(/^2 receipts/)).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`^${gcash + 1} receipts`)),
+  ).toBeVisible();
 });
 
 test("credit down payment, undo and owner PIN on cancel", async ({ page }) => {

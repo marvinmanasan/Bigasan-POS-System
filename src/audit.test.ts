@@ -48,7 +48,8 @@ it("rolls totals at Manila midnight without losing credit", () => {
   for (const c of next.customers) expect(c.due).toBe(balance(state, c.name));
 });
 it("keeps a one-sale upload small with 10000 earlier receipts", () => {
-  const state = seed();
+  // Expenses are always sent whole, so they stay out of this check.
+  const state = { ...seed(), expenses: [] };
   const prior = state.sales[0];
   state.sales = Array.from({ length: 10000 }, (_, i) => ({
     ...prior,

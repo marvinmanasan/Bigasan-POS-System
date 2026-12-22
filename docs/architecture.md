@@ -17,6 +17,9 @@ For example, selling two gantang moves Dinorado from 100 kg to 95.5 kg. Uploadin
 | src/format.ts       | Peso display, kilograms and Manila day boundaries                           |
 | src/store.ts        | IndexedDB transactions, subscriptions, anonymous authentication and uploads |
 | src/Reports.tsx     | Sales, profit, expenses, day closings and CSV export                        |
+| src/Insights.tsx    | Report charts with a one-sentence finding each                              |
+| src/reportData.ts   | Calculations behind the reports, charts and CSV files                       |
+| src/demoHistory.ts  | Nine weeks of generated fictional records for the demo                      |
 | src/Settings.tsx    | Store details, PIN, language, first screen, backup file and shop setup      |
 | src/file.ts         | Backup file format, without the PIN                                         |
 | src/i18n.ts         | Filipino phrases and translated error messages                              |

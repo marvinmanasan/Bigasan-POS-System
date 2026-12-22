@@ -182,12 +182,9 @@ test("uploads the newer restore after an older sale upload finishes", async () =
   clock.mockReturnValue(Date.parse("2026-12-22T03:30:00Z"));
   await store.resetDemo();
   const restoredSales = store.getSnapshot().state!.sales;
-  expect(restoredSales.map(({ id }) => id)).toEqual(
-    baseline.map(({ id }) => id),
-  );
-  expect(restoredSales.map(({ at }) => at)).toEqual(
-    baseline.map(({ at }) => at + 86_400_000),
-  );
+  // The restored samples are dated from the new day.
+  expect(restoredSales).toEqual(seed(Date.now()).sales);
+  expect(restoredSales[0].at).toBe(baseline[0].at + 86_400_000);
   release();
   await uploading;
   expect(received.map(({ revision }) => revision)).toEqual([2, 3]);
