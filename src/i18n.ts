@@ -79,11 +79,9 @@ const fil: Record<string, string> = {
   limit: "limit",
   Overdue: "Lampas na",
   "No matching customers.": "Walang tugmang customer.",
-  Export: "I-export",
   "All Sales": "Lahat ng Benta",
   Today: "Ngayon",
-  "Search customer, rice or receipt no.":
-    "Hanapin ang customer, bigas o resibo",
+  "Customer, rice or receipt no.": "Customer, bigas o resibo no.",
   From: "Mula",
   To: "Hanggang",
   Payment: "Bayad",
@@ -93,11 +91,9 @@ const fil: Record<string, string> = {
   Maya: "Maya",
   Cancelled: "Kinansela",
   receipts: "resibo",
-  "in sales": "na benta",
   "Clear filters": "Alisin ang filter",
   Previous: "Nakaraan",
   Next: "Susunod",
-  "No sales match these filters.": "Walang bentang tugma.",
   "No sales yet. Choose Sell Rice to start.":
     "Wala pang benta. Pindutin ang Magbenta.",
   "Owner PIN": "PIN ng May-ari",
@@ -677,8 +673,6 @@ const fil: Record<string, string> = {
   "Enter completes a ready sale. Number keys 1 to 9 pick a rice.":
     "Enter para tapusin ang handang benta. Numero 1 hanggang 9 para pumili ng bigas.",
   "Got it": "Sige",
-  "No sales today yet. Choose All Sales to see older receipts.":
-    "Wala pang benta ngayon. Pindutin ang Lahat ng Benta para sa mga luma.",
   "{n} rice is low on stock": "{n} klase ng bigas ang paubos",
   "{n} rice varieties are low on stock": "{n} klase ng bigas ang paubos",
   "{n} customer is past due": "{n} customer ang lampas sa takdang araw",
@@ -844,6 +838,40 @@ const fil: Record<string, string> = {
   "Show Saved Records": "Ipakita ang Naka-save",
   "These are sample numbers. The saved records are not changed.":
     "Mga sample lang ito. Walang nagbago sa mga naka-save na tala.",
+  Yesterday: "Kahapon",
+  "Choose Dates": "Pumili ng Petsa",
+  "Which days": "Aling mga araw",
+  "Show by payment": "Ipakita ayon sa bayad",
+  "Tap a sale to see its receipt, print it again or cancel it.":
+    "Pindutin ang benta para makita ang resibo, i-print ulit o kanselahin.",
+  "{n} sale": "{n} benta",
+  "{n} sales": "{n} benta",
+  "{n} not counted": "{n} hindi kasama",
+  "{n} cancelled, not counted": "{n} kinansela, hindi kasama",
+  receipt: "resibo",
+  "newest first": "pinakabago ang una",
+  "+{n} more": "+{n} pa",
+  "{amount} discount": "{amount} discount",
+  "No sales yet": "Wala pang benta",
+  "Every sale you complete is listed here.":
+    "Dito nakalista ang bawat natapos na benta.",
+  "No sales match": "Walang tugmang benta",
+  "Check the spelling, or clear the filters to see every sale.":
+    "Tingnan ang baybay, o alisin ang filter para makita ang lahat ng benta.",
+  "The sale may be on another day. Look in all sales, or clear the filters.":
+    "Baka nasa ibang araw ang benta. Hanapin sa lahat ng benta, o alisin ang filter.",
+  "Look in All Sales": "Hanapin sa Lahat ng Benta",
+  "No sales today yet": "Wala pang benta ngayon",
+  "No sales on these days": "Walang benta sa mga araw na ito",
+  "Older receipts are still saved.": "Naka-save pa rin ang mga lumang resibo.",
+  "See All Sales": "Tingnan ang Lahat ng Benta",
+  "See credit of {name}": "Tingnan ang utang ni {name}",
+  "Wrong sale?": "Mali ang benta?",
+  "Cancel it to return the rice to stock and take the amount off your sales.":
+    "Kanselahin ito para maibalik ang bigas sa stock at mabawas ang halaga sa benta.",
+  "This needs the owner PIN.": "Kailangan ang PIN ng may-ari.",
+  "The rice went back to stock. This sale is not counted.":
+    "Naibalik ang bigas sa stock. Hindi kasama sa bilang ang bentang ito.",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

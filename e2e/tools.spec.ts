@@ -98,11 +98,8 @@ test("cancels a wrong expense and a wrong credit payment", async ({ page }) => {
 
 test("a date filter shows older sales and Home clears it", async ({ page }) => {
   await nav(page, "Sales History");
+  await button(page, "Choose Dates").click();
   await page.getByLabel("From").fill("2020-01-01");
-  await expect(button(page, "All Sales")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
   await expect(
     page.getByText(new RegExp(`^${samples} receipts`)),
   ).toBeVisible();

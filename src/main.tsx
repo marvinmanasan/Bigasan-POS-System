@@ -29,21 +29,20 @@ import {
   CircleAlert,
   CalendarDays,
   BarChart3,
-  Download,
   Lock,
   UserPlus,
   CircleHelp,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
-import { summarize, pageSize } from "./summary";
+import { summarize } from "./summary";
 import {
   account,
   profit,
   type Action,
   type Rice,
+  type Sale,
   type Shop,
-  type State,
 } from "./ledger";
 import {
   subscribe,
@@ -60,12 +59,13 @@ import { money, kg, day, stamp, untilMidnight } from "./format";
 import Stock from "./Stock";
 import Checkout from "./Checkout";
 import Forms, { type Form } from "./Forms";
-import Receipt, { paidBy, receiptNumber } from "./Receipt";
+import Receipt, { paidBy } from "./Receipt";
+import SalesHistory from "./SalesHistory";
+import { startView, type Period } from "./historyView";
 import Reports, { shortDay } from "./Reports";
 import SettingsPage from "./Settings";
 import Chart from "./Chart";
-import { download } from "./csv";
-import { lastDays, dailySales, salesCsv } from "./reportData";
+import { lastDays, dailySales } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
@@ -102,14 +102,6 @@ type Modal =
   | { kind: "help" };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const unlockFor = 5 * 60_000;
-const filters = [
-  "All",
-  "Cash",
-  "GCash",
-  "Maya",
-  "Credit",
-  "Cancelled",
-] as const;
 
 function PinCheck({ hash, done }: { hash: string; done: () => void }) {
   const [pin, setPin] = useState("");
@@ -260,17 +252,12 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [customerQuery, searchCustomers] = useState("");
   // Sales History filters stay put while staff visit other screens.
-  const [query, search] = useState("");
-  const [todayOnly, filter] = useState(true);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [paidFilter, setPaidFilter] = useState<(typeof filters)[number]>("All");
+  const [view, setView] = useState(startView);
   const [unlocked, setUnlocked] = useState(0);
   const [fresh, setFresh] = useState("");
   // A new number gives the next customer an empty checkout.
   const [round, nextRound] = useState(0);
   const [, relabel] = useState(0);
-  const [historyPage, setHistoryPage] = useState(0);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     void init().catch(() => {});
@@ -321,7 +308,7 @@ function App() {
     show(null);
     fail("");
     searchCustomers("");
-    setHistoryPage(0);
+    setView((v) => ({ ...v, page: 0 }));
     window.scrollTo(0, 0);
     tick(Date.now());
   }
@@ -427,41 +414,14 @@ function App() {
   }
   const cancelEntry = (action: Action, text: string) =>
     guarded({ kind: "cancelEntry", action, text });
-  function clearFilters() {
-    search("");
-    setFrom("");
-    setTo("");
-    setPaidFilter("All");
-    setHistoryPage(0);
+  function openHistory(period: Period) {
+    go("Sales History");
+    setView({ ...startView, period });
   }
-  const query$ = query.trim().toLowerCase();
-  const base = todayOnly ? summary.receipts : state.sales;
-  const history = base.filter((s) => {
-    const d = day(s.at);
-    if (from && d < from) return false;
-    if (to && d > to) return false;
-    if (paidFilter === "Cancelled") {
-      if (!s.voided) return false;
-    } else if (paidFilter !== "All" && (s.voided || paidBy(s) !== paidFilter))
-      return false;
-    if (!query$) return true;
-    return [
-      receiptNumber(s),
-      s.id,
-      s.customer ?? "",
-      s.reference ?? "",
-      ...s.lines.map((l) => l.name),
-    ].some((text) => text.toLowerCase().includes(query$));
-  });
-  const historyTotal = sum(
-    history.filter((s) => !s.voided).map((s) => s.total),
-  );
-  const filtered = !!(query$ || from || to || paidFilter !== "All");
-  const pagesCount = Math.max(1, Math.ceil(history.length / pageSize));
-  const index = Math.min(historyPage, pagesCount - 1);
-  function moveHistory(next: number) {
-    setHistoryPage(next);
-    window.scrollTo(0, 0);
+  function openReceipt(s: Sale) {
+    // The "Sale saved" view belongs to the first minute of a new sale.
+    if (s.id === fresh && Date.now() - s.at > 60_000) setFresh("");
+    show({ kind: "receipt", id: s.id });
   }
   const unpaid = customers.filter((c) => c.due > 0);
   const overdue = unpaid.filter((c) => account(state, c.name, now).overdue);
@@ -555,14 +515,10 @@ function App() {
     ) : (
       t(p)
     );
-  function receipts(list: State["sales"], empty?: string) {
+  function receipts(list: Sale[]) {
     return list.length ? (
       list.map((s) => (
-        <button
-          key={s.id}
-          className="row"
-          onClick={() => show({ kind: "receipt", id: s.id })}
-        >
+        <button key={s.id} className="row" onClick={() => openReceipt(s)}>
           <span className="grow">
             <strong>
               {s.lines[0].name}
@@ -596,12 +552,7 @@ function App() {
         </button>
       ))
     ) : (
-      <p className="empty">
-        {empty ??
-          (filtered
-            ? t("No sales match these filters.")
-            : t("No sales yet. Choose Sell Rice to start."))}
-      </p>
+      <p className="empty">{t("No sales yet. Choose Sell Rice to start.")}</p>
     );
   }
   return (
@@ -742,11 +693,8 @@ function App() {
                   <button
                     className="metric"
                     onClick={() => {
-                      go(rest.to);
-                      if (rest.to === "Sales History") {
-                        clearFilters();
-                        filter(true);
-                      }
+                      if (rest.to === "Sales History") openHistory("Today");
+                      else go(rest.to);
                     }}
                     key={label}
                   >
@@ -772,13 +720,7 @@ function App() {
                 <section className="panel">
                   <div className="section-title">
                     <h2>{t("Recent Sales")}</h2>
-                    <button
-                      onClick={() => {
-                        go("Sales History");
-                        clearFilters();
-                        filter(false);
-                      }}
-                    >
+                    <button onClick={() => openHistory("All Sales")}>
                       {t("View All")} <ArrowRight />
                     </button>
                   </div>
@@ -959,147 +901,15 @@ function App() {
             </>
           )}
           {page === "Sales History" && (
-            <>
-              <div className="stock-head">
-                <h1>{t("Sales History")}</h1>
-                <button
-                  className="btn secondary"
-                  onClick={() =>
-                    download(
-                      `sales-${today.replace(/-/g, "")}.csv`,
-                      salesCsv(history, owner),
-                    )
-                  }
-                >
-                  <Download size={18} />
-                  {t("Export")}
-                </button>
-              </div>
-              <div
-                className="stock-tabs mt"
-                role="group"
-                aria-label={t("Sales History")}
-              >
-                {["Today", "All Sales"].map((label, i) => (
-                  <button
-                    aria-pressed={todayOnly === !i}
-                    key={label}
-                    onClick={() => {
-                      filter(!i);
-                      // Older dates and "Today" cannot both apply.
-                      if (!i) {
-                        setFrom("");
-                        setTo("");
-                      }
-                      setHistoryPage(0);
-                    }}
-                  >
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-              <div className="history-filters">
-                <input
-                  type="search"
-                  aria-label={t("Search sales")}
-                  placeholder={t("Search customer, rice or receipt no.")}
-                  value={query}
-                  onChange={(e) => {
-                    search(e.target.value);
-                    setHistoryPage(0);
-                  }}
-                />
-                <label>
-                  {t("From")}
-                  <input
-                    type="date"
-                    value={from}
-                    max={to || today}
-                    onChange={(e) => {
-                      setFrom(e.target.value);
-                      if (e.target.value) filter(false);
-                      setHistoryPage(0);
-                    }}
-                  />
-                </label>
-                <label>
-                  {t("To")}
-                  <input
-                    type="date"
-                    value={to}
-                    min={from}
-                    max={today}
-                    onChange={(e) => {
-                      setTo(e.target.value);
-                      if (e.target.value) filter(false);
-                      setHistoryPage(0);
-                    }}
-                  />
-                </label>
-                <label>
-                  {t("Payment")}
-                  <select
-                    value={paidFilter}
-                    onChange={(e) => {
-                      setPaidFilter(e.target.value as typeof paidFilter);
-                      setHistoryPage(0);
-                    }}
-                  >
-                    {filters.map((f) => (
-                      <option key={f} value={f}>
-                        {t(f)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <p className="sub">
-                {history.length} {t("receipts")} · {money(historyTotal)}{" "}
-                {t("in sales")}
-                {filtered && (
-                  <>
-                    {" · "}
-                    <button className="link" onClick={clearFilters}>
-                      {t("Clear filters")}
-                    </button>
-                  </>
-                )}
-              </p>
-              <section className="panel">
-                {receipts(
-                  history.slice(index * pageSize, (index + 1) * pageSize),
-                  todayOnly && !filtered && state.sales.length
-                    ? t(
-                        "No sales today yet. Choose All Sales to see older receipts.",
-                      )
-                    : undefined,
-                )}
-              </section>
-              {pagesCount > 1 && (
-                <div className="choices">
-                  <button
-                    className="btn secondary"
-                    disabled={index === 0}
-                    onClick={() => moveHistory(index - 1)}
-                  >
-                    {t("Previous")}
-                  </button>
-                  <span>
-                    {tr("{page} of {pages}", {
-                      page: index + 1,
-                      pages: pagesCount,
-                    })}
-                  </span>
-                  <button
-                    className="btn secondary"
-                    disabled={index + 1 >= pagesCount}
-                    onClick={() => moveHistory(index + 1)}
-                  >
-                    {t("Next")}
-                  </button>
-                </div>
-              )}
-            </>
+            <SalesHistory
+              state={state}
+              now={now}
+              owner={owner}
+              view={view}
+              change={setView}
+              open={openReceipt}
+              sell={() => go("Sell Rice")}
+            />
           )}
           {page === "Reports" && (
             <Reports
@@ -1165,6 +975,12 @@ function App() {
               shop={shop}
               go={() => go("Sell Rice")}
               cancel={() => guarded({ kind: "void", id: sale.id })}
+              credit={
+                customers.some((c) => c.name === sale.customer)
+                  ? () => show({ kind: "customer", id: sale.customer! })
+                  : undefined
+              }
+              pin={pinOn && !owner}
               undo={
                 sale.id === fresh
                   ? () => void submit({ type: "void", id: sale.id })
