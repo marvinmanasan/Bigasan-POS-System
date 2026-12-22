@@ -381,9 +381,6 @@ const fil: Record<string, string> = {
   "Records changed · Reopen this screen":
     "May nagbago · Buksan ulit ang screen",
   "Opening…": "Binubuksan…",
-  Reload: "I-reload",
-  "This screen could not open. Reload the app to continue.":
-    "Hindi mabuksan ang screen na ito. I-reload ang app para magpatuloy.",
   "Saving online…": "Sine-save online…",
   "Search sales": "Hanapin ang benta",
   "{page} of {pages}": "{page} sa {pages}",
