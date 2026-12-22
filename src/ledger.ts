@@ -260,7 +260,9 @@ export function line(
     throw new Error("Choose a valid rice measurement.");
   const weight = unitGrams * qty;
   const grams = Math.round(weight);
-  if (!validInteger(grams) || Math.abs(weight - grams) > 1e-7) {
+  // A quarter gantang is 562.5 g, so a gantang may round to the nearest gram.
+  const rounding = unit === "Gantang" ? 0.5 : 0;
+  if (!validInteger(grams) || Math.abs(weight - grams) > rounding + 1e-7) {
     throw new Error(
       "Enter a quantity that can be measured to the nearest whole gram.",
     );

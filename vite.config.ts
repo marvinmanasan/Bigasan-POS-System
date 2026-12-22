@@ -9,7 +9,9 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwind(),
     VitePWA({
-      registerType: "prompt",
+      // A new version replaces the old one at the next refresh. With "prompt"
+      // the old version stays until every tab of the app is closed.
+      registerType: "autoUpdate",
       manifest: {
         name: "Bigasan POS",
         short_name: "Bigasan",

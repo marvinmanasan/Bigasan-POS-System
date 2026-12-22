@@ -173,7 +173,7 @@
 }
 .co-measure {
   display: grid;
-  gap: 8px;
+  gap: 16px;
   margin-top: 12px;
 }
 .co-step-title {
@@ -249,7 +249,6 @@
 .co-quick button:hover:not(:disabled),
 .co-unit:hover,
 .co-add:hover:not(:disabled),
-.co-stepper button:hover:not(:disabled),
 .co-remove:hover {
   background: var(--co-pale);
 }
@@ -257,25 +256,37 @@
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: stretch;
+  overflow: hidden;
   border: 1px solid var(--co-border);
   border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--control-shadow);
 }
-.co-stepper button {
+/* One ring around the whole control, so no corner is cut by the buttons. */
+.co-stepper:has(input:focus-visible, input.co-target) {
+  border-color: var(--co-green);
+  box-shadow: 0 0 0 2px var(--co-green);
+}
+.co-page .co-stepper button {
   display: grid;
   place-items: center;
   padding: 0;
   min-height: 46px;
   border: 0;
-  background: #f4f7f2;
+  border-radius: 0;
+  background: transparent;
+}
+.co-page .co-stepper button:focus-visible {
+  outline-offset: -4px;
 }
 .co-stepper input {
   min-width: 0;
   width: 100%;
   padding: 0;
   color: var(--co-ink);
-  background: #fff;
-  outline-offset: -2px;
+  background: transparent;
   border: 0;
+  box-shadow: none;
   text-align: center;
   font: inherit;
   font-weight: 700;
@@ -292,7 +303,13 @@
 .co-picker > .co-add {
   margin-top: 4px;
 }
-.co-page :is(.co-stepper button, .co-quick button, .co-add):disabled {
+.co-page .co-stepper button:hover:not(:disabled) {
+  background: var(--co-pale);
+}
+.co-page .co-stepper button:disabled {
+  color: #7a897f;
+}
+.co-page :is(.co-quick button, .co-add):disabled {
   color: #61736a;
   background: #f3f5f1;
 }
@@ -743,6 +760,23 @@
   outline-offset: -2px;
   background: #f5fbf6;
 }
+/* The ring is on the whole control instead. */
+.co-page .co-stepper input:is(:focus-visible, .co-target) {
+  outline: none;
+  background: transparent;
+}
+.co-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-weight: 700;
+}
+.co-label-row .co-help {
+  min-height: 0;
+  font-weight: 500;
+}
 .co-measure {
   align-items: start;
 }
@@ -860,14 +894,16 @@
   white-space: nowrap;
 }
 .co-quantity-shortcuts {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 /* The amount box and its shortcuts share a row when there is room. */
-@media (min-width: 1100px) {
+@media (min-width: 1200px) {
   .co-field:has(> .co-stepper) {
     grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
   }
-  .co-field:has(> .co-stepper) > :is(label, .co-help) {
+  .co-field:has(> .co-stepper) > :is(.co-label-row, .co-help) {
     grid-column: 1 / -1;
   }
 }
@@ -923,7 +959,7 @@
   }
   .co-measure {
     margin-top: 6px;
-    gap: 2px;
+    gap: 12px;
   }
   .co-payment {
     gap: 10px;

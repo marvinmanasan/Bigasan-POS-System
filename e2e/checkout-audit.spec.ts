@@ -22,6 +22,12 @@ test("a leading decimal point remains editable when using a shortcut", async ({
 }) => {
   const qty = page.locator("#co-quantity");
   await qty.fill(".");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await qty.pressSequentially("25");
+  await expect(page.locator(".co-summary")).toContainText("0.25 kg");
+  await page.getByRole("button", { name: "Set quantity to 0.25" }).click();
+  await expect(qty).toHaveValue("0.25");
+  await qty.fill(".");
   await page.getByRole("button", { name: "Set quantity to 5" }).click();
   await expect(qty).toHaveValue("5", { timeout: 1000 });
 });
