@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Pencil, Printer, UserMinus } from "lucide-react";
+import DemoFill from "./DemoFill";
+import { sampleCustomer, sampleExpenses, sampleRice, turn } from "./demoData";
 import { day, fixed, kg, money, stamp } from "./format";
 import { days, explain, t, tr } from "./i18n";
 import {
@@ -146,6 +148,24 @@ function Delivery({
       }}
     >
       <h2>{remove ? t("Remove Stock") : t("Add Stock")}</h2>
+      <DemoFill
+        fill={() => {
+          if (remove) {
+            setUnit("Kilo");
+            setQuantity(String(Math.min(2, rice.stock / 1000)));
+            setReason(t("Wet sack"));
+            return;
+          }
+          setUnit("Sack");
+          setQuantity("2");
+          setSupplier("Nueva Ecija Mill");
+          // The real cost stays hidden while the owner PIN is locked.
+          const perKilo =
+            (owner && rice.cost) || Math.round(rice.retail * 0.85);
+          setCostText(((perKilo * rice.sack * 2) / 100_000).toFixed(2));
+          setFromDrawer(false);
+        }}
+      />
       <p className="rp-form-subtitle">
         {tr("{name} · {weight} on hand", {
           name: rice.name,
@@ -289,7 +309,15 @@ function Delivery({
   );
 }
 
-function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
+function EditRice({
+  rice,
+  state,
+  submit,
+}: {
+  rice: Rice;
+  state: State;
+  submit: Submit;
+}) {
   const isNew = !rice.id;
   const [opening, setOpening] = useState("");
   const initialGrams = fixed(opening || "0", 3);
@@ -358,6 +386,23 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
   return (
     <form className="rp-form" onSubmit={(event) => void save(event, action)}>
       <h2>{isNew ? t("Add Rice Variety") : t("Edit Rice")}</h2>
+      <DemoFill
+        fill={() => {
+          if (!isNew) {
+            setRetail(((rice.retail + 200) / 100).toFixed(2));
+            setWholesale(((rice.wholesale + 200) / 100).toFixed(2));
+            return t("Prices up by ₱2 per kilo");
+          }
+          setName(sampleRice(state));
+          setRetail("70");
+          setWholesale("62");
+          setSack("25");
+          setSackPrice("");
+          setLow("10");
+          setCost("55");
+          setOpening("50");
+        }}
+      />
       <label>
         {t("Rice name")}
         <input
@@ -547,6 +592,12 @@ function Customer({
             )
           }
         >
+          <DemoFill
+            fill={() => {
+              setPayment((Math.min(owed, 50_000) / 100).toFixed(2));
+              setMethod("Cash");
+            }}
+          />
           <label>
             {t("Payment Amount")}
             <input
@@ -746,6 +797,14 @@ function CustomerProfile({
   return (
     <form className="rp-form" onSubmit={(e) => void save(e, action)}>
       <h2>{isNew ? t("Add Customer") : t("Customer Details")}</h2>
+      <DemoFill
+        fill={() => {
+          if (isNew) setCustomer(sampleCustomer(state));
+          setPhone("0900 000 0004");
+          setLimit("3000");
+          setTerms("15");
+        }}
+      />
       <label>
         {t("Customer name")}
         <input
@@ -825,6 +884,15 @@ function ExpenseForm({ submit }: { submit: Submit }) {
   return (
     <form className="rp-form" onSubmit={(e) => void save(e, action)}>
       <h2>{t("Add Expense")}</h2>
+      <DemoFill
+        fill={() => {
+          const sample =
+            sampleExpenses[turn("expense") % sampleExpenses.length];
+          setCategory(sample.category);
+          setAmount(sample.amount);
+          setNote(sample.note);
+        }}
+      />
       <p className="rp-form-subtitle">
         {t("Paid from the cash drawer today.")}
       </p>
@@ -914,6 +982,17 @@ function CloseDay({ state, submit }: { state: State; submit: Submit }) {
   return (
     <form className="rp-form" onSubmit={(e) => void save(e, action)}>
       <h2>{t("Close Today")}</h2>
+      <DemoFill
+        fill={() => {
+          const start = openCents ?? 0;
+          const due = start + flow.cash - flow.expenses - flow.supplies;
+          // The first tap shows a shortage, the next one a balanced drawer.
+          const short = turn("close") % 2 === 0 && due >= 2_000;
+          setOpening((start / 100).toFixed(2));
+          setCounted((Math.max(0, due - (short ? 2_000 : 0)) / 100).toFixed(2));
+          return short ? t("Drawer is ₱20 short") : t("Drawer is balanced");
+        }}
+      />
       <p className="rp-form-subtitle">
         {t("Count the cash drawer and compare it with the records.")}
       </p>
@@ -1051,6 +1130,7 @@ export default function Forms({
           retail: 0,
           wholesale: 0,
         }}
+        state={state}
         submit={submit}
       />
     );
@@ -1091,7 +1171,7 @@ export default function Forms({
     );
   }
   return form.kind === "edit" ? (
-    <EditRice key={form.id} rice={rice} submit={submit} />
+    <EditRice key={form.id} rice={rice} state={state} submit={submit} />
   ) : (
     <Delivery
       owner={owner}

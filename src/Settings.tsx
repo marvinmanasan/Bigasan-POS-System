@@ -8,11 +8,13 @@ import {
   Wheat,
 } from "lucide-react";
 import BackupFile from "./BackupFile";
+import DemoFill from "./DemoFill";
+import { samplePin, sampleShop } from "./demoData";
 import Recovery from "./Recovery";
 import { setStartPage, startPage, startPages, type StartPage } from "./start";
 import type { Backup } from "./backup";
 import { cloudConfigured, sync } from "./store";
-import { explain, getLang, setLang, t, type Lang } from "./i18n";
+import { explain, getLang, setLang, t, tr, type Lang } from "./i18n";
 import { hashPin, validPin } from "./pin";
 import type { Action, Shop, State } from "./ledger";
 
@@ -115,6 +117,14 @@ export default function Settings({
           <Store size={20} /> {t("Store Details")}
         </h2>
         <p>{t("Shown on receipts and in the menu.")}</p>
+        <DemoFill
+          fill={() => {
+            setName(sampleShop.name);
+            setAddress(sampleShop.address);
+            setPhone(sampleShop.phone);
+            setFooter(sampleShop.footer);
+          }}
+        />
         <form className="settings-form" onSubmit={details}>
           <label>
             {t("Store name")}
@@ -168,6 +178,15 @@ export default function Settings({
                 "Off. Set a 4 to 6 digit PIN so staff cannot see profit, cancel sales or change prices.",
               )}
         </p>
+        <DemoFill
+          fill={() => {
+            setPin(samplePin);
+            setPinAgain(samplePin);
+            return tr("The demo PIN is {pin}. Remember it.", {
+              pin: samplePin,
+            });
+          }}
+        />
         <form className="settings-form" onSubmit={changePin}>
           <label>
             {shop.pin ? t("New PIN") : t("PIN")}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Lock, Plus } from "lucide-react";
+import { Download, Lock, Plus, WandSparkles } from "lucide-react";
 import Chart from "./Chart";
 import {
   BestSellers,
@@ -9,6 +9,7 @@ import {
   StockLeft,
 } from "./Insights";
 import type { Form } from "./Forms";
+import { hasSamples, sampleReports } from "./demoData";
 import { day, money, stamp } from "./format";
 import { download } from "./csv";
 import { locale, t, tr } from "./i18n";
@@ -46,10 +47,10 @@ export const shortDay = (d: string) =>
   });
 
 export default function Reports({
-  state,
+  state: saved,
   now,
   open,
-  owner,
+  owner: unlocked,
   guard,
   cancelEntry,
 }: {
@@ -62,6 +63,11 @@ export default function Reports({
   cancelEntry: (action: Action, text: string) => void;
 }) {
   const [range, setRange] = useState<Range>("7 Days");
+  // Sample records stand in for the saved ones on this screen only, so
+  // looking at them can never change or replace what the shop has saved.
+  const [sample, setSample] = useState<State | null>(null);
+  const state = sample ?? saved;
+  const owner = unlocked || !!sample;
   const today = day(now);
   const days =
     range === "Today"
@@ -101,28 +107,47 @@ export default function Reports({
   const closedToday = state.closings?.find(
     (c) => c.day === today && !c.voidedAt,
   );
+  // A shop with weeks of its own sales has no use for samples.
+  const offer = !sample && (hasSamples(saved) || !busy);
   const stamped = today.replace(/-/g, "");
   return (
     <>
       <div className="stock-head">
         <h1>{t("Reports")}</h1>
-        <div className="choices">
-          <button
-            className="btn secondary"
-            onClick={() => open({ kind: "expense", id: "" })}
-          >
-            <Plus size={19} />
-            {t("Add Expense")}
-          </button>
-          <button
-            className="btn primary"
-            onClick={() => open({ kind: "close", id: "" })}
-          >
-            <Lock size={18} />
-            {closedToday ? t("Close Again") : t("Close Today")}
-          </button>
-        </div>
+        {!sample && (
+          <div className="choices">
+            <button
+              className="btn secondary"
+              onClick={() => open({ kind: "expense", id: "" })}
+            >
+              <Plus size={19} />
+              {t("Add Expense")}
+            </button>
+            <button
+              className="btn primary"
+              onClick={() => open({ kind: "close", id: "" })}
+            >
+              <Lock size={18} />
+              {closedToday ? t("Close Again") : t("Close Today")}
+            </button>
+          </div>
+        )}
       </div>
+      {(sample || offer) && (
+        <div className="demo-fill mt">
+          <button
+            type="button"
+            onClick={() => setSample(sample ? null : sampleReports(now))}
+          >
+            {!sample && <WandSparkles size={18} aria-hidden="true" />}
+            {sample ? t("Show Saved Records") : t("Fill Demo Data")}
+          </button>
+          <span aria-live="polite">
+            {sample &&
+              t("These are sample numbers. The saved records are not changed.")}
+          </span>
+        </div>
+      )}
       <div
         className="stock-tabs mt"
         role="group"
@@ -236,7 +261,7 @@ export default function Reports({
                 <b>{money(e.amount)}</b>
                 {e.voidedAt ? (
                   <span className="badge red">{t("Cancelled")}</span>
-                ) : (
+                ) : sample ? null : (
                   <button
                     type="button"
                     className="link small"
@@ -287,7 +312,7 @@ export default function Reports({
                           ? `${t("Short")} ${money(-diff)}`
                           : `${t("Over")} ${money(diff)}`}
                   </span>
-                  {!c.voidedAt && (
+                  {!c.voidedAt && !sample && (
                     <button
                       type="button"
                       className="link small"
@@ -314,50 +339,52 @@ export default function Reports({
           )}
         </section>
       </div>
-      <section className="panel settings mt">
-        <h2>{t("Export to Excel")}</h2>
-        <p>{t("Download CSV files that open in Excel or Google Sheets.")}</p>
-        <div className="choices">
-          <button
-            className="btn secondary"
-            onClick={() =>
-              guard(() =>
-                download(`sales-${stamped}.csv`, salesCsv(state.sales, true)),
-              )
-            }
-          >
-            <Download size={18} />
-            {t("Sales")}
-          </button>
-          <button
-            className="btn secondary"
-            onClick={() =>
-              download(`payments-${stamped}.csv`, paymentsCsv(state))
-            }
-          >
-            <Download size={18} />
-            {t("Payments")}
-          </button>
-          <button
-            className="btn secondary"
-            onClick={() =>
-              guard(() => download(`stock-${stamped}.csv`, stockCsv(state)))
-            }
-          >
-            <Download size={18} />
-            {t("Stock")}
-          </button>
-          <button
-            className="btn secondary"
-            onClick={() =>
-              download(`expenses-${stamped}.csv`, expensesCsv(state))
-            }
-          >
-            <Download size={18} />
-            {t("Expenses")}
-          </button>
-        </div>
-      </section>
+      {!sample && (
+        <section className="panel settings mt">
+          <h2>{t("Export to Excel")}</h2>
+          <p>{t("Download CSV files that open in Excel or Google Sheets.")}</p>
+          <div className="choices">
+            <button
+              className="btn secondary"
+              onClick={() =>
+                guard(() =>
+                  download(`sales-${stamped}.csv`, salesCsv(state.sales, true)),
+                )
+              }
+            >
+              <Download size={18} />
+              {t("Sales")}
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() =>
+                download(`payments-${stamped}.csv`, paymentsCsv(state))
+              }
+            >
+              <Download size={18} />
+              {t("Payments")}
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() =>
+                guard(() => download(`stock-${stamped}.csv`, stockCsv(state)))
+              }
+            >
+              <Download size={18} />
+              {t("Stock")}
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() =>
+                download(`expenses-${stamped}.csv`, expensesCsv(state))
+              }
+            >
+              <Download size={18} />
+              {t("Expenses")}
+            </button>
+          </div>
+        </section>
+      )}
     </>
   );
 }

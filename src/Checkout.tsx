@@ -20,6 +20,8 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import DemoFill from "./DemoFill";
+import { sampleSale, turn } from "./demoData";
 import { kg, money } from "./format";
 import { explain, t, tr, unitText } from "./i18n";
 import {
@@ -449,6 +451,36 @@ export default function Checkout({
     }
   }
 
+  /** Replaces the order with the next example sale. */
+  function fillSample() {
+    const sample = sampleSale(state, turn("sale"));
+    if (!sample) return t("Not enough rice left. Add stock first.");
+    const last = sample.items.at(-1)!;
+    setWholesale(!!sample.wholesale);
+    setItems(sample.items.slice(0, -1));
+    setRiceId(last.riceId);
+    setUnit(last.unit);
+    setQty(String(last.qty));
+    closeDiscount();
+    if (sample.seniorId) {
+      setDiscountKind("senior");
+      setSeniorId(sample.seniorId);
+    }
+    setPay(sample.pay);
+    setCash(sample.cash);
+    setReference(sample.reference ?? "");
+    setAddingCustomer(false);
+    setNewName("");
+    setCustomerChoice(sample.customer ?? "");
+    setDownText(sample.down ?? "");
+    setDownMethod("Cash");
+    setDownReference("");
+    setKeypadTarget(null);
+    setFind("");
+    setError("");
+    return t(sample.name);
+  }
+
   function goBack() {
     if (saveLock.current) return;
     if (dirty) dialog.current?.showModal();
@@ -566,6 +598,7 @@ export default function Checkout({
           {keypad ? t("Hide Keypad") : t("Show Keypad")}
         </button>
       </header>
+      <DemoFill fill={fillSample} />
       <div className="co-layout">
         <section className="co-card co-picker" aria-labelledby="co-rice-label">
           <div className="co-card-top">
