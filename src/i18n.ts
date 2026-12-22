@@ -1,5 +1,5 @@
 import type { problem, Unit } from "./ledger";
-import { money } from "./format";
+import { count, money } from "./format";
 
 export type Lang = "en" | "fil";
 const storageKey = "bigasan-pos.language";
@@ -916,7 +916,7 @@ export const days = (n: number) => `${n} ${t(n === 1 ? "day" : "days")}`;
 
 /** "1 sale" or "12 sales" in the chosen language. */
 export const salesCount = (n: number) =>
-  tr(n === 1 ? "{n} sale" : "{n} sales", { n: n.toLocaleString("en-PH") });
+  tr(n === 1 ? "{n} sale" : "{n} sales", { n: count(n) });
 
 /** Locale for dates and times in the chosen language. */
 export const locale = () => (lang === "fil" ? "fil-PH" : "en-US");

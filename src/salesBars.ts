@@ -1,4 +1,5 @@
-import { locale, t, tr } from "./i18n";
+import { dateFormat } from "./format";
+import { t, tr } from "./i18n";
 
 export type SalesBar = {
   key: string;
@@ -11,19 +12,17 @@ export type SalesBar = {
   today: boolean;
 };
 
-const dateText = (d: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(d + "T00:00:00+08:00").toLocaleDateString(locale(), {
-    timeZone: "Asia/Manila",
-    ...options,
-  });
+const midnight = (d: string) => new Date(d + "T00:00:00+08:00");
+const monthDay = dateFormat({ month: "short", day: "numeric" });
+const weekdayName = dateFormat({ weekday: "long" });
+const weekdayShort = dateFormat({ weekday: "short" });
 
 /** "Dec 20" */
-export const shortDay = (d: string) =>
-  dateText(d, { month: "short", day: "numeric" });
+export const shortDay = (d: string) => monthDay(midnight(d));
 
 /** "Sunday, Dec 20" */
 export const longDay = (d: string) =>
-  `${dateText(d, { weekday: "long" })}, ${shortDay(d)}`;
+  `${weekdayName(midnight(d))}, ${shortDay(d)}`;
 
 /** At most this many bars, so each one has room for its amount. */
 const mostBars = 7;
@@ -47,7 +46,7 @@ export function salesBars(
           ? shortDay(first)
           : now
             ? t("Today")
-            : dateText(first, { weekday: "short" }),
+            : weekdayShort(midnight(first)),
       detail:
         size === 1
           ? shortDay(first)

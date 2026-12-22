@@ -905,6 +905,34 @@ export function account(state: State, name: string, now = Date.now()) {
   return { profile, due, days, overdue, late };
 }
 
+/**
+ * `account` for many customers at once, with the time of the last sale or
+ * payment. It reads the sales one time, not one time for each customer.
+ */
+export function accounts(state: State, names: string[], now = Date.now()) {
+  const own = new Map(
+    names.map((name) => [
+      name,
+      { sales: [] as Sale[], payments: [] as Payment[] },
+    ]),
+  );
+  for (const sale of state.sales)
+    if (sale.customer) own.get(sale.customer)?.sales.push(sale);
+  for (const payment of state.payments)
+    own.get(payment.customer)?.payments.push(payment);
+  return new Map(
+    names.map((name) => {
+      const records = own.get(name)!;
+      const last = Math.max(
+        0,
+        ...records.sales.filter((s) => !s.voided).map((s) => s.at),
+        ...records.payments.map((p) => p.at),
+      );
+      return [name, { ...account({ ...state, ...records }, name, now), last }];
+    }),
+  );
+}
+
 /** A clean ledger for the owner's own shop, without the sample records. */
 export function openShop(
   shop: Shop,
