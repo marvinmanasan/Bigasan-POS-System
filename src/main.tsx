@@ -65,7 +65,7 @@ import Reports, { shortDay } from "./Reports";
 import SettingsPage from "./Settings";
 import Chart from "./Chart";
 import { download } from "./csv";
-import { lastDays, dailySales, salesCsv } from "./reports";
+import { lastDays, dailySales, salesCsv } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
