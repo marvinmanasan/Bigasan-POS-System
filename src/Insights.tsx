@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { days as dayText, locale, t, tr } from "./i18n";
+import { locale, salesCount, t, tr } from "./i18n";
+import { orderNow, orderSoon, timeLeft } from "./StockMeter";
 import { kg, money } from "./format";
 import {
   slotHours,
@@ -92,9 +93,22 @@ export function PaymentDonut({ r }: { r: Report }) {
   const top = payments[values.indexOf(Math.max(...values))];
   const shown = picked ?? top;
   const at = payments.indexOf(shown);
+  const topShare = share[payments.indexOf(top)];
   let used = 0;
   return (
-    <Insight title={t("How Customers Paid")}>
+    <Insight
+      title={t("How Customers Paid")}
+      finding={
+        !r.total
+          ? undefined
+          : top === "Credit"
+            ? tr("{share}% of sales were on credit.", { share: topShare })
+            : tr("{share}% of sales were paid with {method}.", {
+                share: topShare,
+                method: t(top),
+              })
+      }
+    >
       {r.total ? (
         <div className="donut-wrap">
           <div className="donut">
@@ -147,7 +161,7 @@ export function PaymentDonut({ r }: { r: Report }) {
       )}
       <ul className="paid-facts">
         <li>
-          <span>{t("Credit collected")}</span>
+          <span>{t("Credit paid back by customers")}</span>
           <b>{money(r.collections)}</b>
         </li>
         {!!r.discounts && (
@@ -157,6 +171,14 @@ export function PaymentDonut({ r }: { r: Report }) {
           </li>
         )}
       </ul>
+      {!!r.downs && (
+        <p className="chart-note">
+          {tr(
+            "Cash, GCash and Maya include {amount} of down payments on credit.",
+            { amount: money(r.downs) },
+          )}
+        </p>
+      )}
     </Insight>
   );
 }
@@ -210,7 +232,7 @@ export function MoneyLeft({
           share={r.costed / most}
         />
         <BarRow
-          name={t("Paid for rice")}
+          name={t("Cost of the rice sold")}
           value={"− " + money(riceCost)}
           share={riceCost / most}
           tone="cost"
@@ -248,7 +270,7 @@ export function BestSellers({
   owner: boolean;
   unlock: () => void;
 }) {
-  const [by, setBy] = useState<"Profit" | "Sales">("Profit");
+  const [by, setBy] = useState<"Profit" | "Sales">("Sales");
   const profit = owner && by === "Profit";
   const known = r.rice.filter((x) => !x.uncosted);
   const rows = profit
@@ -280,7 +302,7 @@ export function BestSellers({
           role="group"
           aria-label={t("Rank by")}
         >
-          {(["Profit", "Sales"] as const).map((option) => (
+          {(["Sales", "Profit"] as const).map((option) => (
             <button
               key={option}
               aria-pressed={by === option}
@@ -390,7 +412,7 @@ export function BusyTimes({ data }: { data: ReturnType<typeof busyTimes> }) {
                     type="button"
                     className={"heat-" + c.level}
                     aria-pressed={same(c, chosen)}
-                    aria-label={`${place(c).day}, ${place(c).time}: ${c.count} ${t("sales")}`}
+                    aria-label={`${place(c).day}, ${place(c).time}: ${salesCount(c.count)}`}
                     onClick={() => setPicked(c)}
                   >
                     {c.count}
@@ -402,9 +424,9 @@ export function BusyTimes({ data }: { data: ReturnType<typeof busyTimes> }) {
         </tbody>
       </table>
       <p className="chart-note" aria-live="polite">
-        {tr("{day}, {time}: {n} sales in the last {weeks} weeks.", {
+        {tr("{day}, {time}: {sales} in the last {weeks} weeks.", {
           ...place(chosen),
-          n: chosen.count,
+          sales: salesCount(chosen.count),
           weeks: data.weeks,
         })}
       </p>
@@ -421,11 +443,7 @@ export function StockLeft({ data }: { data: ReturnType<typeof stockDays> }) {
       </Insight>
     );
   const first = data.find((x) => x.left !== null);
-  const urgent = !!first && first.left! < 7;
-  const time = (left: number) =>
-    left < 1
-      ? t("less than 1 day")
-      : tr("about {time}", { time: dayText(Math.floor(left)) });
+  const urgent = !!first && orderSoon(first.left!);
   return (
     <Insight
       title={title}
@@ -438,15 +456,15 @@ export function StockLeft({ data }: { data: ReturnType<typeof stockDays> }) {
             : urgent
               ? tr("{name} runs out first, in {time}.", {
                   name: first.name,
-                  time: time(first.left!),
+                  time: timeLeft(first.left!),
                 })
               : t("No rice runs out this week.")
       }
     >
       <ul className="bar-rows">
         {data.map((x) => {
-          const now = x.left !== null && x.left <= 3;
-          const soon = x.left !== null && x.left < 7;
+          const now = x.left !== null && orderNow(x.left);
+          const soon = x.left !== null && orderSoon(x.left);
           return (
             <BarRow
               key={x.id}
@@ -464,7 +482,7 @@ export function StockLeft({ data }: { data: ReturnType<typeof stockDays> }) {
                   ? t("No recent sales")
                   : x.left === 0
                     ? t("Out of stock")
-                    : time(x.left)
+                    : timeLeft(x.left)
               }
               // A full bar is a month or more.
               share={x.left === null ? 0 : x.left / 30}

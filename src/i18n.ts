@@ -42,16 +42,17 @@ const fil: Record<string, string> = {
   Sales: "Benta",
   "Store Overview": "Buod ng Tindahan",
   "Sales Today": "Benta Ngayon",
-  "Cash Received": "Perang Natanggap",
+  "Cash Received Today": "Cash na Natanggap Ngayon",
   "Rice Remaining": "Natitirang Bigas",
   "Unpaid Credit": "Hindi Pa Bayad na Utang",
   sales: "benta",
-  profit: "tubo",
-  "Collected today": "Natanggap ngayon",
+  "{amount} profit on rice": "{amount} tubo sa bigas",
+  "From sales and paid credit": "Mula sa benta at bayad sa utang",
   variety: "klase",
   varieties: "klase",
   low: "paubos",
-  customers: "customer",
+  "{n} customer": "{n} customer",
+  "{n} customers": "{n} customer",
   overdue: "lampas sa takdang araw",
   "Last 7 Days": "Nakaraang 7 Araw",
   "Recent Sales": "Mga Huling Benta",
@@ -71,7 +72,9 @@ const fil: Record<string, string> = {
     "Magdagdag o ibalik ang klase sa Stock.",
   "Manage Stock": "Ayusin ang Stock",
   "Customer Credit": "Utang ng Customer",
-  outstanding: "kabuuang utang",
+  "Customers still owe you {amount}": "May utang pa sa iyo na {amount}",
+  "{time} late": "huli ng {time}",
+  "{time} left": "{time} pa",
   "Add Customer": "Magdagdag ng Customer",
   "Search customers": "Hanapin ang customer",
   "Record Payment": "Itala ang Bayad",
@@ -181,8 +184,6 @@ const fil: Record<string, string> = {
   Limit: "Limit",
   "Pay within": "Bayaran sa loob ng",
   days: "araw",
-  "oldest unpaid credit is": "ang pinakalumang utang ay",
-  "days old": "araw na",
   "Paid by": "Paraan ng bayad",
   Down: "Paunang bayad",
   "Edit Details": "Baguhin ang Detalye",
@@ -229,26 +230,32 @@ const fil: Record<string, string> = {
   "Cost per kilo becomes": "Magiging puhunan bawat kilo:",
   was: "dati",
   "Cost (₱/kg, optional)": "Puhunan (₱/kg, kung meron)",
-  Margin: "Tubo",
   retail: "retail",
   wholesale: "wholesale",
-  "Stock value at cost": "Halaga ng stock sa puhunan",
+  "The rice you have now cost you {amount}":
+    "{amount} ang puhunan mo sa bigas na natitira",
   "without cost": "walang puhunan",
   Cost: "Puhunan",
   "No cost set": "Walang puhunan",
   "7 Days": "7 Araw",
   "30 Days": "30 Araw",
   "This Month": "Ngayong Buwan",
-  "Gross Profit": "Kabuuang Tubo",
+  "Profit on Rice": "Tubo sa Bigas",
   Expenses: "Gastos",
-  "Net Profit": "Malinis na Tubo",
+  "Left for You": "Natira sa Iyo",
   "sales without cost": "benta na walang puhunan",
-  margin: "tubo",
-  entries: "tala",
-  "Gross profit minus expenses": "Tubo bawas gastos",
+  "Sales minus the cost of the rice": "Benta bawas puhunan sa bigas",
+  "Profit on rice minus expenses": "Tubo sa bigas bawas gastos",
+  "{n} expense": "{n} gastos",
+  "{n} expenses": "{n} gastos",
   "Daily Sales": "Benta Kada Araw",
   Payments: "Mga Bayad",
-  "Credit collected": "Nasingil na utang",
+  "Credit paid back by customers": "Utang na binayaran ng mga customer",
+  "{share}% of sales were paid with {method}.":
+    "{share}% ng benta ay binayaran sa {method}.",
+  "{share}% of sales were on credit.": "{share}% ng benta ay utang.",
+  "Cash, GCash and Maya include {amount} of down payments on credit.":
+    "Kasama sa Cash, GCash at Maya ang {amount} na paunang bayad sa utang.",
   "Discounts given": "Mga discount",
   "Best Sellers": "Pinakamabenta",
   sold: "nabenta",
@@ -410,7 +417,7 @@ const fil: Record<string, string> = {
   "Cancelled sale": "Kinanselang benta",
   "Unknown variety": "Hindi kilalang klase",
   "Owner view": "Para sa may-ari",
-  "Cost and margin are hidden. Unlock with the owner PIN to see them.":
+  "Cost and profit are hidden. Unlock with the owner PIN to see them.":
     "Nakatago ang puhunan at tubo. Gamitin ang PIN ng may-ari para makita.",
   "Show cost": "Ipakita ang puhunan",
   // Forms
@@ -782,7 +789,7 @@ const fil: Record<string, string> = {
     "Mas malaki ng {amount} ang nagastos kaysa sa benta.",
   "From every ₱100 you sell, you keep {amount}.":
     "Sa bawat ₱100 na benta, {amount} ang natitira sa iyo.",
-  "Paid for rice": "Puhunan sa bigas",
+  "Cost of the rice sold": "Puhunan sa nabentang bigas",
   "Left for you": "Natira sa iyo",
   "{n} sales are not counted because their rice has no cost.":
     "{n} benta ang hindi kasama dahil walang puhunan ang bigas.",
@@ -797,8 +804,8 @@ const fil: Record<string, string> = {
   Busy: "Marami",
   Normal: "Katamtaman",
   Quiet: "Kaunti",
-  "{day}, {time}: {n} sales in the last {weeks} weeks.":
-    "{day}, {time}: {n} benta sa huling {weeks} linggo.",
+  "{day}, {time}: {sales} in the last {weeks} weeks.":
+    "{day}, {time}: {sales} sa huling {weeks} linggo.",
   "How Long Stock Lasts": "Ilang Araw Tatagal ang Stock",
   "less than 1 day": "wala pang 1 araw",
   "about {time}": "mga {time}",
@@ -811,15 +818,24 @@ const fil: Record<string, string> = {
   "No recent sales": "Walang bagong benta",
   "Based on how fast each rice sold in the last 4 weeks.":
     "Batay sa bilis ng benta ng bawat bigas sa huling 4 na linggo.",
-  "{amount} more than {period}.": "Mas mataas ng {amount} kaysa {period}.",
-  "{amount} less than {period}.": "Mas mababa ng {amount} kaysa {period}.",
-  "Same as {period}.": "Kapareho ng {period}.",
-  "yesterday at this time": "kahapon sa ganitong oras",
-  "the 7 days before": "sa naunang 7 araw",
-  "the 30 days before": "sa naunang 30 araw",
-  "the same days last month": "sa parehong mga araw noong nakaraang buwan",
-  Now: "Ngayon",
-  Before: "Dati",
+  "Today so far": "Ngayong araw",
+  "Yesterday, up to this time": "Kahapon, hanggang sa ganitong oras",
+  "These 7 days": "Itong 7 araw",
+  "The 7 days before": "Naunang 7 araw",
+  "These 30 days": "Itong 30 araw",
+  "The 30 days before": "Naunang 30 araw",
+  "This month so far": "Ngayong buwan",
+  "Same days last month": "Parehong mga araw noong nakaraang buwan",
+  "You sold more by": "Mas mataas ang benta ng",
+  "You sold less by": "Mas mababa ang benta ng",
+  Difference: "Pagkakaiba",
+  "Today is not over, so both totals stop at the same time of day.":
+    "Hindi pa tapos ang araw, kaya parehong oras ang hangganan ng dalawang kabuuan.",
+  "Best day: {day}, with {amount}.": "Pinakamalakas na araw: {day}, {amount}.",
+  "to {day}": "– {day}",
+  "Each bar adds up {n} days.": "Bawat bar ay kabuuan ng {n} araw.",
+  "Each bar adds up {n} days. The last bar is not full yet.":
+    "Bawat bar ay kabuuan ng {n} araw. Hindi pa buo ang huling bar.",
   "Fill Demo Data": "Lagyan ng Sample",
   "Not enough rice left. Add stock first.":
     "Kulang na ang bigas. Magdagdag muna ng stock.",
@@ -897,6 +913,10 @@ export function explain(error: unknown, fallback: string) {
 
 /** "1 day" or "15 days". Filipino uses "araw" for both. */
 export const days = (n: number) => `${n} ${t(n === 1 ? "day" : "days")}`;
+
+/** "1 sale" or "12 sales" in the chosen language. */
+export const salesCount = (n: number) =>
+  tr(n === 1 ? "{n} sale" : "{n} sales", { n: n.toLocaleString("en-PH") });
 
 /** Locale for dates and times in the chosen language. */
 export const locale = () => (lang === "fil" ? "fil-PH" : "en-US");

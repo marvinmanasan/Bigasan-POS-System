@@ -57,20 +57,22 @@ import {
 } from "./store";
 import { money, kg, day, stamp, untilMidnight } from "./format";
 import Stock from "./Stock";
+import StockMeter from "./StockMeter";
 import Checkout from "./Checkout";
 import Forms, { type Form } from "./Forms";
 import Receipt, { paidBy } from "./Receipt";
 import SalesHistory from "./SalesHistory";
 import { startView, type Period } from "./historyView";
-import Reports, { shortDay } from "./Reports";
+import Reports from "./Reports";
+import { salesBars, shortDay } from "./salesBars";
 import SettingsPage from "./Settings";
 import Chart from "./Chart";
-import { lastDays, dailySales } from "./reportData";
+import { lastDays, dailySales, stockDays } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
 import ShopSetup from "./ShopSetup";
-import { explain, locale, t, tr } from "./i18n";
+import { days as dayText, explain, locale, salesCount, t, tr } from "./i18n";
 
 const pages = [
   "Home",
@@ -435,19 +437,19 @@ function App() {
       value: money(sum(sales.map((s) => s.total))),
       icon: ReceiptText,
       detail:
-        sales.length +
-        " " +
-        t("sales") +
+        salesCount(sales.length) +
         (owner && profitKnown && sales.length
-          ? ` · ${money(sum(todayProfit as number[]))} ${t("profit")}`
+          ? ` · ${tr("{amount} profit on rice", { amount: money(sum(todayProfit as number[])) })}`
           : ""),
       to: "Sales History",
     },
     {
-      label: "Cash Received",
+      label: "Cash Received Today",
       value: money(cash),
       icon: Banknote,
-      detail: wallet ? `+ ${money(wallet)} GCash/Maya` : t("Collected today"),
+      detail: wallet
+        ? `+ ${money(wallet)} GCash/Maya`
+        : t("From sales and paid credit"),
       to: "Reports",
     },
     {
@@ -466,18 +468,14 @@ function App() {
       value: money(sum(unpaid.map((c) => c.due))),
       icon: Wallet,
       detail:
-        unpaid.length +
-        " " +
-        t("customers") +
-        (overdue.length ? ` · ${overdue.length} ${t("overdue")}` : ""),
+        tr(unpaid.length === 1 ? "{n} customer" : "{n} customers", {
+          n: unpaid.length,
+        }) + (overdue.length ? ` · ${overdue.length} ${t("overdue")}` : ""),
       to: "Credit",
     },
   ] as const;
-  const week = dailySales(state, lastDays(now, 7)).map((d) => ({
-    key: d.day,
-    label: d.day === today ? t("Today") : shortDay(d.day),
-    value: d.total,
-  }));
+  const lasting = new Map(stockDays(state, now)?.map((x) => [x.id, x.left]));
+  const week = salesBars(dailySales(state, lastDays(now, 7)), today);
   const date = new Date(now).toLocaleDateString(locale(), {
     timeZone: "Asia/Manila",
     weekday: "long",
@@ -714,7 +712,7 @@ function App() {
                     {t("Reports")} <ArrowRight />
                   </button>
                 </div>
-                <Chart bars={week} format={money} title={t("Last 7 Days")} />
+                <Chart bars={week} title={t("Last 7 Days")} />
               </section>
               <div className="columns">
                 <section className="panel">
@@ -763,10 +761,7 @@ function App() {
                                 {sacks === 1 ? t("sack") : t("sacks")}
                               </small>
                             )}
-                            <Meter
-                              value={r.stock / Math.max(1, r.low * 5)}
-                              tone={r.stock <= r.low ? "low" : ""}
-                            />
+                            <StockMeter rice={r} left={lasting.get(r.id)} />
                           </span>
                           <b>{kg(r.stock)}</b>
                           <Plus size={18} />
@@ -800,6 +795,7 @@ function App() {
           {page === "Stock" && (
             <Stock
               state={state}
+              now={now}
               open={open}
               owner={owner}
               unlock={() => guard(() => tick(Date.now()))}
@@ -811,7 +807,9 @@ function App() {
                 <div>
                   <h1>{t("Customer Credit")}</h1>
                   <p className="sub">
-                    {money(sum(unpaid.map((c) => c.due)))} {t("outstanding")}
+                    {tr("Customers still owe you {amount}", {
+                      amount: money(sum(unpaid.map((c) => c.due))),
+                    })}
                     {overdue.length
                       ? ` · ${overdue.length} ${t("overdue")}`
                       : ""}
@@ -886,7 +884,7 @@ function App() {
                         </span>
                         {info.overdue && (
                           <span className="badge red">
-                            {t("Overdue")} {info.days}d
+                            {tr("{time} late", { time: dayText(info.late) })}
                           </span>
                         )}
                         <b>{money(c.due)}</b>

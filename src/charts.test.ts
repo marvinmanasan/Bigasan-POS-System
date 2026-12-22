@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { apply, line, openShop, seed, type State } from "./ledger";
+import { account, apply, line, openShop, seed, type State } from "./ledger";
 import { checkBackup } from "./backup";
-import { day } from "./format";
+import { day, roundPesos } from "./format";
+import { bestDay, salesBars } from "./salesBars";
 import {
   busyTimes,
   compareSales,
@@ -74,6 +75,48 @@ describe("comparing with an earlier period", () => {
     expect(compareSales(shop(), days, earlierDays(days), now)).toBeNull();
     const state = sell(shop(), now - 2 * dayMs, 1);
     expect(compareSales(state, days, earlierDays(days), now)).toBeNull();
+  });
+});
+
+describe("sales bars", () => {
+  const sales = (count: number) =>
+    lastDays(now, count).map((d, i) => ({ day: d, total: (i + 1) * 100 }));
+
+  it("shows a week by day and names today", () => {
+    const bars = salesBars(sales(7), day(now));
+    expect(bars.map((b) => b.label)).toEqual([
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun",
+      "Mon",
+      "Today",
+    ]);
+    expect(bars[0].detail).toBe("Dec 16");
+    expect(bars.map((b) => b.today).indexOf(true)).toBe(6);
+  });
+
+  it("adds up days in longer ranges without losing any", () => {
+    for (let count = 1; count <= 31; count++) {
+      const days = sales(count);
+      const bars = salesBars(days, day(now));
+      expect(bars.length).toBeLessThanOrEqual(7);
+      expect(bars.reduce((sum, b) => sum + b.value, 0)).toBe(
+        days.reduce((sum, d) => sum + d.total, 0),
+      );
+    }
+    expect(salesBars(sales(30), day(now)).map((b) => b.days)).toEqual([
+      5, 5, 5, 5, 5, 5,
+    ]);
+  });
+
+  it("finds the best day and shortens large amounts", () => {
+    expect(bestDay(sales(7))?.day).toBe(day(now));
+    expect(bestDay([{ day: day(now), total: 0 }])).toBeNull();
+    expect(roundPesos(1_222_650)).toBe("₱12,227");
+    expect(roundPesos(1_222_650, true)).toBe("₱12.2k");
+    expect(roundPesos(222_600, true)).toBe("₱2,226");
   });
 });
 
@@ -186,5 +229,31 @@ describe("demo history", () => {
         -2_000, 0,
       ]);
     }
+  });
+});
+
+describe("numbers that must agree", () => {
+  const at = Date.parse("2026-07-15T10:00:00+08:00");
+  const state = seed(at);
+
+  it("counts late days from the promised date, at any hour", () => {
+    for (const hour of ["00", "10", "23"]) {
+      const then = Date.parse(`2026-07-15T${hour}:30:00+08:00`);
+      const info = account(state, "Mang Tony", then);
+      expect(info.overdue).toBe(true);
+      expect(info.late).toBe(1);
+    }
+    expect(account(state, "Aling Nena", at).late).toBe(0);
+  });
+
+  it("reports down payments that are already part of the payment types", () => {
+    const from = lastDays(at, 30)[0];
+    const r = report(state, from, day(at));
+    const credit = r.sales.filter((s) => s.customer);
+    expect(r.downs).toBe(credit.reduce((sum, s) => sum + s.cash, 0));
+    expect(r.methods.Credit).toBe(
+      credit.reduce((sum, s) => sum + s.total, 0) - r.downs,
+    );
+    expect(Object.values(r.methods).reduce((a, b) => a + b, 0)).toBe(r.total);
   });
 });

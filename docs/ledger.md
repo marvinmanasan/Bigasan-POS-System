@@ -72,7 +72,8 @@ cover persistence, retry, and duplicate submission.
 
 The charts use saved records only. `src/reportData.ts` holds the calculations.
 
-- **Daily sales** compares the chosen days with the days just before, or with the same
+- **Daily sales** draws at most seven bars, so longer ranges add up a few days per bar.
+  The totals below it compare the chosen days with the days just before, or with the same
   dates last month. Today is not over, so the last earlier day counts up to the same time.
 - **Where the money went** starts from sales with a known rice cost. Sales without a cost
   are left out and counted in a note.

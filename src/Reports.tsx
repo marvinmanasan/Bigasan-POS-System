@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Lock, Plus, WandSparkles } from "lucide-react";
 import Chart from "./Chart";
+import { bestDay, longDay, salesBars, shortDay } from "./salesBars";
 import {
   BestSellers,
   BusyTimes,
@@ -12,7 +13,7 @@ import type { Form } from "./Forms";
 import { hasSamples, sampleReports } from "./demoData";
 import { day, money, stamp } from "./format";
 import { download } from "./csv";
-import { locale, t, tr } from "./i18n";
+import { salesCount, t, tr } from "./i18n";
 import type { Action, State } from "./ledger";
 import {
   busyTimes,
@@ -31,20 +32,13 @@ import {
 const ranges = ["Today", "7 Days", "30 Days", "This Month"] as const;
 type Range = (typeof ranges)[number];
 
-/** What each range is compared with, in words. */
-const earlierText: Record<Range, string> = {
-  Today: "yesterday at this time",
-  "7 Days": "the 7 days before",
-  "30 Days": "the 30 days before",
-  "This Month": "the same days last month",
+/** Names of the two totals that are compared. */
+const totals: Record<Range, [string, string]> = {
+  Today: ["Today so far", "Yesterday, up to this time"],
+  "7 Days": ["These 7 days", "The 7 days before"],
+  "30 Days": ["These 30 days", "The 30 days before"],
+  "This Month": ["This month so far", "Same days last month"],
 };
-
-export const shortDay = (d: string) =>
-  new Date(d + "T00:00:00+08:00").toLocaleDateString(locale(), {
-    timeZone: "Asia/Manila",
-    month: "short",
-    day: "numeric",
-  });
 
 export default function Reports({
   state: saved,
@@ -82,25 +76,15 @@ export default function Reports({
   const from = days[0];
   const r = report(state, from, today);
   const month = range === "This Month";
-  const compared = compareSales(state, days, earlierDays(days, month), now);
-  const chartDays = days.length > 1 ? days : lastDays(now, 7);
-  // Earlier bars stand beside the new ones while there is room for both.
-  const chartBefore = earlierDays(chartDays, month && days.length > 1);
-  const paired =
-    chartDays.length <= 10 &&
-    !!compareSales(state, chartDays, chartBefore, now);
-  const earlier = paired ? dailySales(state, chartBefore) : [];
-  const bars = dailySales(state, chartDays).map((d, i) => ({
-    key: d.day,
-    label: d.day === today ? t("Today") : shortDay(d.day),
-    value: d.total,
-    ...(earlier[i]
-      ? {
-          before: earlier[i].total,
-          note: `${shortDay(earlier[i].day)}: ${money(earlier[i].total)}`,
-        }
-      : {}),
-  }));
+  const before = earlierDays(days, month);
+  const compared = compareSales(state, days, before, now);
+  // One day alone makes no chart, so Today shows its week.
+  const chartSales = dailySales(
+    state,
+    range === "Today" ? lastDays(now, 7) : days,
+  );
+  const chartTitle = t(range === "Today" ? "Last 7 Days" : "Daily Sales");
+  const best = bestDay(chartSales);
   const busy = useMemo(() => busyTimes(state, now), [state, now]);
   const lasting = useMemo(() => stockDays(state, now), [state, now]);
   const unlock = () => guard(() => {});
@@ -165,25 +149,27 @@ export default function Reports({
       </div>
       <div className="stats panel mt">
         {[
-          [t("Sales"), money(r.total), `${r.sales.length} ${t("sales")}`],
+          [t("Sales"), money(r.total), salesCount(r.sales.length)],
           [
-            t("Gross Profit"),
+            t("Profit on Rice"),
             owner ? money(r.gross) : "",
             !owner
               ? ""
               : r.uncosted
                 ? `${r.uncosted} ${t("sales without cost")}`
-                : `${r.total ? Math.round((r.gross / r.total) * 100) : 0}% ${t("margin")}`,
+                : t("Sales minus the cost of the rice"),
           ],
           [
             t("Expenses"),
             money(r.expenses),
-            `${r.expenseCount} ${t("entries")}`,
+            tr(r.expenseCount === 1 ? "{n} expense" : "{n} expenses", {
+              n: r.expenseCount,
+            }),
           ],
           [
-            t("Net Profit"),
+            t("Left for You"),
             owner ? money(r.net) : "",
-            owner ? t("Gross profit minus expenses") : "",
+            owner ? t("Profit on rice minus expenses") : "",
           ],
         ].map(([label, value, detail]) => (
           <div className="metric" key={label}>
@@ -192,7 +178,7 @@ export default function Reports({
               <>
                 <b
                   className={
-                    label === t("Net Profit") && r.net < 0 ? "warn" : ""
+                    label === t("Left for You") && r.net < 0 ? "warn" : ""
                   }
                 >
                   {value}
@@ -214,24 +200,52 @@ export default function Reports({
       <div className="columns even">
         <section className="panel pad">
           <div className="section-title flush">
-            <h2>{t("Daily Sales")}</h2>
+            <h2>{chartTitle}</h2>
           </div>
-          {compared && (
-            <p className={"finding " + (compared.change < 0 ? "warn" : "")}>
-              {compared.change
-                ? tr(
-                    compared.change > 0
-                      ? "{amount} more than {period}."
-                      : "{amount} less than {period}.",
-                    {
-                      amount: money(Math.abs(compared.change)),
-                      period: t(earlierText[range]),
-                    },
-                  )
-                : tr("Same as {period}.", { period: t(earlierText[range]) })}
-            </p>
+          {best ? (
+            <>
+              <p className="finding">
+                {tr("Best day: {day}, with {amount}.", {
+                  day: longDay(best.day),
+                  amount: money(best.total),
+                })}
+              </p>
+              <Chart bars={salesBars(chartSales, today)} title={chartTitle} />
+            </>
+          ) : (
+            <p className="empty">{t("No sales in this range.")}</p>
           )}
-          <Chart bars={bars} format={money} title={t("Daily Sales")} />
+          {compared && (
+            <>
+              <ul className="totals">
+                <li>
+                  <span>{t(totals[range][0])}</span>
+                  <b>{money(compared.total)}</b>
+                </li>
+                <li>
+                  <span>{t(totals[range][1])}</span>
+                  <b>{money(compared.previous)}</b>
+                </li>
+                <li className={compared.change < 0 ? "less" : "more"}>
+                  <strong>
+                    {compared.change > 0
+                      ? t("You sold more by")
+                      : compared.change < 0
+                        ? t("You sold less by")
+                        : t("Difference")}
+                  </strong>
+                  <b>{money(Math.abs(compared.change))}</b>
+                </li>
+              </ul>
+              {range !== "Today" && before.length === days.length && (
+                <p className="chart-note">
+                  {t(
+                    "Today is not over, so both totals stop at the same time of day.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
         </section>
         <PaymentDonut r={r} />
       </div>

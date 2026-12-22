@@ -100,7 +100,7 @@ test("reports, expenses, closing and customer details", async ({ page }) => {
   await expect(page.locator(".badge.red").first()).toContainText("Short ₱5.00");
 
   await nav(page, "Credit");
-  await expect(page.getByText(/Overdue \d+d/)).toBeVisible();
+  await expect(page.getByText(/^\d+ days? late$/)).toBeVisible();
   await button(page, "Add Customer").click();
   await page.getByLabel("Customer name").fill("Kuya Ben");
   await page.getByLabel("Phone (optional)").fill("0917 123 4567");

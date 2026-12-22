@@ -21,7 +21,7 @@ import {
   type HistoryView,
   type Period,
 } from "./historyView";
-import { locale, t, tr } from "./i18n";
+import { locale, t, tr, salesCount } from "./i18n";
 import type { Sale, State } from "./ledger";
 import { paidBy } from "./Receipt";
 import { lastDays, salesCsv } from "./reportData";
@@ -35,9 +35,6 @@ const payIcons = {
   Credit: NotebookPen,
   Cancelled: Ban,
 };
-
-const salesCount = (n: number) =>
-  tr(n === 1 ? "{n} sale" : "{n} sales", { n: n.toLocaleString("en-PH") });
 
 const time = (at: number) =>
   new Date(at).toLocaleTimeString(locale(), {

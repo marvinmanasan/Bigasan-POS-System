@@ -19,8 +19,21 @@ test.beforeEach(async ({ page }) => {
 test("each chart says its finding in words and answers a tap", async ({
   page,
 }) => {
-  await expect(panel(page, "Daily Sales")).toContainText("the 7 days before");
-  await expect(page.locator(".chart-bar.before")).toHaveCount(7);
+  const daily = panel(page, "Daily Sales");
+  await expect(daily.locator(".finding")).toContainText(/^Best day: \w+day, /);
+  await expect(daily.locator(".chart-col")).toHaveCount(7);
+  await expect(daily.locator(".chart-col").last()).toContainText("₱695");
+  await expect(daily.locator(".chart-col").last()).toContainText("Today");
+  await expect(daily.locator(".totals")).toContainText("The 7 days before");
+  await expect(daily.locator(".totals")).toContainText(/You sold more by₱\d/);
+  await button(page, "30 Days").click();
+  await expect(daily.locator(".chart-col")).toHaveCount(6);
+  await expect(daily).toContainText("Each bar adds up 5 days.");
+  await button(page, "Today").click();
+  await expect(panel(page, "Last 7 Days").locator(".totals")).toContainText(
+    "Yesterday, up to this time",
+  );
+  await button(page, "7 Days").click();
 
   const paid = panel(page, "How Customers Paid");
   await expect(paid.locator(".donut-center")).toContainText("Cash");
@@ -32,9 +45,9 @@ test("each chart says its finding in words and answers a tap", async ({
   );
 
   const best = panel(page, "Best Sellers");
-  await expect(best).toContainText("earns you the most");
-  await best.getByRole("button", { name: "Sales" }).click();
   await expect(best).toContainText("brings in the most sales");
+  await best.getByRole("button", { name: "Profit" }).click();
+  await expect(best).toContainText("earns you the most");
 
   const busy = panel(page, "Busy Times");
   await expect(busy.locator(".finding")).toContainText(
