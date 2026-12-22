@@ -37,7 +37,7 @@ import "./fonts/fonts.css";
 import "./style.css";
 import { summarize } from "./summary";
 import {
-  account,
+  accounts,
   profit,
   type Action,
   type Rice,
@@ -55,24 +55,31 @@ import {
   loadFile,
   sync,
 } from "./store";
-import { money, kg, day, stamp, untilMidnight } from "./format";
-import Stock from "./Stock";
+import { dateFormat, money, kg, day, stamp, untilMidnight } from "./format";
 import StockMeter from "./StockMeter";
 import Checkout from "./Checkout";
-import Forms, { type Form } from "./Forms";
+import type { Form } from "./Forms";
+// The PIN form in this file uses these styles too.
+import "./forms.css";
 import Receipt, { paidBy } from "./Receipt";
-import SalesHistory from "./SalesHistory";
 import { startView, type Period } from "./historyView";
-import Reports from "./Reports";
 import { salesBars, shortDay } from "./salesBars";
-import SettingsPage from "./Settings";
 import Chart from "./Chart";
 import { lastDays, dailySales, stockDays } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
-import ShopSetup from "./ShopSetup";
-import { days as dayText, explain, locale, salesCount, t, tr } from "./i18n";
+import { later, loadRest } from "./later";
+import { days as dayText, explain, salesCount, t, tr } from "./i18n";
+
+// Home, Sell Rice and the receipt come with the first download. The rest
+// loads right after the app opens.
+const Stock = later(() => import("./Stock"));
+const Forms = later(() => import("./Forms"));
+const SalesHistory = later(() => import("./SalesHistory"));
+const Reports = later(() => import("./Reports"));
+const SettingsPage = later(() => import("./Settings"));
+const ShopSetup = later(() => import("./ShopSetup"));
 
 const pages = [
   "Home",
@@ -103,6 +110,12 @@ type Modal =
   | { kind: "cancelEntry"; action: Action; text: string }
   | { kind: "help" };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const fullDate = dateFormat({
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
 const unlockFor = 5 * 60_000;
 
 function PinCheck({ hash, done }: { hash: string; done: () => void }) {
@@ -219,13 +232,20 @@ function Dialog({
   // "Owner PIN" or "Add Stock" instead of one generic name for all.
   useEffect(() => {
     const modal = el.current!;
-    const heading = modal.querySelector("h2");
-    if (!heading) {
-      modal.removeAttribute("aria-labelledby");
-      return;
+    function name() {
+      const heading = modal.querySelector("h2");
+      if (!heading) {
+        modal.removeAttribute("aria-labelledby");
+        return;
+      }
+      if (!heading.id) heading.id = fallback;
+      modal.setAttribute("aria-labelledby", heading.id);
     }
-    if (!heading.id) heading.id = fallback;
-    modal.setAttribute("aria-labelledby", heading.id);
+    name();
+    // A form that is still loading puts its heading in a moment later.
+    const watch = new MutationObserver(name);
+    watch.observe(modal, { childList: true });
+    return () => watch.disconnect();
   });
   return (
     <dialog
@@ -296,13 +316,45 @@ function App() {
     () => (state ? summarize(state, today) : null),
     [state, today],
   );
+  const customers = summary?.customers;
+  // Home and Credit are the only screens that show how customers pay.
+  const showsCredit = page === "Home" || page === "Credit";
+  const credit = useMemo(
+    () =>
+      state && customers && showsCredit
+        ? accounts(
+            state,
+            customers.map((c) => c.name),
+            now,
+          )
+        : null,
+    [state, customers, showsCredit, now],
+  );
+  const onHome = page === "Home";
+  const home = useMemo(
+    () =>
+      state && onHome
+        ? {
+            week: salesBars(dailySales(state, lastDays(now, 7)), today),
+            lasting: new Map(stockDays(state, now)?.map((x) => [x.id, x.left])),
+          }
+        : null,
+    [state, onHome, now, today],
+  );
+  const ready = !!state;
+  useEffect(() => {
+    if (!ready) return;
+    // After the first screen is drawn, so nothing competes with it.
+    const id = setTimeout(loadRest, 200);
+    return () => clearTimeout(id);
+  }, [ready]);
   useEffect(() => {
     if (notice) {
       const id = setTimeout(() => notify(""), 3500);
       return () => clearTimeout(id);
     }
   }, [notice]);
-  if (!state || !summary)
+  if (!state || !summary || !customers)
     return <div className="loading">{t(error || status)}</div>;
   function go(next: Page) {
     setPage(next);
@@ -392,7 +444,7 @@ function App() {
       setBusy(false);
     }
   }
-  const { sales, cash, wallet, customers } = summary;
+  const { sales, cash, wallet } = summary;
   const shop = state.shop;
   const pinOn = !!shop?.pin;
   // Without a PIN, everyone sees cost and profit.
@@ -426,7 +478,7 @@ function App() {
     show({ kind: "receipt", id: s.id });
   }
   const unpaid = customers.filter((c) => c.due > 0);
-  const overdue = unpaid.filter((c) => account(state, c.name, now).overdue);
+  const overdue = unpaid.filter((c) => credit?.get(c.name)?.overdue);
   const activeRice = state.rice.filter((r) => !r.archived);
   const low = activeRice.filter((r) => r.stock <= r.low);
   const todayProfit = sales.map(profit);
@@ -474,15 +526,7 @@ function App() {
       to: "Credit",
     },
   ] as const;
-  const lasting = new Map(stockDays(state, now)?.map((x) => [x.id, x.left]));
-  const week = salesBars(dailySales(state, lastDays(now, 7)), today);
-  const date = new Date(now).toLocaleDateString(locale(), {
-    timeZone: "Asia/Manila",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const date = fullDate(now);
   const online = status.startsWith("Online");
   // Cloud saving is off on purpose, so nothing is wrong: show it calmly.
   const local = status.includes("not set up");
@@ -643,7 +687,7 @@ function App() {
               </button>
             </div>
           </header>
-          {page === "Home" && (
+          {home && (
             <>
               <div className="hero">
                 <div>
@@ -712,7 +756,7 @@ function App() {
                     {t("Reports")} <ArrowRight />
                   </button>
                 </div>
-                <Chart bars={week} title={t("Last 7 Days")} />
+                <Chart bars={home.week} title={t("Last 7 Days")} />
               </section>
               <div className="columns">
                 <section className="panel">
@@ -761,7 +805,10 @@ function App() {
                                 {sacks === 1 ? t("sack") : t("sacks")}
                               </small>
                             )}
-                            <StockMeter rice={r} left={lasting.get(r.id)} />
+                            <StockMeter
+                              rice={r}
+                              left={home.lasting.get(r.id)}
+                            />
                           </span>
                           <b>{kg(r.stock)}</b>
                           <Plus size={18} />
@@ -836,16 +883,8 @@ function App() {
                     c.name.toLowerCase().includes(customerQuery.toLowerCase()),
                   )
                   .map((c) => {
-                    const info = account(state, c.name, now);
-                    const last = Math.max(
-                      0,
-                      ...state.sales
-                        .filter((s) => s.customer === c.name && !s.voided)
-                        .map((s) => s.at),
-                      ...state.payments
-                        .filter((p) => p.customer === c.name)
-                        .map((p) => p.at),
-                    );
+                    const info = credit!.get(c.name)!;
+                    const { last } = info;
                     return (
                       <button
                         className="row"

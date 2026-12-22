@@ -74,7 +74,7 @@ export default function Reports({
               (d) => d.slice(0, 7) === today.slice(0, 7),
             );
   const from = days[0];
-  const r = report(state, from, today);
+  const r = useMemo(() => report(state, from, today), [state, from, today]);
   const month = range === "This Month";
   const before = earlierDays(days, month);
   const compared = compareSales(state, days, before, now);

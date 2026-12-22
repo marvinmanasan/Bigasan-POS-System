@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Lock } from "lucide-react";
-import { locale, salesCount, t, tr } from "./i18n";
+import { salesCount, t, tr } from "./i18n";
 import { orderNow, orderSoon, timeLeft } from "./StockMeter";
-import { kg, money } from "./format";
+import { dateFormat, kg, money } from "./format";
 import {
   slotHours,
   type busyTimes,
@@ -338,12 +338,13 @@ export function BestSellers({
   );
 }
 
+const weekdayNames = {
+  short: dateFormat({ weekday: "short", timeZone: "UTC" }),
+  long: dateFormat({ weekday: "long", timeZone: "UTC" }),
+};
 const weekdayName = (weekday: number, style: "short" | "long") =>
   // 5 January 2026 was a Monday.
-  new Date(Date.UTC(2026, 0, 5 + weekday)).toLocaleDateString(locale(), {
-    weekday: style,
-    timeZone: "UTC",
-  });
+  weekdayNames[style](Date.UTC(2026, 0, 5 + weekday));
 
 function slotName(hour: number) {
   const clock = (h: number) => h % 12 || 12;

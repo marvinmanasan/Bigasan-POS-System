@@ -18,7 +18,6 @@ import {
   type Rice,
   type State,
 } from "./ledger";
-import "./forms.css";
 
 export type Form = {
   kind:

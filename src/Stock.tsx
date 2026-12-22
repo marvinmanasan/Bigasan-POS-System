@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Plus,
   Minus,
@@ -62,7 +62,10 @@ export default function Stock({
     (sum, r) => sum + Math.round((r.stock * (r.cost ?? 0)) / 1000),
     0,
   );
-  const lasting = new Map(stockDays(state, now)?.map((x) => [x.id, x.left]));
+  const lasting = useMemo(
+    () => new Map(stockDays(state, now)?.map((x) => [x.id, x.left])),
+    [state, now],
+  );
   const uncosted = active.filter((r) => !r.cost).length;
   const labels = {
     delivery: "Delivery",

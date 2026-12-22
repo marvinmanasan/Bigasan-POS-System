@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import {
   Banknote,
   Ban,
@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { download } from "./csv";
-import { day, kg, money } from "./format";
+import { dateFormat, day, kg, money } from "./format";
 import {
   byDay,
   dayRange,
@@ -21,7 +21,7 @@ import {
   type HistoryView,
   type Period,
 } from "./historyView";
-import { locale, t, tr, salesCount } from "./i18n";
+import { t, tr, salesCount } from "./i18n";
 import type { Sale, State } from "./ledger";
 import { paidBy } from "./Receipt";
 import { lastDays, salesCsv } from "./reportData";
@@ -36,22 +36,23 @@ const payIcons = {
   Cancelled: Ban,
 };
 
-const time = (at: number) =>
-  new Date(at).toLocaleTimeString(locale(), {
-    timeZone: "Asia/Manila",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+const time = dateFormat({ hour: "numeric", minute: "2-digit" });
+
+const dayStyle = { month: "short", day: "numeric" } as const;
+const dayNames = {
+  long: dateFormat({ weekday: "long", ...dayStyle }),
+  short: dateFormat({ weekday: "short", ...dayStyle }),
+};
+const dayNamesWithYear = {
+  long: dateFormat({ weekday: "long", ...dayStyle, year: "numeric" }),
+  short: dateFormat({ weekday: "short", ...dayStyle, year: "numeric" }),
+};
 
 const fullDay = (d: string, today: string, weekday: "long" | "short") =>
-  new Date(d + "T00:00:00+08:00").toLocaleDateString(locale(), {
-    timeZone: "Asia/Manila",
-    weekday,
-    month: "short",
-    day: "numeric",
-    // The year matters only when it is not this one.
-    ...(d.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
-  });
+  // The year matters only when it is not this one.
+  (d.slice(0, 4) === today.slice(0, 4) ? dayNames : dayNamesWithYear)[weekday](
+    new Date(d + "T00:00:00+08:00"),
+  );
 
 function SaleRow({ sale: s, open }: { sale: Sale; open: () => void }) {
   const paid = s.voided ? "Cancelled" : paidBy(s);
@@ -120,7 +121,10 @@ export default function SalesHistory({
   const results = useRef<HTMLDivElement>(null);
   const today = day(now);
   const yesterday = lastDays(now, 2)[0];
-  const { list, totals } = viewSales(state.sales, view, now);
+  const { list, totals } = useMemo(
+    () => viewSales(state.sales, view, now),
+    [state.sales, view, now],
+  );
   const pages = Math.max(1, Math.ceil(list.length / pageSize));
   const page = Math.min(view.page, pages - 1);
   const groups = byDay(list, page * pageSize, pageSize);

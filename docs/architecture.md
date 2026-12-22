@@ -43,6 +43,8 @@ Anonymous authentication keeps each profile's records separate through row-level
 
 The build pins a patched glob version under workbox-build to remove audit findings. Keep the production PWA build and offline reopen test in dependency upgrade checks. A new version downloads in the background when the app opens, and appears the next time the app opens or refreshes. It never reloads the page during a sale.
 
+The first download holds Home, Sell Rice and the receipt. later.tsx loads the other screens right after the app opens, and the service worker keeps them for offline use. A screen that cannot load shows a Reload button, and the rest of the app keeps working. Reports ask for the day of every sale, so format.ts counts Manila days with arithmetic and makes each date formatter once. Use `day`, `stamp` and `dateFormat` from that file instead of `toLocaleDateString` in lists.
+
 ## Reliability update
 
 The [audit](self-audit.md) records the original findings. The [recovery guide](sync.md) covers incremental uploads and explicit recovery. Recovery.tsx and backup.ts handle confirmation and validation. changes.ts builds incremental uploads. summary.ts aggregates customer balances in one pass. History displays 30 transactions at a time. A Manila midnight timer and focus refresh keep daily totals current. Receipt and device IDs use the same random-byte generator.
