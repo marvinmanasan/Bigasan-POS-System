@@ -1270,63 +1270,84 @@ dialog[open] {
 .section-title.flush {
   padding-inline: 0;
 }
-.chart-readout {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 30px;
-}
-.chart-readout b {
-  font-size: 1.25rem;
-}
-.chart-readout small {
-  color: var(--muted);
-}
+
+/* Sales chart: the amount stands on each bar, the date below it. */
 .chart-plot {
   display: flex;
   align-items: stretch;
-  gap: 2px;
-  height: 170px;
-  border-bottom: 1px solid var(--line);
-  margin-top: 8px;
+  gap: 6px;
+  height: 210px;
 }
 .chart-col {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  position: relative;
-  padding: 0 2px 22px;
-  border-radius: 6px;
+  text-align: center;
 }
-.chart-col:hover,
-.chart-col:focus-visible {
-  background: #f2f7f1;
+.chart-space {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 2px solid var(--line);
+}
+.chart-space b {
+  font-size: 0.86rem;
+  line-height: 1.6rem;
+  white-space: nowrap;
 }
 .chart-bar {
-  width: min(100%, 44px);
+  flex: none;
+  width: min(100%, 56px);
   background: #8fc3a2;
-  border-radius: 4px 4px 0 0;
-  transition:
-    height 0.25s var(--ease),
-    background-color 0.16s var(--ease);
+  border-radius: 5px 5px 0 0;
+  transition: height 0.25s var(--ease);
 }
 .chart-col.on .chart-bar {
   background: var(--green);
 }
-.chart-pair {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
+.chart-label {
+  padding-top: 6px;
+  line-height: 1.25;
 }
-.chart-col .chart-bar.before {
-  background: #c3ccc4;
+.chart-label strong,
+.chart-label small {
+  display: block;
+  white-space: nowrap;
+}
+.chart-label strong {
+  font-size: 0.88rem;
+}
+.chart-label small {
+  min-height: 1.25em;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.amount-short {
+  display: none;
+}
+.totals {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.totals li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.totals b {
+  white-space: nowrap;
+}
+.totals .more {
+  color: var(--green);
+}
+.totals .less {
+  color: #98550a;
 }
 
 /* Report charts: a plain sentence first, then the picture. */
@@ -1353,12 +1374,6 @@ dialog[open] {
   width: 16px;
   height: 16px;
   border-radius: 5px;
-}
-.swatch.now {
-  background: #8fc3a2;
-}
-.swatch.before {
-  background: #c3ccc4;
 }
 .heat-key {
   display: flex;
@@ -1569,13 +1584,6 @@ dialog[open] {
   background: #f6f8f5;
   color: #5f7067;
 }
-.chart-label {
-  position: absolute;
-  bottom: 2px;
-  font-size: 0.76rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1733,17 +1741,29 @@ dialog[open] {
   }
 }
 @media (max-width: 560px) {
+  .chart-plot {
+    gap: 3px;
+  }
+  .chart-space b {
+    font-size: 0.72rem;
+  }
+  .chart-label strong {
+    font-size: 0.76rem;
+  }
+  .chart-label small {
+    font-size: 0.68rem;
+  }
+  .amount-full {
+    display: none;
+  }
+  .amount-short {
+    display: inline;
+  }
   .status-long {
     display: none;
   }
   .status-short {
     display: inline;
-  }
-  .chart-plot {
-    height: 140px;
-  }
-  .chart-month {
-    display: none;
   }
   .settings-form {
     grid-template-columns: 1fr;

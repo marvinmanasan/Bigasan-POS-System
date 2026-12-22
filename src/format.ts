@@ -5,6 +5,13 @@ const currency = new Intl.NumberFormat("en-PH", {
   currency: "PHP",
 });
 export const money = (cents: number) => currency.format(cents / 100);
+/** Whole pesos, such as "₱12,226". Short form for phones: "₱12.2k". */
+export const roundPesos = (cents: number, short = false) => {
+  const pesos = Math.round(cents / 100);
+  return short && pesos >= 10_000
+    ? `₱${(pesos / 1_000).toLocaleString("en-PH", { maximumFractionDigits: pesos < 100_000 ? 1 : 0 })}k`
+    : `₱${pesos.toLocaleString("en-PH")}`;
+};
 export const kg = (grams: number) =>
   (grams / 1000).toLocaleString("en-PH", { maximumFractionDigits: 3 }) + " kg";
 const manilaDay = new Intl.DateTimeFormat("en-CA", {

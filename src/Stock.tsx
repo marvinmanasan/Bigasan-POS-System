@@ -13,15 +13,18 @@ import type { Form } from "./Forms";
 import type { State } from "./ledger";
 import { money, kg, stamp } from "./format";
 import { t, tr } from "./i18n";
-import Meter from "./Meter";
+import StockMeter from "./StockMeter";
+import { stockDays } from "./reportData";
 
 export default function Stock({
   state,
   open,
   owner,
   unlock,
+  now,
 }: {
   state: State;
+  now: number;
   open: (form: Form) => void;
   /** False while the owner PIN is on and locked: cost and margin stay hidden. */
   owner: boolean;
@@ -59,6 +62,7 @@ export default function Stock({
     (sum, r) => sum + Math.round((r.stock * (r.cost ?? 0)) / 1000),
     0,
   );
+  const lasting = new Map(stockDays(state, now)?.map((x) => [x.id, x.left]));
   const uncosted = active.filter((r) => !r.cost).length;
   const labels = {
     delivery: "Delivery",
@@ -75,13 +79,15 @@ export default function Stock({
           <p className="sub">
             {owner ? (
               <>
-                {t("Stock value at cost")} {money(value)}
+                {tr("The rice you have now cost you {amount}", {
+                  amount: money(value),
+                })}
                 {uncosted ? ` · ${uncosted} ${t("without cost")}` : ""}
               </>
             ) : (
               <>
                 {t(
-                  "Cost and margin are hidden. Unlock with the owner PIN to see them.",
+                  "Cost and profit are hidden. Unlock with the owner PIN to see them.",
                 )}{" "}
                 <button type="button" className="link" onClick={unlock}>
                   {t("Show cost")}
@@ -220,7 +226,7 @@ export default function Stock({
                     {owner && (
                       <span>
                         {r.cost
-                          ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
+                          ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Profit")} ${money(r.retail - r.cost)}/kg`
                           : t("No cost set")}
                       </span>
                     )}
@@ -229,10 +235,7 @@ export default function Stock({
                 {!archived && (
                   <div>
                     <b>{kg(r.stock)}</b>
-                    <Meter
-                      value={r.stock / Math.max(1, r.low * 5)}
-                      tone={r.stock <= r.low ? "low" : ""}
-                    />
+                    <StockMeter rice={r} left={lasting.get(r.id)} />
                     {r.stock <= r.low && (
                       <small className="warn">
                         {r.stock ? t("Low stock") : t("Out of stock")}

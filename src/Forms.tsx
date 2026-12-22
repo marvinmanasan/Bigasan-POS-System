@@ -476,7 +476,7 @@ function EditRice({
       </div>
       {retailCents && costCents ? (
         <p className="rp-form-hint">
-          {t("Margin")} {money(retailCents - costCents)}/kg {t("retail")}
+          {t("Profit")} {money(retailCents - costCents)}/kg {t("retail")}
           {wholesaleCents
             ? ` · ${money(wholesaleCents - costCents)}/kg ${t("wholesale")}`
             : ""}
@@ -567,8 +567,7 @@ function Customer({
       </p>
       {details.overdue && (
         <p className="rp-form-error" role="status">
-          {t("Overdue")} · {t("oldest unpaid credit is")} {details.days}{" "}
-          {t("days old")}
+          {tr("{time} late", { time: days(details.late) })}
         </p>
       )}
       <div className="rp-form-total">

@@ -1,117 +1,57 @@
-import { useState } from "react";
-import { t } from "./i18n";
+import { roundPesos } from "./format";
+import { tr } from "./i18n";
+import type { SalesBar } from "./salesBars";
 
-export type Bar = {
-  key: string;
-  label: string;
-  value: number;
-  /** The same day in the earlier period, drawn as a grey bar beside it. */
-  before?: number;
-  note?: string;
-};
-
-/** Bar chart of sales per day. Hover, focus or tap shows the value. */
+/**
+ * Sales per day, or per few days. Every bar has its amount on top and its
+ * date below, so the chart needs no legend and no tapping.
+ */
 export default function Chart({
   bars,
-  format,
   title,
 }: {
-  bars: Bar[];
-  format: (value: number) => string;
+  bars: SalesBar[];
   title: string;
 }) {
-  const [active, setActive] = useState<string | null>(null);
-  const max = Math.max(1, ...bars.map((b) => Math.max(b.value, b.before ?? 0)));
-  const height = (value: number) =>
-    `${Math.max(value ? 3 : 0, (value / max) * 100)}%`;
-  const paired = bars.some((b) => b.before !== undefined);
-  const shown = bars.find((b) => b.key === active) ?? bars.at(-1);
-  const dense = bars.length > 10;
+  const max = Math.max(1, ...bars.map((b) => b.value));
+  const size = bars[0]?.days ?? 1;
   return (
-    <figure className="chart" aria-label={title}>
-      <figcaption className="chart-readout" aria-live="polite">
-        {shown && (
-          <>
-            <b>{format(shown.value)}</b>
-            <small>
-              {shown.label}
-              {shown.note ? " · " + shown.note : ""}
-            </small>
-          </>
-        )}
-      </figcaption>
-      {paired && (
-        <ul className="heat-key" aria-hidden="true">
-          <li>
-            <span className="swatch now" />
-            {t("Now")}
-          </li>
-          <li>
-            <span className="swatch before" />
-            {t("Before")}
-          </li>
-        </ul>
-      )}
-      <div className="chart-plot" onMouseLeave={() => setActive(null)}>
-        {bars.map((b, i) => (
-          <button
-            type="button"
-            key={b.key}
-            className={"chart-col" + (b.key === shown?.key ? " on" : "")}
-            aria-label={
-              `${b.label}: ${format(b.value)}` + (b.note ? `. ${b.note}` : "")
-            }
-            onMouseEnter={() => setActive(b.key)}
-            onFocus={() => setActive(b.key)}
-            onClick={() => setActive(b.key)}
-          >
-            <span className="chart-pair">
-              {b.before !== undefined && (
-                <span
-                  className="chart-bar before"
-                  style={{ height: height(b.before) }}
-                />
-              )}
-              <span className="chart-bar" style={{ height: height(b.value) }} />
+    <figure className="chart">
+      <ol className="chart-plot" aria-label={title}>
+        {bars.map((b) => (
+          <li key={b.key} className={"chart-col" + (b.today ? " on" : "")}>
+            <span className="chart-space">
+              <b>
+                <span className="amount-full">{roundPesos(b.value)}</span>
+                <span className="amount-short" aria-hidden="true">
+                  {roundPesos(b.value, true)}
+                </span>
+              </b>
+              <span
+                className="chart-bar"
+                style={{
+                  // The amount keeps its own room above the tallest bar.
+                  height: `calc((100% - 1.6rem) * ${b.value / max})`,
+                  minHeight: b.value ? 4 : 0,
+                }}
+              />
             </span>
-            <small
-              className="chart-label"
-              aria-hidden="true"
-              style={{
-                visibility:
-                  !dense || i % 5 === 0 || i === bars.length - 1
-                    ? "visible"
-                    : "hidden",
-              }}
-            >
-              {(() => {
-                // "Dec 15": on narrow screens only the day number shows.
-                const [month, date] = b.label.split(" ");
-                return date ? (
-                  <>
-                    <span className="chart-month">{month} </span>
-                    {date}
-                  </>
-                ) : (
-                  month
-                );
-              })()}
-            </small>
-          </button>
+            <span className="chart-label">
+              <strong>{b.label}</strong>
+              <small>{b.detail}</small>
+            </span>
+          </li>
         ))}
-      </div>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <tbody>
-          {bars.map((b) => (
-            <tr key={b.key}>
-              <th scope="row">{b.label}</th>
-              <td>{format(b.value)}</td>
-              {b.note && <td>{b.note}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </ol>
+      {size > 1 && (
+        <figcaption className="chart-note">
+          {bars.at(-1)!.days < size
+            ? tr("Each bar adds up {n} days. The last bar is not full yet.", {
+                n: size,
+              })
+            : tr("Each bar adds up {n} days.", { n: size })}
+        </figcaption>
+      )}
     </figure>
   );
 }

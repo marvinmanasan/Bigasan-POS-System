@@ -71,7 +71,7 @@ test("the PIN hides profit and cost until unlocked, then locks", async ({
   await expect(page.getByText("earns you the most")).toHaveCount(0);
   await button(page, "Show with PIN").first().click();
   await unlock(page);
-  await expect(page.locator(".stats")).toContainText("Gross profit minus");
+  await expect(page.locator(".stats")).toContainText("Profit on rice minus");
   await nav(page, "Stock");
   await expect(page.getByText(/Cost ₱/).first()).toBeVisible();
   await button(page, "Lock owner view").click();

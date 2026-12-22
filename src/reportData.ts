@@ -21,6 +21,7 @@ export function report(state: State, from: string, to: string) {
   const methods = { Cash: 0, GCash: 0, Maya: 0, Credit: 0 };
   let total = 0;
   let discounts = 0;
+  let downs = 0;
   let gross = 0;
   let uncosted = 0;
   let costed = 0;
@@ -42,6 +43,7 @@ export function report(state: State, from: string, to: string) {
     discounts += s.discount ?? 0;
     if (s.customer) {
       methods[s.method ?? "Cash"] += s.cash;
+      downs += s.cash;
       methods.Credit += s.total - s.cash;
     } else methods[s.method ?? "Cash"] += s.total;
     const p = profit(s);
@@ -88,6 +90,8 @@ export function report(state: State, from: string, to: string) {
     sales,
     total,
     discounts,
+    /** Paid at once on credit sales. Already part of the methods. */
+    downs,
     gross,
     uncosted,
     /** Sales whose rice cost is known. Gross profit comes from these. */

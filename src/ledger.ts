@@ -893,9 +893,16 @@ export function account(state: State, name: string, now = Date.now()) {
     oldest = sale.at;
     break;
   }
-  const days = oldest === null ? 0 : Math.floor((now - oldest) / 86_400_000);
+  // Calendar days, so a customer is not late only from a certain hour.
+  const days =
+    oldest === null
+      ? 0
+      : (Date.parse(manilaDay(now)) - Date.parse(manilaDay(oldest))) /
+        86_400_000;
   const overdue = !!profile?.terms && due > 0 && days > profile.terms;
-  return { profile, due, days, overdue };
+  /** Days past the date the customer promised to pay. */
+  const late = overdue ? days - profile!.terms! : 0;
+  return { profile, due, days, overdue, late };
 }
 
 /** A clean ledger for the owner's own shop, without the sample records. */
