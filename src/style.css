@@ -948,10 +948,23 @@ dialog[open] {
     opacity: 0;
   }
 }
+/* A line above every row keeps each label with its amount. */
+.receipt .pair {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid #c3d0c5;
+}
+.receipt .pair.total {
+  border-top: 2px solid #5d7a69;
+}
 .receipt .pair > b {
   white-space: nowrap;
 }
-.receipt-change {
+.receipt > .badge {
+  margin-bottom: 12px;
+}
+.receipt .receipt-change {
+  border-top: 0;
   margin-inline: -12px;
   padding: 10px 12px;
   border-radius: 12px;
