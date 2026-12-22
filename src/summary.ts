@@ -1,5 +1,5 @@
 export const pageSize = 30;
-import { drawer, type State } from "./ledger";
+import { activeCustomers, drawer, type State } from "./ledger";
 import { day } from "./format";
 export function summarize(state: State, today: string) {
   const due = new Map(state.customers.map((name) => [name, 0]));
@@ -10,9 +10,9 @@ export function summarize(state: State, today: string) {
   for (const p of state.payments)
     due.set(p.customer, due.get(p.customer)! - p.amount);
   const sales = receipts.filter((s) => !s.voided);
-  const { cash, wallet, expenses } = drawer(state, today);
-  const customers = Array.from(due, ([name, due]) => ({ name, due })).sort(
-    (a, b) => b.due - a.due,
-  );
-  return { customers, cash, wallet, expenses, sales, receipts };
+  const { cash, wallet } = drawer(state, today);
+  const customers = activeCustomers(state)
+    .map((name) => ({ name, due: due.get(name)! }))
+    .sort((a, b) => b.due - a.due);
+  return { customers, cash, wallet, sales, receipts };
 }

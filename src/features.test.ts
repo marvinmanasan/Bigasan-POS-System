@@ -101,7 +101,8 @@ describe("deliveries, expenses and closing", () => {
       supplier: "Nueva Ecija Mill",
       cost: 260_000,
     });
-    expect(state.rice[0].cost).toBe(5_200);
+    // The old stock keeps its cost in the average: it was cheaper.
+    expect(state.rice[0].cost).toBe(5_067);
     expect(state.movements[0]).toMatchObject({
       supplier: "Nueva Ecija Mill",
       cost: 260_000,

@@ -1,18 +1,20 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Pencil, Printer } from "lucide-react";
-import { day, kg, money, stamp } from "./format";
-import { days, t, tr } from "./i18n";
+import { Pencil, Printer, UserMinus } from "lucide-react";
+import { day, fixed, kg, money, stamp } from "./format";
+import { days, explain, t, tr } from "./i18n";
 import {
   account,
+  averageCost,
   balance,
   drawer,
   expenseCategories,
   methods,
+  livePayments,
   type Action,
+  type Measure,
   type Method,
   type Rice,
   type State,
-  type Unit,
 } from "./ledger";
 import "./forms.css";
 
@@ -31,14 +33,8 @@ export type Form = {
   id: string;
 };
 type Submit = (action: Action) => Promise<void>;
-
-function fixed(value: string, places: number) {
-  if (!new RegExp(`^\\d+(\\.\\d{0,${places}})?$`).test(value)) return null;
-  const [integer, fraction = ""] = value.split(".");
-  const result =
-    Number(integer) * 10 ** places + Number(fraction.padEnd(places, "0"));
-  return Number.isSafeInteger(result) ? result : null;
-}
+/** Asks before cancelling an entry. The text names the entry. */
+type CancelEntry = (action: Action, text: string) => void;
 
 function useSubmit(submit: Submit) {
   const lock = useRef(false);
@@ -56,11 +52,7 @@ function useSubmit(submit: Submit) {
     try {
       await submit(action);
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? t(reason.message)
-          : t("Could not save. Try again."),
-      );
+      setError(explain(reason, "Could not save. Try again."));
     } finally {
       lock.current = false;
       setPending(false);
@@ -73,17 +65,20 @@ function Delivery({
   rice,
   submit,
   remove,
+  owner,
 }: {
   rice: Rice;
   submit: Submit;
   remove: boolean;
+  owner: boolean;
 }) {
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [quantity, setQuantity] = useState("");
-  const [unit, setUnit] = useState<Unit>("Kilo");
+  const [unit, setUnit] = useState<Measure>("Kilo");
   const [supplier, setSupplier] = useState("");
   const [costText, setCostText] = useState("");
+  const [fromDrawer, setFromDrawer] = useState(false);
   const paid = costText ? fixed(costText, 2) : 0;
   const { save, pending, error } = useSubmit(submit);
   const unitGrams = { Kilo: 1000, Gantang: 2250, Sack: rice.sack }[unit];
@@ -146,7 +141,7 @@ function Delivery({
             riceId: rice.id,
             grams,
             ...(supplier.trim() ? { supplier } : {}),
-            ...(paid ? { cost: paid } : {}),
+            ...(paid ? { cost: paid, fromDrawer } : {}),
           });
       }}
     >
@@ -162,7 +157,7 @@ function Delivery({
           {t("Unit")}
           <select
             value={unit}
-            onChange={(event) => setUnit(event.target.value as Unit)}
+            onChange={(event) => setUnit(event.target.value as Measure)}
           >
             <option value="Kilo">{t("Kilo")}</option>
             <option value="Gantang">{t("Gantang")}</option>
@@ -240,11 +235,25 @@ function Delivery({
           {t("Enter the cost in pesos, such as 2600 or 2600.50.")}
         </p>
       )}
-      {!remove && !!paid && valid && (
+      {!remove && !!paid && (
+        <label>
+          {t("Paid from")}
+          <select
+            value={fromDrawer ? "drawer" : "other"}
+            onChange={(e) => setFromDrawer(e.target.value === "drawer")}
+          >
+            <option value="other">{t("Other money")}</option>
+            <option value="drawer">{t("Cash drawer")}</option>
+          </select>
+        </label>
+      )}
+      {!remove && !!paid && valid && owner && (
         <p className="rp-form-hint">
-          {t("Cost per kilo becomes")}{" "}
-          {money(Math.round((paid * 1000) / grams))}
+          {t("Cost per kilo becomes")} {money(averageCost(rice, grams, paid))}
           {rice.cost ? ` (${t("was")} ${money(rice.cost)})` : ""}
+          {rice.cost && rice.stock > 0
+            ? `. ${t("This is the average of the old and new stock.")}`
+            : ""}
         </p>
       )}
       {remove && (
@@ -297,6 +306,10 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
     rice.cost ? (rice.cost / 100).toFixed(2) : "",
   );
   const costCents = cost ? fixed(cost, 2) : undefined;
+  const [sackPrice, setSackPrice] = useState(
+    rice.sackPrice ? (rice.sackPrice / 100).toFixed(2) : "",
+  );
+  const sackCents = sackPrice ? fixed(sackPrice, 2) : undefined;
   const { save, pending, error } = useSubmit(submit);
   const retailCents = fixed(retail, 2);
   const wholesaleCents = fixed(wholesale, 2);
@@ -310,7 +323,9 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
     lowGrams !== null &&
     initialGrams !== null &&
     costCents !== null &&
-    costCents !== 0
+    costCents !== 0 &&
+    sackCents !== null &&
+    sackCents !== 0
       ? isNew
         ? {
             type: "addRice",
@@ -322,6 +337,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
               low: lowGrams,
               stock: initialGrams,
               ...(costCents ? { cost: costCents } : {}),
+              ...(sackCents ? { sackPrice: sackCents } : {}),
             },
           }
         : {
@@ -334,6 +350,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
               sack: sackGrams,
               low: lowGrams,
               cost: costCents,
+              sackPrice: sackCents,
             },
           }
       : null;
@@ -376,6 +393,20 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
             inputMode="decimal"
             value={sack}
             onChange={(event) => setSack(event.target.value)}
+          />
+        </label>
+        <label>
+          {t("Price per sack (₱, optional)")}
+          <input
+            inputMode="decimal"
+            value={sackPrice}
+            placeholder={
+              retailCents && sackGrams
+                ? ((retailCents * sackGrams) / 100_000).toFixed(2)
+                : "0.00"
+            }
+            aria-invalid={sackCents === null || sackCents === 0}
+            onChange={(event) => setSackPrice(event.target.value)}
           />
         </label>
         <label>
@@ -426,7 +457,7 @@ function EditRice({ rice, submit }: { rice: Rice; submit: Submit }) {
         (!isNew || (retail && wholesale && name && initialGrams !== null)) && (
           <p className="rp-form-error" role="alert">
             {t(
-              "Enter a rice name, positive prices and sack weight, and a valid low-stock amount.",
+              "Enter a rice name, prices and a sack weight above zero, and a valid low-stock amount.",
             )}
           </p>
         )}
@@ -451,11 +482,13 @@ function Customer({
   name,
   submit,
   edit,
+  cancelEntry,
 }: {
   state: State;
   name: string;
   submit: Submit;
   edit: () => void;
+  cancelEntry: CancelEntry;
 }) {
   const [payment, setPayment] = useState("");
   const [method, setMethod] = useState<Method>("Cash");
@@ -464,13 +497,19 @@ function Customer({
   const purchases = state.sales.filter((s) => !s.voided && s.customer === name);
   const owed = balance(state, name);
   const history = state.payments
-    .filter((entry) => entry.customer === name)
+    .filter((entry) => entry.customer === name && !entry.reverses)
     .sort((a, b) => b.at - a.at);
+  const live = new Set(livePayments(state.payments).map((entry) => entry.id));
   const amount = fixed(payment, 2);
   const valid = amount !== null && amount > 0 && amount <= owed;
 
   return (
     <div className="rp-form">
+      <p className="print-only">
+        <strong>{state.shop?.name}</strong>
+        <br />
+        {t("Credit statement")} · {stamp(Date.now())}
+      </p>
       <h2>{name}</h2>
       <p className="rp-form-subtitle">
         {details.profile?.phone ?? t("No phone saved")}
@@ -493,7 +532,7 @@ function Customer({
       </div>
       {owed > 0 && (
         <form
-          className="rp-form"
+          className="rp-form no-print"
           onSubmit={(event) =>
             void save(
               event,
@@ -575,14 +614,32 @@ function Customer({
         {history.length ? (
           <ul className="rp-form-history">
             {history.map((entry) => (
-              <li key={entry.id}>
+              <li key={entry.id} className={live.has(entry.id) ? "" : "off"}>
                 <time dateTime={new Date(entry.at).toISOString()}>
                   {stamp(entry.at)}
                 </time>
                 <strong>
                   {money(entry.amount)}
                   {entry.method ? <small>{t(entry.method)}</small> : null}
+                  {live.has(entry.id) ? null : <small>{t("Cancelled")}</small>}
                 </strong>
+                {live.has(entry.id) && (
+                  <button
+                    type="button"
+                    className="link small no-print"
+                    aria-label={tr("Cancel {entry}", {
+                      entry: `${t("payment")} ${money(entry.amount)}`,
+                    })}
+                    onClick={() =>
+                      cancelEntry(
+                        { type: "voidPayment", id: entry.id },
+                        `${name} · ${t("payment")} ${money(entry.amount)}`,
+                      )
+                    }
+                  >
+                    {t("Cancel")}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -628,7 +685,25 @@ function Customer({
           <Printer size={18} />
           {t("Print Statement")}
         </button>
+        {owed === 0 && (
+          <button
+            type="button"
+            className="btn secondary wide"
+            disabled={pending}
+            onClick={() => void submit({ type: "removeCustomer", name })}
+          >
+            <UserMinus size={18} />
+            {t("Remove Customer")}
+          </button>
+        )}
       </div>
+      {owed === 0 && (
+        <p className="rp-form-hint no-print">
+          {t(
+            "Removing hides the customer from the list. Receipts stay, and adding the same name brings the customer back.",
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -811,7 +886,7 @@ function ExpenseForm({ submit }: { submit: Submit }) {
 function CloseDay({ state, submit }: { state: State; submit: Submit }) {
   const today = day(Date.now());
   const flow = drawer(state, today);
-  const last = state.closings?.find((c) => c.day < today);
+  const last = state.closings?.find((c) => c.day < today && !c.voidedAt);
   const [opening, setOpening] = useState(
     last ? (last.counted / 100).toFixed(2) : "",
   );
@@ -820,7 +895,9 @@ function CloseDay({ state, submit }: { state: State; submit: Submit }) {
   const openCents = fixed(opening || "0", 2);
   const countCents = fixed(counted, 2);
   const expected =
-    openCents === null ? null : openCents + flow.cash - flow.expenses;
+    openCents === null
+      ? null
+      : openCents + flow.cash - flow.expenses - flow.supplies;
   const difference =
     expected !== null && countCents !== null ? countCents - expected : null;
   const { save, pending, error } = useSubmit(submit);
@@ -858,6 +935,12 @@ function CloseDay({ state, submit }: { state: State; submit: Submit }) {
           <span>{t("Expenses paid from the drawer")}</span>
           <strong>−{money(flow.expenses)}</strong>
         </li>
+        {flow.supplies > 0 && (
+          <li>
+            <span>{t("Rice deliveries paid from the drawer")}</span>
+            <strong>−{money(flow.supplies)}</strong>
+          </li>
+        )}
         <li>
           <span>{t("GCash and Maya (not in drawer)")}</span>
           <strong>{money(flow.wallet)}</strong>
@@ -923,11 +1006,16 @@ export default function Forms({
   form,
   submit,
   open,
+  owner,
+  cancelEntry,
 }: {
   state: State;
   form: Form;
   submit: Submit;
-  open?: (form: Form) => void;
+  open: (form: Form) => void;
+  /** False while the owner PIN is on and locked: cost stays hidden. */
+  owner: boolean;
+  cancelEntry: CancelEntry;
 }) {
   if (form.kind === "customer")
     return (
@@ -936,7 +1024,8 @@ export default function Forms({
         state={state}
         name={form.id}
         submit={submit}
-        edit={() => open?.({ kind: "profile", id: form.id })}
+        edit={() => open({ kind: "profile", id: form.id })}
+        cancelEntry={cancelEntry}
       />
     );
   if (form.kind === "profile")
@@ -1005,6 +1094,7 @@ export default function Forms({
     <EditRice key={form.id} rice={rice} submit={submit} />
   ) : (
     <Delivery
+      owner={owner}
       remove={form.kind === "removeStock"}
       key={form.id}
       rice={rice}

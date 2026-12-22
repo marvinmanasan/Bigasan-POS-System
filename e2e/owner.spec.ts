@@ -84,12 +84,13 @@ test("reports, expenses, closing and customer details", async ({ page }) => {
   await button(page, "Today").click();
   await expect(page.locator(".stats")).toContainText("₱150.00");
   await button(page, "Close Today").click();
+  await page.getByLabel("Starting cash (₱)").fill("0");
   // ₱175 cash collected today minus the ₱150 expense.
   await expect(page.getByRole("dialog")).toContainText("₱25.00");
   await page.getByLabel("Counted cash (₱)").fill("20");
   await expect(page.getByText("Short by ₱5.00")).toBeVisible();
   await button(page, "Save Closing").click();
-  await expect(page.locator(".badge.red")).toContainText("Short ₱5.00");
+  await expect(page.locator(".badge.red").first()).toContainText("Short ₱5.00");
 
   await nav(page, "Credit");
   await expect(page.getByText(/Overdue \d+d/)).toBeVisible();
@@ -108,12 +109,12 @@ test("Filipino labels and supplier delivery cost", async ({ page }) => {
   await page.getByRole("button", { name: "Add Stock" }).first().click();
   await page.getByPlaceholder("0", { exact: true }).fill("50");
   await page.getByLabel("Total cost paid (₱, optional)").fill("2600");
-  await expect(page.getByText("Cost per kilo becomes ₱52.00")).toBeVisible();
+  await expect(page.getByText("Cost per kilo becomes ₱50.67")).toBeVisible();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Add Stock" })
     .click();
-  await expect(page.getByText("Cost ₱52.00/kg")).toBeVisible();
+  await expect(page.getByText("Cost ₱50.67/kg")).toBeVisible();
 
   await page.locator("nav").getByRole("button", { name: "Settings" }).click();
   await button(page, "Filipino").click();

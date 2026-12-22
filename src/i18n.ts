@@ -1,3 +1,6 @@
+import type { problem, Unit } from "./ledger";
+import { money } from "./format";
+
 export type Lang = "en" | "fil";
 const storageKey = "bigasan-pos.language";
 
@@ -12,6 +15,8 @@ function stored(): Lang {
 let lang: Lang = typeof localStorage === "undefined" ? "en" : stored();
 
 export const getLang = () => lang;
+
+if (typeof document !== "undefined") document.documentElement.lang = lang;
 
 export function setLang(next: Lang) {
   lang = next;
@@ -542,6 +547,121 @@ const fil: Record<string, string> = {
   "That rice name already exists. Choose another name.":
     "May ganyang pangalan na. Pumili ng iba.",
   "Enter an expense amount above zero.": "Maglagay ng gastos na higit sa zero.",
+  "Enter a quantity that can be measured to the nearest whole gram.":
+    "Maglagay ng dami na masusukat hanggang buong gramo.",
+  "Enter a quantity with a valid sale total.":
+    "Maglagay ng dami na may tamang kabuuan.",
+  "Enter a peso amount, such as 50 or 50.50.":
+    "Maglagay ng halaga sa piso, gaya ng 50 o 50.50.",
+  "The rice price or weight changed. Review the sale before saving.":
+    "Nagbago ang presyo o timbang ng bigas. Tingnan ulit bago i-save.",
+  "There is not enough {name} in stock.": "Kulang ang stock ng {name}.",
+  "The sale total is too large.": "Masyadong malaki ang kabuuan.",
+  "Enter a discount smaller than the sale total.":
+    "Dapat mas mababa ang discount sa kabuuan.",
+  "The Senior/PWD discount is 5%, up to ₱125 a week.":
+    "5% ang discount ng Senior/PWD, hanggang ₱125 bawat linggo.",
+  "Enter the Senior or PWD ID number.": "Ilagay ang numero ng Senior o PWD ID.",
+  "Choose a payment method.": "Pumili ng paraan ng bayad.",
+  "Keep the reference number under 40 characters.":
+    "Dapat wala pang 40 character ang reference number.",
+  "Enter a customer name between 1 and 60 characters.":
+    "Maglagay ng pangalan ng customer, hanggang 60 character.",
+  "This name already exists. Choose the existing customer or use a distinct name.":
+    "May ganitong pangalan na. Piliin ang dating customer o gumamit ng ibang pangalan.",
+  "The customer balance is too large.": "Masyadong malaki ang utang.",
+  "This customer has paid since this sale. Leave the receipt unchanged.":
+    "Nagbayad na ang customer pagkatapos ng bentang ito. Huwag nang baguhin ang resibo.",
+  "Cannot cancel this sale because the stock record is invalid.":
+    "Hindi makansela ang benta dahil mali ang record ng stock.",
+  "Cancelling would make the stock too large.":
+    "Magiging masyadong malaki ang stock kapag kinansela.",
+  "Enter a payment above zero and no more than the balance.":
+    "Maglagay ng bayad na higit sa zero at hindi lampas sa utang.",
+  "This entry was already cancelled.": "Nakansela na ang record na ito.",
+  "This variety already has that status.":
+    "Ganyan na ang status ng klaseng ito.",
+  "Record the remaining stock before archiving this variety.":
+    "Itala muna ang natitirang stock bago i-archive ang klaseng ito.",
+  "Keep the supplier name under 60 characters.":
+    "Dapat wala pang 60 character ang pangalan ng supplier.",
+  "Enter a valid delivery cost.": "Maglagay ng tamang halaga ng delivery.",
+  "Enter a cost per kilo above zero or leave it blank.":
+    "Maglagay ng puhunan na higit sa zero o iwanang blangko.",
+  "Enter a sack price above zero or leave it blank.":
+    "Maglagay ng presyo ng sako na higit sa zero o iwanang blangko.",
+  "That rice variety is archived. Open Archived in Stock to restore it.":
+    "Naka-archive ang klaseng iyan. Buksan ang Naka-archive sa Stock para ibalik.",
+  "Enter a rice name between 1 and 60 characters.":
+    "Maglagay ng pangalan ng bigas, hanggang 60 character.",
+  "Enter valid prices, sack weight and low-stock level.":
+    "Maglagay ng tamang presyo, timbang ng sako at paubos na dami.",
+  "Enter an opening weight of zero or more.":
+    "Maglagay ng panimulang timbang na zero o higit.",
+  "Add at least one rice variety.": "Magdagdag ng kahit isang klase ng bigas.",
+  "Choose an expense category.": "Pumili ng uri ng gastos.",
+  "Keep the expense note under 120 characters.":
+    "Dapat wala pang 120 character ang tala ng gastos.",
+  "Choose a valid day to close.": "Pumili ng tamang araw na isasara.",
+  "Enter the starting cash and the counted cash.":
+    "Ilagay ang panimulang pera at ang nabilang na pera.",
+  "Keep the closing note under 150 characters.":
+    "Dapat wala pang 150 character ang tala ng pagsasara.",
+  "This customer already exists.": "Nasa listahan na ang customer na ito.",
+  "This customer is unavailable.": "Wala na sa listahan ang customer na ito.",
+  "Collect the balance before removing this customer.":
+    "Singilin muna ang utang bago alisin ang customer na ito.",
+  "Enter a phone number like 0917 123 4567.":
+    "Maglagay ng numero gaya ng 0917 123 4567.",
+  "Enter a credit limit above zero or leave it blank.":
+    "Maglagay ng limit na higit sa zero o iwanang blangko.",
+  "Enter payment terms from 1 to 365 days.":
+    "Maglagay ng 1 hanggang 365 na araw ng pagbabayad.",
+  "Enter a store name between 1 and 60 characters.":
+    "Maglagay ng pangalan ng tindahan, hanggang 60 character.",
+  "Shorten the address, phone or receipt message.":
+    "Paikliin ang address, cellphone o mensahe sa resibo.",
+  "The owner PIN could not be saved.": "Hindi na-save ang PIN ng may-ari.",
+  "The owner PIN needs a secure address. Open the app with https:// or on this computer.":
+    "Kailangan ng PIN ang ligtas na address. Buksan ang app gamit ang https:// o sa mismong computer.",
+  // Saving and backup messages
+  "Saved here · Cloud busy": "Naka-save dito · Abala ang cloud",
+  "Saved here · Will retry": "Naka-save dito · Susubukan ulit",
+  "Cloud is busy. Wait a moment and try again.":
+    "Abala ang cloud. Maghintay sandali at subukan ulit.",
+  "Updated from another tab": "Na-update mula sa ibang tab",
+  "Could not refresh · Reload this tab":
+    "Hindi na-refresh · I-reload ang tab na ito",
+  "This browser could not open its saved records. Check that site storage is available, then reload.":
+    "Hindi mabuksan ng browser ang records. Tingnan kung may storage ang site, tapos i-reload.",
+  "Could not open saved records": "Hindi mabuksan ang records",
+  "A change is already being saved. Please wait.":
+    "May sine-save pa. Maghintay sandali.",
+  "Records changed in another tab. Reload and review them before saving.":
+    "May nagbago sa ibang tab. I-reload at tingnan bago mag-save.",
+  "Could not save on this device. Please try again.":
+    "Hindi na-save sa device na ito. Subukan ulit.",
+  "Recovery needs a fresh browser profile. Existing records were kept.":
+    "Kailangan ng bagong browser profile. Hindi binago ang kasalukuyang records.",
+  "Connect to the internet to save a recovery code.":
+    "Kumonekta sa internet para mag-save ng recovery code.",
+  "Wait until all records are saved online.":
+    "Hintaying ma-save online ang lahat ng records.",
+  "Could not create a code. Check the connection and try again.":
+    "Hindi nakagawa ng code. Tingnan ang internet at subukan ulit.",
+  "Connect to the internet to recover records.":
+    "Kumonekta sa internet para bawiin ang records.",
+  "Enter the full 64-character recovery code.":
+    "Ilagay ang buong 64 na character na recovery code.",
+  "Could not reach the backup. Try again.":
+    "Hindi maabot ang backup. Subukan ulit.",
+  "No backup matches this code. Check the latest code.":
+    "Walang backup sa code na ito. Tingnan ang pinakabagong code.",
+  "The backup changed. Preview it again.": "Nagbago ang backup. Silipin ulit.",
+  "This backup is incomplete. No records were changed.":
+    "Kulang ang backup na ito. Walang binagong records.",
+  "This is not a complete Bigasan POS backup file.":
+    "Hindi ito kumpletong backup file ng Bigasan POS.",
   // Help
   "How to use": "Paano gamitin",
   "Quick guide": "Mabilis na gabay",
@@ -567,6 +687,103 @@ const fil: Record<string, string> = {
   "{n} rice varieties are low on stock": "{n} klase ng bigas ang paubos",
   "{n} customer is past due": "{n} customer ang lampas sa takdang araw",
   "{n} customers are past due": "{n} customer ang lampas sa takdang araw",
+  Remove: "Alisin",
+  "Backup File": "Backup File",
+  "Save all records to one file and keep it on a USB or another phone. Anyone with the file can read the records.":
+    "I-save ang lahat ng tala sa isang file at itago sa USB o ibang telepono. Mababasa ng sinumang may hawak ng file ang mga tala.",
+  "Save Backup File": "I-save ang Backup File",
+  "Open Backup File": "Buksan ang Backup File",
+  "Backup file loaded": "Nabuksan ang backup file",
+  "Could not read this file.": "Hindi mabasa ang file na ito.",
+  "Loading this file replaces every record on this device. This cannot be undone.":
+    "Papalitan ng file na ito ang lahat ng tala sa device na ito. Hindi na ito mababawi.",
+  "Replace Records": "Palitan ang mga Tala",
+  "The Senior/PWD discount on this sale is up to {amount}.":
+    "Hanggang {amount} ang Senior/PWD discount sa bentang ito.",
+  "A down payment must be less than the total. Choose Cash, GCash or Maya for full payment.":
+    "Dapat mas mababa sa kabuuan ang paunang bayad. Piliin ang Cash, GCash o Maya kung buo ang bayad.",
+  "How Much?": "Gaano Karami?",
+  Peso: "Piso",
+  "Set amount to ₱{n}": "Gawing ₱{n} ang halaga",
+  "The weight follows the peso amount.": "Susunod ang timbang sa halaga.",
+  "Senior or PWD ID number": "Numero ng Senior o PWD ID",
+  "Senior/PWD discount (₱)": "Senior/PWD discount (₱)",
+  "5% off, up to ₱125 a week. Check the booklet for discounts already used this week.":
+    "5% na bawas, hanggang ₱125 bawat linggo. Tingnan sa booklet ang nagamit na ngayong linggo.",
+  "Remove discount": "Alisin ang discount",
+  "Senior/PWD 5%": "Senior/PWD 5%",
+  "Down payment by": "Paraan ng paunang bayad",
+  "Paid from": "Saan galing ang bayad",
+  "Other money": "Ibang pera",
+  "Cash drawer": "Kaha",
+  "This is the average of the old and new stock.":
+    "Ito ang average ng luma at bagong stock.",
+  "Price per sack (₱, optional)": "Presyo bawat sako (₱, opsyonal)",
+  "Enter a rice name, prices and a sack weight above zero, and a valid low-stock amount.":
+    "Ilagay ang pangalan ng bigas, presyo at timbang ng sako na higit sa zero, at tamang dami para sa paubos na stock.",
+  "Credit statement": "Listahan ng utang",
+  "Cancel {entry}": "Kanselahin ang {entry}",
+  payment: "bayad",
+  "Remove Customer": "Alisin ang Customer",
+  "Customer removed": "Naalis ang customer",
+  "Payment cancelled": "Nakansela ang bayad",
+  "Expense cancelled": "Nakansela ang gastos",
+  "Closing cancelled": "Nakansela ang pagsasara",
+  "Your shop is ready": "Handa na ang tindahan mo",
+  "Removing hides the customer from the list. Receipts stay, and adding the same name brings the customer back.":
+    "Mawawala ang customer sa listahan. Mananatili ang mga resibo, at babalik ang customer kapag idinagdag ulit ang pangalan.",
+  "Rice deliveries paid from the drawer":
+    "Deliver na bigas na binayaran mula sa kaha",
+  "Senior/PWD discount": "Senior/PWD discount",
+  "{qty} · {weight} at {price}/sack": "{qty} · {weight} sa {price}/sako",
+  "Show with PIN": "Ipakita gamit ang PIN",
+  Closing: "Pagsasara",
+  "On. The PIN is needed to see cost and profit, cancel entries, give discounts, edit prices, remove stock, export files and change settings. It locks again after 5 minutes.":
+    "Naka-on. Kailangan ang PIN para makita ang puhunan at tubo, magkansela, magbigay ng discount, magbago ng presyo, magbawas ng stock, mag-export ng file at magbago ng settings. Magla-lock ulit pagkatapos ng 5 minuto.",
+  "Off. Set a 4 to 6 digit PIN so staff cannot see profit, cancel sales or change prices.":
+    "Naka-off. Maglagay ng PIN na 4 hanggang 6 na numero para hindi makita ng tauhan ang tubo, makapagkansela ng benta o makapagbago ng presyo.",
+  "First Screen": "Unang Screen",
+  "The screen this device shows when the app opens.":
+    "Ang screen na lalabas sa device na ito pagbukas ng app.",
+  "Set Up My Shop": "Ayusin ang Tindahan Ko",
+  "Try the app with your own rice and prices. This clears the sample records.":
+    "Subukan ang app gamit ang sarili mong bigas at presyo. Mabubura ang mga sample na tala.",
+  "Start Setup": "Simulan",
+  "This clears every record on this device and brings back the samples. No real payments are processed.":
+    "Mabubura ang lahat ng tala sa device na ito at babalik ang mga sample. Walang totoong bayad na pinoproseso.",
+  "Enter the shop's own rice and prices. The sample sales, customers and expenses are cleared.":
+    "Ilagay ang sariling bigas at presyo ng tindahan. Mabubura ang mga sample na benta, customer at gastos.",
+  "Address (optional)": "Address (opsyonal)",
+  "Rice varieties": "Mga klase ng bigas",
+  "Variety {n}": "Klase {n}",
+  "Price (₱/kg)": "Presyo (₱/kg)",
+  "Stock now (kg)": "Stock ngayon (kg)",
+  "Remove {name}": "Alisin ang {name}",
+  "Add Another Variety": "Magdagdag ng Klase",
+  "Start With My Shop": "Simulan ang Tindahan Ko",
+  "Restore Demo Data in Settings brings the samples back.":
+    "Ibabalik ng Restore Demo Data sa Settings ang mga sample.",
+  "Enter the store name, and a name, price and sack weight for each rice.":
+    "Ilagay ang pangalan ng tindahan, at ang pangalan, presyo at timbang ng sako ng bawat bigas.",
+  "Paid from the drawer": "Binayaran mula sa kaha",
+  "Lock owner view": "I-lock ang view ng may-ari",
+  Lock: "I-lock",
+  "Saved here": "Naka-save dito",
+  "Could not check the PIN.": "Hindi masuri ang PIN.",
+  "Add stock to {name}, {weight} remaining":
+    "Dagdagan ang stock ng {name}, {weight} ang natitira",
+  "Cancel this entry?": "Kanselahin ang entry na ito?",
+  "Use this for a typing mistake. The entry stays in the list as Cancelled and stops counting.":
+    "Gamitin ito kung mali ang nai-type. Mananatili ang entry bilang Kinansela at hindi na bibilangin.",
+  "Yes, Cancel Entry": "Oo, Kanselahin",
+  "Tap a rice, pick kilo, gantang, sack or a peso amount, then tap how much. Add another rice if the customer buys more than one kind.":
+    "Pindutin ang bigas, piliin ang kilo, gantang, sako o halaga sa piso, saka pindutin kung gaano karami. Magdagdag ng bigas kung higit sa isang klase ang binibili.",
+  "Number keys 1 to 9 pick a rice. Then type the quantity. Enter completes a ready sale.":
+    "Pumipili ng bigas ang mga numerong 1 hanggang 9. Saka i-type ang dami. Tinatapos ng Enter ang handang benta.",
+  "{amount} worth": "halagang {amount}",
+  "Unexpected cloud version.": "Hindi inaasahang bersyon ng online copy.",
+  "Missing local records.": "Walang nakitang tala sa device na ito.",
+  "Unexpected backup revision": "Hindi inaasahang bersyon ng backup",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;
@@ -578,8 +795,17 @@ export const tr = (text: string, values: Record<string, string | number>) =>
   );
 
 /** Unit name in lower case, as staff say it: "2 gantang", "1 sack". */
-export const unitText = (qty: number, unit: "Kilo" | "Gantang" | "Sack") =>
-  `${qty} ${t(unit === "Sack" && qty !== 1 ? "sacks" : unit.toLowerCase())}`;
+export const unitText = (qty: number, unit: Unit) =>
+  unit === "Peso"
+    ? tr("{amount} worth", { amount: money(qty * 100) })
+    : `${qty} ${t(unit === "Sack" && qty !== 1 ? "sacks" : unit.toLowerCase())}`;
+
+/** The message of an error in the chosen language, with its names filled in. */
+export function explain(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) return t(fallback);
+  const { text, slots } = error as Partial<ReturnType<typeof problem>>;
+  return text && slots ? tr(text, slots) : t(error.message);
+}
 
 /** "1 day" or "15 days". Filipino uses "araw" for both. */
 export const days = (n: number) => `${n} ${t(n === 1 ? "day" : "days")}`;

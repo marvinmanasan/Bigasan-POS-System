@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Download, Lock, Plus } from "lucide-react";
+import Meter from "./Meter";
 import Chart from "./Chart";
 import type { Form } from "./Forms";
 import { day, kg, money, stamp } from "./format";
 import { download } from "./csv";
-import { locale, t } from "./i18n";
-import type { State } from "./ledger";
+import { locale, t, tr } from "./i18n";
+import type { Action, State } from "./ledger";
 import {
   dailySales,
   expensesCsv,
@@ -30,10 +31,17 @@ export default function Reports({
   state,
   now,
   open,
+  owner,
+  guard,
+  cancelEntry,
 }: {
   state: State;
   now: number;
   open: (form: Form) => void;
+  /** False while the owner PIN is on and locked: profit stays hidden. */
+  owner: boolean;
+  guard: (then: () => void) => void;
+  cancelEntry: (action: Action, text: string) => void;
 }) {
   const [range, setRange] = useState<Range>("7 Days");
   const today = day(now);
@@ -52,10 +60,12 @@ export default function Reports({
   const chartDays = days.length > 1 ? days : lastDays(now, 7);
   const bars = dailySales(state, chartDays).map((d) => ({
     key: d.day,
-    label: shortDay(d.day),
+    label: d.day === today ? t("Today") : shortDay(d.day),
     value: d.total,
   }));
-  const closedToday = state.closings?.find((c) => c.day === today);
+  const closedToday = state.closings?.find(
+    (c) => c.day === today && !c.voidedAt,
+  );
   const stamped = today.replace(/-/g, "");
   return (
     <>
@@ -98,24 +108,46 @@ export default function Reports({
           [t("Sales"), money(r.total), `${r.sales.length} ${t("sales")}`],
           [
             t("Gross Profit"),
-            money(r.gross),
-            r.uncosted
-              ? `${r.uncosted} ${t("sales without cost")}`
-              : `${r.total ? Math.round((r.gross / r.total) * 100) : 0}% ${t("margin")}`,
+            owner ? money(r.gross) : "",
+            !owner
+              ? ""
+              : r.uncosted
+                ? `${r.uncosted} ${t("sales without cost")}`
+                : `${r.total ? Math.round((r.gross / r.total) * 100) : 0}% ${t("margin")}`,
           ],
           [
             t("Expenses"),
             money(r.expenses),
-            `${r.expenseList.length} ${t("entries")}`,
+            `${r.expenseCount} ${t("entries")}`,
           ],
-          [t("Net Profit"), money(r.net), t("Gross profit minus expenses")],
+          [
+            t("Net Profit"),
+            owner ? money(r.net) : "",
+            owner ? t("Gross profit minus expenses") : "",
+          ],
         ].map(([label, value, detail]) => (
           <div className="metric" key={label}>
             <div>{label}</div>
-            <b className={label === t("Net Profit") && r.net < 0 ? "warn" : ""}>
-              {value}
-            </b>
-            <small>{detail}</small>
+            {value ? (
+              <>
+                <b
+                  className={
+                    label === t("Net Profit") && r.net < 0 ? "warn" : ""
+                  }
+                >
+                  {value}
+                </b>
+                <small>{detail}</small>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="link unlock"
+                onClick={() => guard(() => {})}
+              >
+                <Lock size={16} aria-hidden="true" /> {t("Show with PIN")}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -141,6 +173,7 @@ export default function Reports({
                       ? t("Includes credit down payments")
                       : t("E-wallet")}
                 </small>
+                <Meter value={r.total ? r.methods[m] / r.total : 0} />
               </span>
               <b>{money(r.methods[m])}</b>
             </div>
@@ -172,14 +205,16 @@ export default function Reports({
           </div>
           {r.rice.length ? (
             r.rice.map((x, i) => (
-              <div className="row" key={x.name}>
+              <div className="row" key={x.id}>
                 <span className="grow">
                   <strong>
                     {i + 1}. {x.name}
                   </strong>
                   <small>
-                    {kg(x.grams)} · {t("Profit")} {money(x.profit)}
+                    {kg(x.grams)}
+                    {owner ? ` · ${t("Profit")} ${money(x.profit)}` : ""}
                   </small>
+                  <Meter value={x.total / Math.max(1, r.rice[0].total)} />
                 </span>
                 <b>{money(x.total)}</b>
               </div>
@@ -194,7 +229,7 @@ export default function Reports({
           </div>
           {r.expenseList.length ? (
             r.expenseList.map((e) => (
-              <div className="row" key={e.id}>
+              <div className={"row" + (e.voidedAt ? " off" : "")} key={e.id}>
                 <span className="grow">
                   <strong>{t(e.category)}</strong>
                   <small>
@@ -203,6 +238,25 @@ export default function Reports({
                   </small>
                 </span>
                 <b>{money(e.amount)}</b>
+                {e.voidedAt ? (
+                  <span className="badge red">{t("Cancelled")}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="link small"
+                    aria-label={tr("Cancel {entry}", {
+                      entry: `${t(e.category)} ${money(e.amount)}`,
+                    })}
+                    onClick={() =>
+                      cancelEntry(
+                        { type: "voidExpense", id: e.id },
+                        `${t(e.category)} · ${money(e.amount)}`,
+                      )
+                    }
+                  >
+                    {t("Cancel")}
+                  </button>
+                )}
               </div>
             ))
           ) : (
@@ -218,7 +272,7 @@ export default function Reports({
           state.closings.slice(0, 10).map((c) => {
             const diff = c.counted - c.expected;
             return (
-              <div className="row" key={c.id}>
+              <div className={"row" + (c.voidedAt ? " off" : "")} key={c.id}>
                 <span className="grow">
                   <strong>{shortDay(c.day)}</strong>
                   <small>
@@ -227,13 +281,32 @@ export default function Reports({
                     {c.note ? " · " + c.note : ""}
                   </small>
                 </span>
-                <span className={"badge " + (diff ? "red" : "")}>
-                  {diff === 0
-                    ? t("Balanced")
-                    : diff < 0
-                      ? `${t("Short")} ${money(-diff)}`
-                      : `${t("Over")} ${money(diff)}`}
+                <span className={"badge " + (diff || c.voidedAt ? "red" : "")}>
+                  {c.voidedAt
+                    ? t("Cancelled")
+                    : diff === 0
+                      ? t("Balanced")
+                      : diff < 0
+                        ? `${t("Short")} ${money(-diff)}`
+                        : `${t("Over")} ${money(diff)}`}
                 </span>
+                {!c.voidedAt && (
+                  <button
+                    type="button"
+                    className="link small"
+                    aria-label={tr("Cancel {entry}", {
+                      entry: `${t("Closing")} ${shortDay(c.day)}`,
+                    })}
+                    onClick={() =>
+                      cancelEntry(
+                        { type: "voidClosing", id: c.id },
+                        `${t("Closing")} · ${shortDay(c.day)} · ${money(c.counted)}`,
+                      )
+                    }
+                  >
+                    {t("Cancel")}
+                  </button>
+                )}
               </div>
             );
           })
@@ -250,7 +323,9 @@ export default function Reports({
           <button
             className="btn secondary"
             onClick={() =>
-              download(`sales-${stamped}.csv`, salesCsv(state.sales))
+              guard(() =>
+                download(`sales-${stamped}.csv`, salesCsv(state.sales, true)),
+              )
             }
           >
             <Download size={18} />
@@ -267,7 +342,9 @@ export default function Reports({
           </button>
           <button
             className="btn secondary"
-            onClick={() => download(`stock-${stamped}.csv`, stockCsv(state))}
+            onClick={() =>
+              guard(() => download(`stock-${stamped}.csv`, stockCsv(state)))
+            }
           >
             <Download size={18} />
             {t("Stock")}

@@ -2,7 +2,15 @@ import { createId } from "./id";
 import { checkBackup, type Backup } from "./backup";
 import { checkpoint, changesSince, type Checkpoint } from "./changes";
 import Dexie, { type Table } from "dexie";
-import { apply, seed, type Action, type State } from "./ledger";
+import {
+  apply,
+  openShop,
+  seed,
+  type Action,
+  type Rice,
+  type Shop,
+  type State,
+} from "./ledger";
 
 export type DemoSnapshot = {
   key: "demo";
@@ -240,6 +248,22 @@ export function createPosStore({ databaseName, online, upload }: StoreOptions) {
     init,
     dispatch: (action: Action) => save((state) => apply(state, action)),
     resetDemo: () => save(() => seed(), true),
+    /** Replaces the samples with the owner's shop. The owner PIN stays. */
+    startShop: (shop: Omit<Shop, "pin">, varieties: Omit<Rice, "id">[]) =>
+      save(
+        (state) =>
+          openShop({ ...shop, pin: state.shop?.pin }, varieties, Date.now()),
+        true,
+      ),
+    /** Loads a backup file. The owner PIN of this device stays. */
+    loadFile: (backup: Backup) =>
+      save((previous) => {
+        const { state } = checkBackup(backup);
+        const pin = previous.shop?.pin;
+        return pin
+          ? { ...state, shop: { ...(state.shop ?? { name: "Bigasan" }), pin } }
+          : state;
+      }, true),
     protect,
     refresh,
     restore: (backup: Backup, expected: State) =>
@@ -442,6 +466,8 @@ const store = createPosStore({
 });
 
 if (typeof window !== "undefined") {
+  // Ask the browser not to clear the records when the device runs low on space.
+  void navigator.storage?.persist?.().catch(() => false);
   window.addEventListener("online", () => {
     void store.sync();
   });
@@ -467,6 +493,8 @@ export const {
   init,
   dispatch,
   resetDemo,
+  startShop,
+  loadFile,
   sync,
   protect,
 } = store;

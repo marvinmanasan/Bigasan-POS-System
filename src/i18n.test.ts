@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { filipino, setLang, t, tr, unitText, days } from "./i18n";
 
 const dir = join(__dirname);
-const screens = readdirSync(dir)
-  .filter((file) => file.endsWith(".tsx"))
+const sources = readdirSync(dir)
+  .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
   .map((file) => {
     const text = readFileSync(join(dir, file), "utf8");
     return ts.createSourceFile(
@@ -14,9 +14,29 @@ const screens = readdirSync(dir)
       text,
       ts.ScriptTarget.Latest,
       true,
-      ts.ScriptKind.TSX,
+      file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
   });
+const screens = sources.filter((file) => file.fileName.endsWith(".tsx"));
+
+/** Where each call takes its English phrase. */
+const phraseAt: Record<string, number> = {
+  t: 0,
+  tr: 0,
+  problem: 0,
+  explain: 1,
+  Error: 0,
+};
+
+/** The phrases an argument can hold, on both sides of a condition. */
+function phrases(node: ts.Expression | undefined): string[] {
+  if (!node) return [];
+  if (ts.isStringLiteralLike(node)) return [node.text];
+  if (ts.isParenthesizedExpression(node)) return phrases(node.expression);
+  if (ts.isConditionalExpression(node))
+    return [...phrases(node.whenTrue), ...phrases(node.whenFalse)];
+  return [];
+}
 
 // Text that stays the same in both languages.
 const fixed = [/^Bigasan$/, /^POS$/, /^\/ ?kg$/, /^Salamat po!$/];
@@ -43,14 +63,19 @@ function scan() {
         !fixed.some((r) => r.test(node.initializer!.getText().slice(1, -1)))
       )
         untranslated.push(`${where(node)} ${node.getText()}`);
-      if (
-        ts.isCallExpression(node) &&
-        ["t", "tr"].includes(node.expression.getText()) &&
-        node.arguments[0] &&
-        ts.isStringLiteral(node.arguments[0]) &&
-        !(node.arguments[0].text in filipino)
-      )
-        missing.add(node.arguments[0].text);
+      node.forEachChild(visit);
+    };
+    visit(file);
+  }
+  // Errors start in the ledger and store files, so those count too.
+  for (const file of sources) {
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+        const at = phraseAt[node.expression.getText()];
+        if (at !== undefined)
+          for (const text of phrases(node.arguments?.[at]))
+            if (!(text in filipino)) missing.add(text);
+      }
       node.forEachChild(visit);
     };
     visit(file);
@@ -63,7 +88,7 @@ describe("Filipino labels", () => {
     expect(scan().untranslated).toEqual([]);
   });
 
-  it("has a Filipino phrase for every label passed to t()", () => {
+  it("has a Filipino phrase for every label and error", () => {
     expect(scan().missing).toEqual([]);
   });
 

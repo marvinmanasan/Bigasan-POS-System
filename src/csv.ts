@@ -11,9 +11,10 @@ export function toCsv(header: string[], rows: Cell[][]) {
   return [header, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
 }
 
-export function download(name: string, csv: string) {
+export function download(name: string, text: string, type = "text/csv") {
   // A byte order mark lets Excel read the peso sign correctly.
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+  const mark = type === "text/csv" ? "\ufeff" : "";
+  const blob = new Blob([mark + text], { type: type + ";charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
