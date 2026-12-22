@@ -5,6 +5,9 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 const fill = (page: Page, nth = 0) =>
   button(page, "Fill Demo Data").nth(nth).click();
+// Reports has its own button behind the dialog.
+const fillDialog = (page: Page) =>
+  dialog(page).getByRole("button", { name: "Fill Demo Data" }).click();
 const nav = (page: Page, name: string) =>
   page.locator("nav").getByRole("button", { name, exact: true }).click();
 const dialog = (page: Page) => page.getByRole("dialog");
@@ -76,13 +79,13 @@ test("fills the stock and customer forms", async ({ page }) => {
 test("fills the report and settings forms", async ({ page }) => {
   await nav(page, "Reports");
   await button(page, "Add Expense").click();
-  await fill(page);
+  await fillDialog(page);
   await button(page, "Save Expense").click();
   await expect(page.locator(".toast")).toContainText("Expense recorded");
   await button(page, "Close Today").click();
-  await fill(page);
+  await fillDialog(page);
   await expect(dialog(page)).toContainText("Short by ₱20.00");
-  await fill(page);
+  await fillDialog(page);
   await expect(dialog(page)).toContainText("Drawer matches the records.");
   await button(page, "Save Closing").click();
   await expect(page.locator(".toast")).toContainText("Day closed");
@@ -106,4 +109,28 @@ test("disappears once the shop has its own records", async ({ page }) => {
   await page.locator(".sell").click();
   await expect(page.locator(".co-page")).toBeVisible();
   await expect(button(page, "Fill Demo Data")).toHaveCount(0);
+});
+
+test("fills Reports for a new shop without changing its records", async ({
+  page,
+}) => {
+  await nav(page, "Settings");
+  await button(page, "Start Setup").click();
+  await dialog(page).getByRole("button", { name: "Fill Demo Data" }).click();
+  await button(page, "Start With My Shop").click();
+  await nav(page, "Reports");
+  await expect(page.locator(".insight .empty")).toHaveCount(5);
+  await fill(page);
+  await expect(page.locator(".demo-fill")).toContainText("sample numbers");
+  for (const range of ["Today", "7 Days", "30 Days", "This Month"]) {
+    await button(page, range).click();
+    await expect(page.locator(".insight")).toHaveCount(5);
+    await expect(page.locator("main .empty")).toHaveCount(0);
+  }
+  await expect(button(page, "Close Today")).toHaveCount(0);
+  await button(page, "Show Saved Records").click();
+  await expect(page.locator(".insight .empty")).toHaveCount(5);
+  await fill(page);
+  await nav(page, "Home");
+  await expect(page.locator(".stats")).toContainText("0 sales");
 });

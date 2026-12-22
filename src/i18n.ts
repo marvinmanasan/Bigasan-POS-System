@@ -841,6 +841,9 @@ const fil: Record<string, string> = {
   "Rice worth ₱50": "Bigas na halagang ₱50",
   "Wholesale by the sack": "Wholesale na sako",
   "Senior discount": "Discount ng Senior",
+  "Show Saved Records": "Ipakita ang Naka-save",
+  "These are sample numbers. The saved records are not changed.":
+    "Mga sample lang ito. Walang nagbago sa mga naka-save na tala.",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

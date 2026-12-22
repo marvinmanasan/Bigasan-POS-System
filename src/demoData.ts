@@ -1,7 +1,10 @@
 import {
   activeCustomers,
+  apply,
   findCustomer,
   line,
+  seed,
+  type Action,
   type Method,
   type Rice,
   type State,
@@ -161,3 +164,49 @@ export const sampleShop = {
   footer: "Salamat po, suki!",
 };
 export const samplePin = "2468";
+
+/**
+ * Fictional records for looking at Reports. On top of the usual samples, today
+ * gets every payment type, both discounts and an expense, so no chart is empty.
+ * They are only shown, never saved.
+ */
+export function sampleReports(now = Date.now()): State {
+  const start = seed(now);
+  const [dinorado, , jasmine, regular] = start.rice;
+  const sale = { type: "sale", customer: null, wholesale: false } as const;
+  const today: Action[] = [
+    {
+      ...sale,
+      lines: [line(dinorado, "Kilo", 5, false)],
+      cash: 30_000,
+      method: "GCash",
+    },
+    {
+      ...sale,
+      lines: [line(jasmine, "Kilo", 3, false)],
+      cash: 19_500,
+      method: "Maya",
+    },
+    {
+      ...sale,
+      lines: [line(regular, "Kilo", 10, false)],
+      cash: 50_000,
+      discount: 2_400,
+      senior: true,
+      seniorId: "SC-0001",
+    },
+    {
+      ...sale,
+      lines: [line(dinorado, "Kilo", 10, false)],
+      cash: 58_000,
+      discount: 2_000,
+    },
+    { type: "pay", customer: "Mang Tony", amount: 20_000 },
+    { type: "expense", category: "Delivery", amount: 15_000, note: "Tricycle" },
+  ];
+  return today.reduce(
+    (state, action, i) =>
+      apply(state, action, { id: `demo-report-${i}`, at: now }),
+    start,
+  );
+}

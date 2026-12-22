@@ -22,6 +22,8 @@ On Sell Rice, each tap shows the next of seven examples: cash with change, two k
 
 The button also works in Add Stock, Remove Stock, Add Rice Variety, Edit, Add Customer, Customer Details, Record Payment, Add Expense, Set Up My Shop, and the store details and PIN in Settings. It disappears after **Set Up My Shop**, so samples never mix with a real shop. **Restore Demo Data** brings it back.
 
+In **Reports**, the button fills every chart with sample numbers. It only changes what this screen shows: the saved records stay as they are. **Show Saved Records**, or opening another screen, returns to them. It is also there for a new shop until it has two weeks of sales.
+
 ## Optional checkout and stock tour
 
 Quantity starts empty. Type a value or tap **¼**, **½**, **1**, **2**, **5** or **10** to set it. Tapping twice does not add up. The minus and plus beside the field change it by one. On a laptop, number keys 1 to 9 pick a rice, then type its quantity, and Enter completes a ready sale. **Help** in the header opens a short guide in English or Filipino. Choose **Show Keypad**, then tap Quantity or Cash received. **Done** closes the pad for now. **Hide Keypad** turns it off in this browser. If a correction changes the total after choosing Exact amount, confirm the new amount before completing the sale. For cash, **Exact amount**, **₱100**, **₱200**, **₱500** and **₱1,000** set the full amount received.
