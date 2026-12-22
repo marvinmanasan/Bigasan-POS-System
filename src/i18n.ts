@@ -826,6 +826,21 @@ const fil: Record<string, string> = {
   "the same days last month": "sa parehong mga araw noong nakaraang buwan",
   Now: "Ngayon",
   Before: "Dati",
+  "Fill Demo Data": "Lagyan ng Sample",
+  "Not enough rice left. Add stock first.":
+    "Kulang na ang bigas. Magdagdag muna ng stock.",
+  "Wet sack": "Basang sako",
+  "Prices up by ₱2 per kilo": "Tumaas ng ₱2 kada kilo ang presyo",
+  "Drawer is ₱20 short": "Kulang ng ₱20 ang kaha",
+  "Drawer is balanced": "Tugma ang kaha",
+  "The demo PIN is {pin}. Remember it.": "{pin} ang demo PIN. Tandaan ito.",
+  "Cash sale with change": "Cash na may sukli",
+  "Two kinds of rice in one sale": "Dalawang klase ng bigas sa isang benta",
+  "GCash payment": "Bayad sa GCash",
+  "Credit with a down payment": "Utang na may paunang bayad",
+  "Rice worth ₱50": "Bigas na halagang ₱50",
+  "Wholesale by the sack": "Wholesale na sako",
+  "Senior discount": "Discount ng Senior",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

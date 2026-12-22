@@ -1849,3 +1849,37 @@ dialog[open] {
     display: none;
   }
 }
+/* Fills a form with fictional values. Dashed, so it never looks like part of
+   the real form. */
+.demo-fill {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.demo-fill button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px dashed #b98a1d;
+  border-radius: 10px;
+  background: #fff9e8;
+  color: #6b4c05;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.demo-fill button:hover {
+  background: #fdf0c9;
+}
+.demo-fill span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.co-page .demo-fill {
+  margin: -8px 0 16px;
+}
+.settings .demo-fill {
+  margin-bottom: 16px;
+}

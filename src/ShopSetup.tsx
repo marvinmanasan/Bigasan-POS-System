@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
+import DemoFill from "./DemoFill";
+import { sampleShop } from "./demoData";
 import { fixed } from "./format";
 import { explain, t, tr } from "./i18n";
 import type { Rice, Shop, State } from "./ledger";
@@ -106,6 +108,13 @@ export default function ShopSetup({
           "Enter the shop's own rice and prices. The sample sales, customers and expenses are cleared.",
         )}
       </p>
+      <DemoFill
+        fill={() => {
+          setName(sampleShop.name);
+          setAddress(sampleShop.address);
+          setPhone(sampleShop.phone);
+        }}
+      />
       <label>
         {t("Store name")}
         <input
