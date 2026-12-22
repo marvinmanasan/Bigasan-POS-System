@@ -13,7 +13,7 @@ import {
   type State,
 } from "./ledger";
 import { checkBackup } from "./backup";
-import { salesCsv } from "./reports";
+import { salesCsv } from "./reportData";
 import { backupFile, readBackupFile } from "./file";
 import { day } from "./format";
 

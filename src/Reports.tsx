@@ -15,7 +15,7 @@ import {
   report,
   salesCsv,
   stockCsv,
-} from "./reports";
+} from "./reportData";
 
 const ranges = ["Today", "7 Days", "30 Days", "This Month"] as const;
 type Range = (typeof ranges)[number];
