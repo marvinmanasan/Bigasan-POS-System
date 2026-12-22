@@ -38,7 +38,7 @@ The sync direction is device to cloud. The browser remains authoritative. Avoid 
 
 Anonymous authentication keeps each profile's records separate through row-level security. It does not verify employee identity. Users can edit their own test data. Public rollout would require abuse controls for anonymous sign-ups, retention rules and secure recovery. Never place server credentials in Vite client variables. The generated app includes the publishable key by design.
 
-The build pins a patched glob version under workbox-build to remove audit findings. Keep the production PWA build and offline reopen test in dependency upgrade checks. The service worker waits for old tabs to close before activating a new version. Finish current sales, close all app windows and reopen while online after updating.
+The build pins a patched glob version under workbox-build to remove audit findings. Keep the production PWA build and offline reopen test in dependency upgrade checks. A new version downloads in the background when the app opens, and appears the next time the app opens or refreshes. It never reloads the page during a sale.
 
 ## Reliability update
 
