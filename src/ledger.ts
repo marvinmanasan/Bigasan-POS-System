@@ -127,6 +127,15 @@ export type Shop = {
   pin?: string;
 };
 
+/** Something that happened while records of two devices were joined. */
+export type Notice = {
+  id: string;
+  at: number;
+  /** An English phrase with {slots}. The screen translates it. */
+  text: string;
+  slots: Record<string, string>;
+};
+
 export type State = {
   rice: Rice[];
   sales: Sale[];
@@ -137,6 +146,7 @@ export type State = {
   closings?: Closing[];
   profiles?: Profile[];
   shop?: Shop;
+  notices?: Notice[];
 };
 
 export const expenseCategories = [
@@ -180,6 +190,8 @@ export type Action =
       opening: number;
       counted: number;
       note?: string;
+      /** The amount shown when the day was closed. */
+      expected?: number;
     }
   | { type: "profile"; profile: Profile; isNew?: boolean }
   | { type: "shop"; shop: Shop }
@@ -189,7 +201,9 @@ export type Action =
     }
   | { type: "removeStock"; riceId: string; grams: number; reason: string }
   | { type: "archive" | "restoreRice"; riceId: string }
-  | { type: "edit"; rice: Rice }
+  /** `was` is the variety before the edit, so only real changes are saved. */
+  | { type: "edit"; rice: Rice; was?: Rice }
+  | { type: "dismissNotice"; id: string }
   | { type: "void"; id: string };
 
 /** An error whose message can be translated and then filled in. */
@@ -392,19 +406,27 @@ const relist = (profiles: Profile[] | undefined, name: string | null) =>
     return listed;
   });
 
+/** Rice cannot stay archived while it has stock, or owes stock. */
+const reopened = (rice: Rice): Rice =>
+  rice.archived && rice.stock !== 0 ? { ...rice, archived: false } : rice;
+
 function recordSale(
   state: State,
   action: Extract<Action, { type: "sale" }>,
   id: string,
   at: number,
+  done: boolean,
 ): State {
   if (action.lines.length === 0)
     throw new Error("Add rice to this sale first.");
 
   const sold = new Map<string, number>();
   const lines = action.lines.map((item) => {
-    const rice = riceById(state, item.riceId);
-    const current = line(rice, item.unit, item.qty, action.wholesale);
+    const rice = riceById(state, item.riceId, done);
+    // A finished sale keeps the price the customer paid.
+    const current = done
+      ? item
+      : line(rice, item.unit, item.qty, action.wholesale);
     if (
       current.grams !== item.grams ||
       current.price !== item.price ||
@@ -415,7 +437,7 @@ function recordSale(
       );
     }
     const grams = current.grams + (sold.get(rice.id) ?? 0);
-    if (grams > rice.stock)
+    if (!done && grams > rice.stock)
       throw problem("There is not enough {name} in stock.", {
         name: rice.name,
       });
@@ -447,6 +469,7 @@ function recordSale(
   }
   const existing = name ? findCustomer(state, name) : undefined;
   if (
+    !done &&
     action.newCustomer &&
     existing &&
     activeCustomers(state).includes(existing)
@@ -462,7 +485,7 @@ function recordSale(
   if (customer && (!validInteger(action.cash, 0) || action.cash >= total)) {
     throw new Error("A down payment must be less than the sale total.");
   }
-  if (customer && !validInteger(balance(state, customer) + total)) {
+  if (customer && !Number.isSafeInteger(balance(state, customer) + total)) {
     throw new Error("The customer balance is too large.");
   }
 
@@ -502,7 +525,7 @@ function recordSale(
     ...state,
     rice: state.rice.map((rice) =>
       sold.has(rice.id)
-        ? { ...rice, stock: rice.stock - (sold.get(rice.id) ?? 0) }
+        ? reopened({ ...rice, stock: rice.stock - (sold.get(rice.id) ?? 0) })
         : rice,
     ),
     customers:
@@ -538,7 +561,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
   const returned = new Map<string, number>();
   for (const item of sale.lines) {
     const rice = riceById(state, item.riceId, true);
-    if (!validInteger(rice.stock, 0) || !validInteger(item.grams)) {
+    if (!Number.isSafeInteger(rice.stock) || !validInteger(item.grams)) {
       throw new Error(
         "Cannot cancel this sale because the stock record is invalid.",
       );
@@ -562,7 +585,7 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
     rice: state.rice.map((rice) => {
       if (!returned.has(rice.id)) return rice;
       const stock = rice.stock + (returned.get(rice.id) ?? 0);
-      if (!validInteger(stock))
+      if (!Number.isSafeInteger(stock))
         throw new Error("Cancelling would make the stock too large.");
       return { ...rice, stock, ...(rice.archived ? { archived: false } : {}) };
     }),
@@ -570,17 +593,35 @@ function voidSale(state: State, saleId: string, id: string, at: number): State {
   };
 }
 
+/**
+ * Applies one change. `done` is for a change another device already made at the
+ * counter: the rice left and the money moved, so it is recorded even when the
+ * stock or the balance no longer allows it.
+ */
 export function apply(
   state: State,
   action: Action,
-  { id = createId(), at = Date.now() }: { id?: string; at?: number } = {},
+  {
+    id = createId(),
+    at = Date.now(),
+    done = false,
+  }: { id?: string; at?: number; done?: boolean } = {},
 ): State {
   switch (action.type) {
+    case "dismissNotice":
+      return {
+        ...state,
+        notices: (state.notices ?? []).filter((n) => n.id !== action.id),
+      };
     case "sale":
-      return recordSale(state, action, id, at);
+      return recordSale(state, action, id, at, done);
     case "pay": {
       const owed = balance(state, action.customer);
-      if (!validInteger(action.amount) || action.amount > owed) {
+      if (
+        !validInteger(action.amount) ||
+        !state.customers.includes(action.customer) ||
+        (!done && action.amount > owed)
+      ) {
         throw new Error(
           "Enter a payment above zero and no more than the balance.",
         );
@@ -659,14 +700,19 @@ export function apply(
     }
     case "removeStock":
     case "deliver": {
-      const rice = riceById(state, action.riceId);
+      const rice = riceById(state, action.riceId, done);
       const removing = action.type === "removeStock";
       const reason = removing ? action.reason.trim() : "";
       if (removing && (!reason || reason.length > 150))
         throw new Error("Enter a reason for removing stock.");
       const grams = removing ? -action.grams : action.grams;
       const stock = rice.stock + grams;
-      if (!validInteger(action.grams) || !validInteger(stock, 0))
+      // Stock can be below zero after two devices sold the same rice offline.
+      if (
+        !validInteger(action.grams) ||
+        !Number.isSafeInteger(stock) ||
+        (removing && !done && stock < 0)
+      )
         throw new Error("Check the quantity and available stock.");
       const supplier = action.type === "deliver" ? clean(action.supplier) : "";
       const paid = action.type === "deliver" ? (action.cost ?? 0) : 0;
@@ -681,7 +727,7 @@ export function apply(
         ...state,
         rice: state.rice.map((item) =>
           item.id === rice.id
-            ? { ...item, stock, ...(cost ? { cost } : {}) }
+            ? reopened({ ...item, stock, ...(cost ? { cost } : {}) })
             : item,
         ),
         movements: [
@@ -705,13 +751,23 @@ export function apply(
     case "edit": {
       const original =
         action.type === "edit" ? riceById(state, action.rice.id) : null;
-      const { retail, wholesale, sack, low, sackPrice } = action.rice;
+      const was = action.type === "edit" ? action.was : undefined;
+      // Another device may have changed the other fields in the meantime.
+      const pick = <K extends keyof Rice>(key: K): Rice[K] =>
+        original && was && was[key] === (action.rice as Rice)[key]
+          ? original[key]
+          : (action.rice as Rice)[key];
+      const retail = pick("retail");
+      const wholesale = pick("wholesale");
+      const sack = pick("sack");
+      const low = pick("low");
+      const sackPrice = pick("sackPrice");
       if (sackPrice !== undefined && !validInteger(sackPrice))
         throw new Error("Enter a sack price above zero or leave it blank.");
-      const cost = action.rice.cost;
+      const cost = pick("cost");
       if (cost !== undefined && !validInteger(cost))
         throw new Error("Enter a cost per kilo above zero or leave it blank.");
-      const name = action.rice.name.trim().replace(/\s+/g, " ");
+      const name = pick("name").trim().replace(/\s+/g, " ");
       const duplicate = state.rice.find(
         (item) =>
           item.id !== original?.id &&
@@ -799,6 +855,11 @@ export function apply(
     case "close": {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(action.day))
         throw new Error("Choose a valid day to close.");
+      if (
+        action.expected !== undefined &&
+        !Number.isSafeInteger(action.expected)
+      )
+        throw new Error("Enter the starting cash and the counted cash.");
       if (!validInteger(action.opening, 0) || !validInteger(action.counted, 0))
         throw new Error("Enter the starting cash and the counted cash.");
       const note = clean(action.note);
@@ -810,7 +871,9 @@ export function apply(
         at,
         day: action.day,
         opening: action.opening,
-        expected: action.opening + flow.cash - flow.expenses - flow.supplies,
+        expected:
+          action.expected ??
+          action.opening + flow.cash - flow.expenses - flow.supplies,
         counted: action.counted,
         ...(note ? { note } : {}),
       };

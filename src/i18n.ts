@@ -891,6 +891,97 @@ const fil: Record<string, string> = {
   "This needs the owner PIN.": "Kailangan ang PIN ng may-ari.",
   "The rice went back to stock. This sale is not counted.":
     "Naibalik ang bigas sa stock. Hindi kasama sa bilang ang bentang ito.",
+  "Could not reach the internet. Check the connection.":
+    "Hindi maabot ang internet. Tingnan ang koneksyon.",
+  "Open the link in your email first, then sign in.":
+    "Buksan muna ang link sa email mo, saka mag-sign in.",
+  "The email or password is wrong.": "Mali ang email o password.",
+  "Too many tries. Wait a few minutes, then try again.":
+    "Masyadong maraming subok. Maghintay ng ilang minuto, saka subukan ulit.",
+  "This email already has an account. Sign in instead.":
+    "May account na ang email na ito. Mag-sign in na lang.",
+  "Choose a longer password that is harder to guess.":
+    "Pumili ng mas mahabang password na mahirap hulaan.",
+  "Check the email address and password.": "Tingnan ang email at password.",
+  "The shared shop is missing.": "Hindi makita ang pinagsasaluhang tindahan.",
+  "Connect to the internet first. This changes every device.":
+    "Kumonekta muna sa internet. Mababago nito ang lahat ng device.",
+  "Another device just saved a change. Try again.":
+    "May kakasave lang sa ibang device. Subukan ulit.",
+  "Use the same email as before on this device.":
+    "Gamitin ang dating email sa device na ito.",
+  "Could not open the shared shop. Try again.":
+    "Hindi mabuksan ang pinagsasaluhang tindahan. Subukan ulit.",
+  "Sign in again to share records.":
+    "Mag-sign in ulit para magkasabay ang mga tala.",
+  "Saved here · Sign in again": "Naka-save dito · Mag-sign in ulit",
+  "Marked as checked": "Namarkahang natingnan na",
+  "This replaces all sales, payments, prices and stock on every device of this shop with the original sample records. This cannot be undone.":
+    "Papalitan nito ng mga sample ang lahat ng benta, bayad, presyo at stock sa bawat device ng tindahang ito. Hindi na ito mababawi.",
+  "Changes saved online show on every device of this shop.":
+    "Makikita sa bawat device ng tindahang ito ang mga naka-save online.",
+  "This clears every record on every device of this shop and brings back the samples. No real payments are processed.":
+    "Buburahin nito ang lahat ng tala sa bawat device ng tindahang ito at ibabalik ang mga sample. Walang totoong bayad na pinoproseso.",
+  "Please check": "Pakitingnan",
+  "{name} is {weight} below zero. More was sold than the app had. Count the rice, then add stock.":
+    "Kulang ng {weight} ang {name}. Mas marami ang nabenta kaysa nasa app. Bilangin ang bigas, saka magdagdag ng stock.",
+  "{name} paid {amount} more than the balance. Give it back, or cancel the extra payment.":
+    "Sobra ng {amount} ang bayad ni {name}. Ibalik ito, o kanselahin ang sobrang bayad.",
+  Checked: "Natingnan na",
+  Open: "Buksan",
+  "A sale of {amount} was not added, because its rice is no longer in the records.":
+    "Hindi naidagdag ang bentang {amount}, dahil wala na sa tala ang bigas nito.",
+  "A payment of {amount} from {name} was not added, because the customer is no longer in the records.":
+    "Hindi naidagdag ang bayad na {amount} ni {name}, dahil wala na siya sa tala.",
+  "A stock change of {weight} was not added, because its rice is no longer in the records.":
+    "Hindi naidagdag ang pagbabago sa stock na {weight}, dahil wala na sa tala ang bigas nito.",
+  "A sale of {amount} to {name} was not cancelled, because the customer already paid.":
+    "Hindi nakansela ang bentang {amount} kay {name}, dahil nakabayad na siya.",
+  "{name} was not removed, because there is a new balance.":
+    "Hindi naalis si {name}, dahil may bagong utang.",
+  "{name} was not archived, because its stock changed.":
+    "Hindi na-archive ang {name}, dahil nagbago ang stock nito.",
+  "The new details of {name} were not saved. Check its name and prices.":
+    "Hindi na-save ang bagong detalye ng {name}. Tingnan ang pangalan at presyo nito.",
+  "One change from another device was not saved. Check your latest entries.":
+    "May isang pagbabago mula sa ibang device na hindi na-save. Tingnan ang mga huling entry.",
+  "Both devices added {name}. The second one is now {other}.":
+    "Parehong nagdagdag ng {name} ang dalawang device. {other} na ang pangalawa.",
+  "Something from {day} arrived after that day was closed. Check the closing in Reports.":
+    "May dumating na tala para sa {day} pagkatapos isara ang araw na iyon. Tingnan ang pagsasara sa Ulat.",
+  "Use Phone and Computer Together": "Pagsabayin ang Phone at Computer",
+  "Sign in with the same email on each device. Sales, stock and credit then show on all of them. You can still sell without internet.":
+    "Mag-sign in gamit ang parehong email sa bawat device. Makikita sa lahat ang benta, stock at utang. Makakabenta ka pa rin kahit walang internet.",
+  "Create Account": "Gumawa ng Account",
+  "Sign In": "Mag-sign In",
+  Email: "Email",
+  Password: "Password",
+  "At least 8 characters. Write it down, because you need it on the other device.":
+    "Hindi bababa sa 8 character. Isulat ito, dahil kailangan ito sa kabilang device.",
+  "This device shares records as {email}.":
+    "Kasabay ang mga tala ng device na ito bilang {email}.",
+  "On your other device, open Settings here in the app and choose Sign In with this email.":
+    "Sa kabila mong device, buksan ang Settings ng app at piliin ang Mag-sign In gamit ang email na ito.",
+  "Sign in again so this device can send its records.":
+    "Mag-sign in ulit para maipadala ng device na ito ang mga tala.",
+  "Stop Sharing on This Device": "Itigil ang Pagsabay sa Device na Ito",
+  "The shop stays online and on your other devices. This device goes back to the sample records.":
+    "Mananatili ang tindahan online at sa iba mong device. Babalik sa mga sample ang device na ito.",
+  "Yes, Stop Sharing": "Oo, Itigil",
+  "Put the records of this device online?":
+    "Ilagay online ang mga tala ng device na ito?",
+  "This account has no shop yet. It will start with the {receipts} receipts on this device.":
+    "Wala pang tindahan ang account na ito. Magsisimula ito sa {receipts} resibo ng device na ito.",
+  "Open your shop on this device?": "Buksan ang tindahan mo sa device na ito?",
+  "The records of {shop} will replace the {receipts} receipts on this device. Save a backup file first if you need them.":
+    "Papalitan ng mga tala ng {shop} ang {receipts} resibo sa device na ito. Mag-save muna ng backup file kung kailangan mo ang mga ito.",
+  "Share This Shop": "Ibahagi ang Tindahang Ito",
+  "Open My Shop": "Buksan ang Tindahan Ko",
+  "This device now shares your shop":
+    "Kasabay na ng tindahan mo ang device na ito",
+  "Sharing stopped": "Itinigil ang pagsabay",
+  "Connecting…": "Kumokonekta…",
+  "Could not connect. Try again.": "Hindi makakonekta. Subukan ulit.",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

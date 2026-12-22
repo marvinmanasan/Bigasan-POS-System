@@ -2,6 +2,41 @@
 
 The device saves each change in IndexedDB before showing success. IndexedDB is storage kept by the browser on this device. The production web app also stores its own files so the same browser can reopen it offline after the first successful online load.
 
+## Use the phone and the computer together
+
+One shop can run on several devices. Each device signs in with the same email and password, keeps selling without internet, and shares its records when the connection returns.
+
+### Set it up
+
+1. Run every file in [supabase/migrations](../supabase/migrations) in filename order. The shared shop needs `20261222000000_shared_shop.sql`. That file and `20261221030000_store_records.sql` are safe to run again.
+2. In Supabase, open Authentication and allow email sign-ups. For a demo, turn off **Confirm email**. Otherwise the owner must open a link in an email before the first sign-in.
+3. On the device with the right records, open **Settings**, find **Use Phone and Computer Together**, and choose **Create Account**. Then choose **Share This Shop**.
+4. On the other device, choose **Sign In** with the same email, then **Open My Shop**. The records on that device are replaced, so save a backup file first if they matter.
+5. After the owner's account exists, turn off new sign-ups in Supabase.
+
+Everyone who signs in has the owner's account. Use the owner PIN to keep staff away from prices, profit and cancellations. The PIN is shared by all devices of the shop. A forgotten password has to be changed in the Supabase dashboard.
+
+### How two devices stay equal
+
+Each sale, payment, delivery or edit is saved as one small change. The server gives every change the next number, and each device applies the same changes in the same order. A repeated upload is stored once. An open device looks for new changes every 5 seconds and when it returns to the screen.
+
+A change made without internet already happened at the counter, so it is never refused later:
+
+| What happened                                   | Result                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| Both devices sold the same rice                 | Both sales count. Stock can go below zero, and Home asks for a count.   |
+| A price changed while a device was offline      | The sale keeps the price the customer paid.                             |
+| Both devices collected the same credit          | Both payments count. Home shows the extra amount.                       |
+| Both devices cancelled the same sale            | It is cancelled once.                                                   |
+| Both devices edited one variety                 | Different fields are both kept. For the same field, the later one wins. |
+| Both devices added a variety with one name      | The second gets a number, such as "Malagkit (2)".                       |
+| A sale arrives after its day was closed         | The closing keeps its numbers, and Home asks the owner to check it.     |
+| A change no longer fits, such as a removed rice | It is left out, and Home says so.                                       |
+
+**Restore Demo Data**, **Set Up My Shop** and loading a backup file replace the records on every device. They need the internet. **Stop Sharing on This Device** brings the samples back on that device only.
+
+The sections below describe the older one-device copy. A device uses it until it signs in to a shared shop.
+
 ## Turn on cloud saving
 
 1. Create or choose a Supabase project dedicated to fictional demo data.
@@ -51,7 +86,7 @@ Idle tabs refresh through browser messages and on focus. A tab with a draft or d
 
 ## Limits
 
-- Use one active checkout browser profile. Recovery does not merge devices. Without a previously saved code, a lost anonymous session may be unrecoverable.
+- Without a shared shop, use one active checkout browser profile. Recovery does not merge devices. Without a previously saved code, a lost anonymous session may be unrecoverable.
 - Clearing browser data removes local records and may remove access to the anonymous account. Treat this as a fictional demo and keep the same profile during the presentation.
 - Sync runs while the app is open. A device left offline or closed may have newer records than the cloud copy.
 - The automated store tests exercise IndexedDB and retry behavior using a test uploader. Use the steps above to verify the separate hosted Supabase connection.

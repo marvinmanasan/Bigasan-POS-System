@@ -318,6 +318,8 @@ function EditRice({
   submit: Submit;
 }) {
   const isNew = !rice.id;
+  // Another device can change the variety while this form is open.
+  const [was] = useState(rice);
   const [opening, setOpening] = useState("");
   const initialGrams = fixed(opening || "0", 3);
   const [name, setName] = useState(rice.name);
@@ -369,6 +371,7 @@ function EditRice({
           }
         : {
             type: "edit",
+            was,
             rice: {
               ...rice,
               name: name.trim(),
