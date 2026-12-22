@@ -34,7 +34,28 @@ Older receipts retain a timestamp check. Reversals cannot leave a negative balan
 the demo blocks cancellation when it cannot safely identify how a later payment
 should be reassigned.
 
-Restoring the demo creates five fictional varieties and six sample sales.
+Selling by peso amount keeps the exact pesos and rounds the weight to whole grams.
+₱50 of rice at ₱60/kg weighs 833 g. A variety with a sack price uses it for sacks at
+both retail and wholesale. Otherwise a sack costs its weight times the price per kilo.
+
+The Senior/PWD discount is 5% of the sale, up to ₱125, and needs an ID number. That is
+the weekly limit for basic goods in the DTI-DA-DOE joint order of 2024. The app cannot
+see discounts used in other shops. Confirm the current rule before real use.
+
+A delivery with a cost updates the cost per kilo to the weighted average of the old and
+new stock. 100 kg at ₱50 plus 50 kg at ₱52 becomes ₱50.67. Old receipts keep the cost
+they were sold with.
+
+Expected cash is the starting cash plus cash received, minus expenses and minus
+deliveries paid from the drawer. A cash sale cancelled on a later day is a refund on
+that later day. A cancelled payment or expense was a typing mistake, so it leaves its
+original day. Cancelling a payment adds a negative entry that points to it, because
+uploaded payments are never edited.
+
+A removed customer is hidden from the lists. Receipts keep the name. Using the name
+again brings the customer back.
+
+Restoring the demo creates five fictional varieties and twelve sample sales.
 Three sales use today's date in Philippine time, with timestamps capped at
 the reset time. Earlier records include Mang Tony's ₱450 installment.
 Dinorado starts at 100 kg, Sinandomeng at 12 kg, and Aling Nena owes ₱0.

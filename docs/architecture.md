@@ -16,6 +16,11 @@ For example, selling two gantang moves Dinorado from 100 kg to 95.5 kg. Uploadin
 | src/ledger.ts       | Pure calculation and validation functions, fictional opening records        |
 | src/format.ts       | Peso display, kilograms and Manila day boundaries                           |
 | src/store.ts        | IndexedDB transactions, subscriptions, anonymous authentication and uploads |
+| src/Reports.tsx     | Sales, profit, expenses, day closings and CSV export                        |
+| src/Settings.tsx    | Store details, PIN, language, first screen, backup file and shop setup      |
+| src/file.ts         | Backup file format, without the PIN                                         |
+| src/i18n.ts         | Filipino phrases and translated error messages                              |
+| .github/workflows   | Lint, format, unit, build and browser checks on every pull request          |
 | supabase/migrations | PostgreSQL owner policies and versioned write function                      |
 | vite.config.ts      | React, Tailwind, PWA manifest and service worker file caching               |
 | public              | Original rice-field illustration, logo and install icons                    |
@@ -49,4 +54,4 @@ The [project history](history.md) links the milestones and checks.
 
 ## Release 0.1.0
 
-Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, printer support, supplier costs and cross-device synchronization remain outside scope.
+Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, direct printer support and cross-device synchronization remain outside scope.

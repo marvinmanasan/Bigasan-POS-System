@@ -12,11 +12,24 @@ npm.cmd run e2e
 Remove-Item Env:LIVE_SYNC
 ```
 
-With LIVE_SYNC unset, 16 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the three tagged cases use port 4173 and the other 14 remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
+With LIVE_SYNC unset, 31 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the tagged cases use port 4173 and the others remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
 
 The test opens isolated browser profiles. Its restore and failed-save tests affect only those new profiles. A configured cloud run leaves test accounts and their fictional snapshots in the project. Without LIVE_SYNC, the browser test still exercises offline reopening but skips assertions against the hosted database.
 
-## Results
+## Latest results
+
+Checked on Linux with Chromium on 22 December 2026. The hosted Supabase cases were not run for this release.
+
+| Scope                              | Observed                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| TypeScript, ESLint, Prettier, Vite | Passed                                                                                                             |
+| Vitest                             | 57 tests passed                                                                                                    |
+| Browser                            | 31 passed, 1 hosted case skipped                                                                                   |
+| Accessibility                      | axe WCAG 2 A and AA rules found no violations on the main screens at 1280, 820 and 390 px, in English and Filipino |
+
+GitHub runs the same checks, without the hosted case, on every pull request.
+
+## Earlier results
 
 | Scope                    | Observed                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -51,6 +64,7 @@ T31–T38 include both automated and manual checks. With the preview running, us
 | Activity      | [Desktop](screens/activity-1366.png)      | [Mobile](screens/activity-390.png)                                       |
 | Credit        | [Desktop](screens/credit-1366.png)        | [Mobile](screens/credit-390.png)                                         |
 | Sales history | [Desktop](screens/sales-history-1366.png) | [Mobile](screens/sales-history-390.png)                                  |
+| Reports       | [Desktop](screens/reports-1366.png)       | [Mobile](screens/reports-390.png)                                        |
 | Settings      | [Desktop](screens/settings-1366.png)      | [Mobile](screens/settings-390.png)                                       |
 
 The first phone review found a split rice name, a crowded quantity control and a wrapped sack weight. The revised layout removes repeated decorative icons, groups the dashboard totals, labels Edit explicitly and reserves checkout space for the total and payment action. The style sheet uses shared shadow levels for controls, panels, actions and dialogs. Touch and keyboard feedback stays short. Reduced-motion preferences disable animations.

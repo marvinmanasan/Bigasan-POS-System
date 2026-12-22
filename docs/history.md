@@ -28,6 +28,12 @@ All seven follow-up findings have code and test coverage. Cloud sign-in pauses a
 
 See the [verification record](verification.md) for test commands, screenshot gallery and limits. Existing shop records require no reset or new SQL migration for these changes. Finish any open sale before refreshing the installed app. Close all old app windows, reopen online and verify the Stock search field appears.
 
+## 6. Demo ready for the owner
+
+A full review of the business and the software led to this release. Number keys no longer change the chosen rice while typing a quantity. Close Today counts refunds and deliveries paid from the drawer. The PIN hides cost and profit on every screen and locks by itself. Deliveries average the cost instead of replacing it. Every error message has a Filipino version, checked by a test.
+
+New for the shop: selling by peso amount, sack prices, the Senior/PWD discount, wallet down payments, cancelling a wrong payment, expense or closing, removing a customer, a backup file and a setup form for the owner's own rice. Checkout shows three steps that turn into checks, larger text, a larger total and change, and level bars for stock, credit limits and sales. Motion stays under half a second and turns off with the reduced-motion setting.
+
 ## What remains outside this demo
 
 Physical Android installation and a timed first-time cashier trial remain pending. Before use with real customers, address staff access, privacy, receipt requirements, device loss and reconciliation of competing sales. Additional branches and simultaneous checkout devices require a different stock ownership model. The demo takes no real payments.
