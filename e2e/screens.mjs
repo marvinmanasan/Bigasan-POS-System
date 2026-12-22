@@ -7,7 +7,7 @@ try {
   await p.getByText("Store Overview").waitFor({ timeout: 6000 });
   await p.evaluate(() => document.fonts.ready);
   await p
-    .getByText(/All saved|Cloud not set up|Will retry|Cloud busy/)
+    .getByText(/All saved|Saved on this device|Will retry|Cloud busy/)
     .waitFor({ timeout: 20000 });
   console.log(await p.locator(".status").innerText());
   async function capture(name) {
@@ -39,6 +39,7 @@ try {
     "Stock",
     "Credit",
     "Sales History",
+    "Reports",
     "Settings",
     "Sell Rice",
   ]) {

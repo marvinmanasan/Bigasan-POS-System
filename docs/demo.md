@@ -16,7 +16,7 @@ On mobile, tap **Payment** to jump to the payment fields. The bottom action beco
 
 ## Optional checkout and stock tour
 
-Quantity starts empty. Type a value or tap **½**, **1**, **2**, **5** or **10** to set it. Tapping twice does not add up. The minus and plus beside the field change it by one. On a laptop, number keys 1 to 9 pick a rice and Enter completes a ready sale. **Help** in the header opens a short guide in English or Filipino. Choose **Show Keypad**, then tap Quantity or Cash received. **Done** closes the pad for now. **Hide Keypad** turns it off in this browser. If a correction changes the total after choosing Exact amount, confirm the new amount before completing the sale. For cash, **Exact amount**, **₱500** and **₱1,000** set the full amount received.
+Quantity starts empty. Type a value or tap **½**, **1**, **2**, **5** or **10** to set it. Tapping twice does not add up. The minus and plus beside the field change it by one. On a laptop, number keys 1 to 9 pick a rice, then type its quantity, and Enter completes a ready sale. **Help** in the header opens a short guide in English or Filipino. Choose **Show Keypad**, then tap Quantity or Cash received. **Done** closes the pad for now. **Hide Keypad** turns it off in this browser. If a correction changes the total after choosing Exact amount, confirm the new amount before completing the sale. For cash, **Exact amount**, **₱100**, **₱200**, **₱500** and **₱1,000** set the full amount received.
 
 After the timed pitch, open **Stock** and choose **Add Rice Variety**. Try Malagkit at ₱70 retail and ₱62 wholesale per kilo. Set a 10 kg sack and zero opening stock. Use **Add Stock** for one sack. Use **Remove Stock** for two gantang with the reason “Damaged sack”. Check the 5.5 kg remaining before confirming. Open **Activity** to see the adjustment. Only record an actual stock loss or correction here. Use Sell Rice for customer purchases.
 
@@ -28,8 +28,10 @@ To fix a digit, select it and tap its replacement. Backspace removes selected di
 2. **Sell Rice**, two kilos of Dinorado, choose **GCash** and type a reference number. Choose **Add discount** and enter 20. The receipt shows ₱100, the reference and the store name. Choose **Print** to show the receipt layout.
 3. **Sell Rice** on **Credit** for Aling Nena with a ₱50 down payment. The receipt shows the down payment and the amount added to credit. Choose **Undo Sale** within 60 seconds to show how a mistake is fixed.
 4. **Credit** marks Mang Tony as overdue. Open him to show his phone, limit and payment history.
-5. **Reports** shows gross profit, expenses, net profit and best sellers. Choose **Close Today**, enter the counted cash and show the shortage or overage.
-6. **Settings**, set PIN 2468, then try Cancel Sale from History. The PIN is needed. Switch the language to **Filipino**.
+5. **Sell Rice**, choose **Peso** and tap **50**. The weight follows the amount, as when a customer asks for ₱50 worth.
+6. **Reports** shows gross profit, expenses, net profit and best sellers. Two sample closings show a balanced day and a ₱20 shortage. Choose **Close Today**, enter the counted cash and show the difference.
+7. **Settings**, set PIN 2468, then open Home and Reports. Profit is hidden until the PIN is entered. Switch the language to **Filipino**.
+8. When the owner wants to try it, choose **Set Up My Shop** in Settings and type their own rice and prices. Choose **Restore Demo Data** before the next demonstration.
 
 ## Short pitch
 
@@ -45,6 +47,6 @@ To fix a digit, select it and tap its replacement. Backspace removes selected di
 
 - **New delivery** — In Stock choose Add Stock beside the right variety. Pick a unit and quantity. Check the new weight before confirming.
 - **Change a sack size or price** — Choose Edit in Stock. Review both per-kilo prices, sack weight and low-stock warning. Save Changes. Existing receipts keep their original values.
-- **Correct a mistake** — Open History, select a receipt, choose Cancel Sale and confirm. Record a replacement if needed. A later payment can block credit cancellation to protect the customer's balance.
+- **Correct a mistake** — Open History, select a receipt, choose Cancel Sale and confirm. Cancel a wrong payment in the customer's Payment History, and a wrong expense or closing in Reports. Correct a wrong delivery with Edit for the cost and Remove Stock for the weight. Record a replacement if needed. A later payment can block credit cancellation to protect the customer's balance.
 - **Collect the rest** — In Credit choose the customer, Pay Full Balance and Record Payment. Check the dated payment history.
 - **Trouble saving** — Keep the browser open. If an online upload fails, reconnect and use Settings, Try Again. If local saving fails, verify History before retrying. Never clear site data to fix a connection problem.
