@@ -153,7 +153,7 @@
   line-height: 1.3;
 }
 .co-variety-info > span {
-  font-size: 0.88rem;
+  font-size: 0.94rem;
   color: var(--co-green);
   font-weight: 650;
 }
@@ -173,9 +173,38 @@
 }
 .co-measure {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 22px;
+  gap: 8px;
+  margin-top: 12px;
+}
+.co-step-title {
+  margin-top: 24px;
+}
+.co-card h2:has(.co-step) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Where the sale stands: each number turns into a check when it is done. */
+.co-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--co-pale);
+  color: var(--co-green);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  transition: background-color 0.2s var(--ease);
+}
+.co-step.done {
+  background: var(--co-green);
+  color: #fff;
+}
+.co-step.done svg {
+  stroke-width: 3;
+  animation: confirm-choice 0.18s var(--ease);
 }
 .co-field {
   display: grid;
@@ -195,7 +224,7 @@
 }
 .co-unit-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .co-quick button,
@@ -318,10 +347,17 @@
   font-weight: 700;
 }
 .co-total strong {
-  font-size: clamp(1.55rem, 2.4vw, 2.2rem);
+  font-size: clamp(1.8rem, 2.7vw, 2.5rem);
   line-height: 1.2;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+  transform-origin: right center;
+  animation: total-changed 0.22s var(--ease);
+}
+@keyframes total-changed {
+  from {
+    transform: scale(1.06);
+  }
 }
 .co-payment {
   display: grid;
@@ -366,12 +402,14 @@
   padding-right: 36px;
 }
 .co-quick {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
+.co-quick button:first-child {
+  grid-column: 1 / -1;
+}
 .co-quick button {
-  flex: 1;
   font-size: 0.92rem;
   white-space: nowrap;
   padding: 4px 8px;
@@ -468,21 +506,10 @@
   .co-layout {
     gap: 16px;
   }
-  .co-measure {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .co-stepper {
-    max-width: 200px;
-  }
 }
 @media (max-width: 860px) {
   .co-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .co-measure {
-    gap: 14px;
-    grid-template-columns: minmax(0, 1fr) minmax(125px, 0.72fr);
   }
 }
 @media (max-width: 440px) {
@@ -503,9 +530,8 @@
   .co-variety-info strong {
     font-size: 0.94rem;
   }
-  .co-measure {
-    grid-template-columns: 1fr;
-    gap: 5px;
+  .co-unit {
+    font-size: 0.92rem;
   }
 }
 .co-dialog {
@@ -527,20 +553,6 @@
   background: #dcefe1;
   color: #104a36;
   border-color: #145c43;
-}
-@media (min-width: 1001px) and (max-height: 820px) {
-  main:has(.co-page) .top {
-    min-height: 65px;
-  }
-  .co-header {
-    margin-bottom: 14px;
-  }
-  .co-card {
-    padding: 17px;
-  }
-  .co-header h1 {
-    font-size: 32px;
-  }
 }
 @media (max-width: 860px) {
   body:has(.co-page) nav {
@@ -611,6 +623,16 @@
   top: auto;
   bottom: 10px;
   right: 12px;
+}
+@media (hover: hover) and (min-width: 761px) {
+  .co-variety:last-child:nth-child(odd) {
+    padding-right: 44px;
+  }
+}
+.co-variety:last-child:nth-child(odd) .co-key {
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
 }
 .co-complete:not(:disabled) {
   box-shadow: var(--action-shadow);
@@ -779,18 +801,50 @@
     display: none;
   }
 }
-.co-low {
+.co-page .co-low {
   color: #9a5b00;
   font-weight: 650;
 }
 .co-discount {
   margin-top: 12px;
 }
-.co-discount-link {
-  margin: 10px 0 2px;
+.co-discount-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin: 6px 0 2px;
 }
-.co-discount-link:disabled {
-  opacity: 0.5;
+.co-link:disabled {
+  opacity: 0.55;
+  text-decoration: none;
+}
+.co-discount input:not(.co-cash-input input) {
+  width: 100%;
+}
+.co-down-methods {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* The change is what the cashier reads next, so it is the largest number
+   after the total. */
+.co-change-due {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f4f6f1;
+  transition: background-color 0.2s var(--ease);
+}
+.co-change-due.co-enough {
+  background: var(--co-pale);
+}
+.co-change-due.co-short {
+  background: #fff2d4;
+}
+.co-change-due strong {
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+.co-result {
+  color: var(--co-green);
+  font-weight: 700;
 }
 
 .co-badge {
@@ -806,7 +860,16 @@
   white-space: nowrap;
 }
 .co-quantity-shortcuts {
-  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+/* The amount box and its shortcuts share a row when there is room. */
+@media (min-width: 1100px) {
+  .co-field:has(> .co-stepper) {
+    grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
+  }
+  .co-field:has(> .co-stepper) > :is(label, .co-help) {
+    grid-column: 1 / -1;
+  }
 }
 .co-quantity-shortcuts button[aria-pressed="true"] {
   background: #dcefe1;
@@ -836,4 +899,65 @@
 .co-blocker {
   margin-top: 8px;
   text-align: center;
+}
+/* Short laptop screens: tighter, so the whole sale fits. */
+@media (min-width: 1001px) and (max-height: 820px) {
+  main:has(.co-page) .top {
+    min-height: 65px;
+  }
+  .co-header {
+    margin-bottom: 14px;
+  }
+  .co-card {
+    padding: 14px 17px;
+  }
+  .co-card-top {
+    margin-bottom: 10px;
+  }
+  .co-variety {
+    min-height: 0;
+    padding-block: 8px;
+  }
+  .co-step-title {
+    margin-top: 14px;
+  }
+  .co-measure {
+    margin-top: 6px;
+    gap: 2px;
+  }
+  .co-payment {
+    gap: 10px;
+    margin-top: 0;
+  }
+  .co-total {
+    padding-block: 6px;
+  }
+  .co-lines {
+    margin-bottom: 0;
+  }
+  .co-discount-links {
+    margin: 0;
+  }
+  /* One row of quick cash, so Complete Sale stays on a small laptop. */
+  .co-page .co-quick {
+    grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr));
+  }
+  .co-page .co-quick button {
+    padding-inline: 2px;
+    font-size: 0.84rem;
+  }
+  .co-page .co-quick button:first-child {
+    grid-column: auto;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .co-header h1 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 375px) {
+  .co-page .co-unit {
+    padding-inline: 0;
+    font-size: 0.84rem;
+  }
 }
