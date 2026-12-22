@@ -252,11 +252,7 @@ const fil: Record<string, string> = {
   "Gross profit minus expenses": "Tubo bawas gastos",
   "Daily Sales": "Benta Kada Araw",
   Payments: "Mga Bayad",
-  "Added to customer balances": "Idinagdag sa utang ng customer",
-  "Includes credit down payments": "Kasama ang paunang bayad",
-  "E-wallet": "E-wallet",
   "Credit collected": "Nasingil na utang",
-  "Installments received": "Mga hulog na natanggap",
   "Discounts given": "Mga discount",
   "Best Sellers": "Pinakamabenta",
   sold: "nabenta",
@@ -784,6 +780,52 @@ const fil: Record<string, string> = {
   "Unexpected cloud version.": "Hindi inaasahang bersyon ng online copy.",
   "Missing local records.": "Walang nakitang tala sa device na ito.",
   "Unexpected backup revision": "Hindi inaasahang bersyon ng backup",
+  "How Customers Paid": "Paano Nagbayad ang mga Customer",
+  "Where the Money Went": "Saan Napunta ang Pera",
+  "Add the cost of your rice in Stock to see this.":
+    "Ilagay ang puhunan ng bigas sa Stock para makita ito.",
+  "You spent {amount} more than you sold.":
+    "Mas malaki ng {amount} ang nagastos kaysa sa benta.",
+  "From every ₱100 you sell, you keep {amount}.":
+    "Sa bawat ₱100 na benta, {amount} ang natitira sa iyo.",
+  "Paid for rice": "Puhunan sa bigas",
+  "Left for you": "Natira sa iyo",
+  "{n} sales are not counted because their rice has no cost.":
+    "{n} benta ang hindi kasama dahil walang puhunan ang bigas.",
+  "{name} earns you the most.": "{name} ang may pinakamalaking tubo.",
+  "{name} brings in the most sales.": "{name} ang may pinakamalaking benta.",
+  "Rank by": "Ayusin ayon sa",
+  "No cost yet": "Wala pang puhunan",
+  "Busy Times": "Oras na Maraming Customer",
+  "Shows after two weeks of sales.":
+    "Lalabas ito pagkatapos ng dalawang linggong benta.",
+  "Busiest: {day}, {time}.": "Pinakamaraming customer: {day}, {time}.",
+  Busy: "Marami",
+  Normal: "Katamtaman",
+  Quiet: "Kaunti",
+  "{day}, {time}: {n} sales in the last {weeks} weeks.":
+    "{day}, {time}: {n} benta sa huling {weeks} linggo.",
+  "How Long Stock Lasts": "Ilang Araw Tatagal ang Stock",
+  "less than 1 day": "wala pang 1 araw",
+  "about {time}": "mga {time}",
+  "{name} is out of stock.": "Ubos na ang {name}.",
+  "{name} runs out first, in {time}.":
+    "Unang mauubos ang {name}, sa loob ng {time}.",
+  "No rice runs out this week.": "Walang bigas na mauubos ngayong linggo.",
+  "Order now": "Umorder na",
+  "Order soon": "Malapit nang umorder",
+  "No recent sales": "Walang bagong benta",
+  "Based on how fast each rice sold in the last 4 weeks.":
+    "Batay sa bilis ng benta ng bawat bigas sa huling 4 na linggo.",
+  "{amount} more than {period}.": "Mas mataas ng {amount} kaysa {period}.",
+  "{amount} less than {period}.": "Mas mababa ng {amount} kaysa {period}.",
+  "Same as {period}.": "Kapareho ng {period}.",
+  "yesterday at this time": "kahapon sa ganitong oras",
+  "the 7 days before": "sa naunang 7 araw",
+  "the 30 days before": "sa naunang 30 araw",
+  "the same days last month": "sa parehong mga araw noong nakaraang buwan",
+  Now: "Ngayon",
+  Before: "Dati",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

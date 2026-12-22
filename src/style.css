@@ -1303,6 +1303,259 @@ dialog[open] {
 .chart-col.on .chart-bar {
   background: var(--green);
 }
+.chart-pair {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.chart-col .chart-bar.before {
+  background: #c3ccc4;
+}
+
+/* Report charts: a plain sentence first, then the picture. */
+.columns.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.finding {
+  margin: 0 0 10px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--green);
+}
+.finding.warn {
+  color: #98550a;
+}
+.chart-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+.swatch.now {
+  background: #8fc3a2;
+}
+.swatch.before {
+  background: #c3ccc4;
+}
+.heat-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.heat-key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bar-rows {
+  display: grid;
+  gap: 14px;
+}
+/* The money chart is short, so its rows share the height of its panel. */
+.insight {
+  display: flex;
+  flex-direction: column;
+}
+.bar-rows.spread {
+  flex: 1;
+  align-content: space-evenly;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 5px 12px;
+}
+.bar-name small {
+  display: block;
+  color: var(--muted);
+}
+.bar-track {
+  grid-column: 1 / -1;
+  height: 14px;
+  border-radius: 7px;
+  background: #edf1ec;
+  overflow: hidden;
+}
+.bar-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #8fc3a2;
+  transition: width 0.25s var(--ease);
+}
+.bar-row.best .bar-track > span {
+  background: var(--green);
+}
+.bar-row.cost .bar-track > span {
+  background: #d9a27a;
+}
+.bar-row.soon .bar-track > span {
+  background: #d18a1f;
+}
+.bar-row.now .bar-track > span {
+  background: #c0452c;
+}
+.bar-row.soon small,
+.bar-row.now small {
+  color: #7d4508;
+  font-weight: 650;
+}
+.bar-row.now small {
+  color: #a13622;
+}
+.rank-by {
+  margin-bottom: 14px;
+}
+.donut-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+.donut {
+  position: relative;
+  width: 180px;
+  margin-inline: auto;
+}
+.donut svg {
+  display: block;
+  width: 100%;
+}
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.donut-center b {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.slice {
+  fill: none;
+  stroke-width: 6;
+  cursor: pointer;
+  transition: stroke-width 0.16s var(--ease);
+  pointer-events: stroke;
+}
+.slice.on {
+  stroke-width: 8;
+}
+.slice.cash {
+  stroke: #145c43;
+}
+.slice.gcash {
+  stroke: #3b7fc4;
+}
+.slice.maya {
+  stroke: #86c39c;
+}
+.slice.credit {
+  stroke: #d18a1f;
+}
+.swatch.cash {
+  background: #145c43;
+}
+.swatch.gcash {
+  background: #3b7fc4;
+}
+.swatch.maya {
+  background: #86c39c;
+}
+.swatch.credit {
+  background: #d18a1f;
+}
+.donut-keys {
+  flex: 1 1 230px;
+}
+.donut-keys button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+.donut-keys button:hover,
+.donut-keys button[aria-pressed="true"] {
+  background: #f0f5ef;
+}
+.paid-facts {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.paid-facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px;
+}
+.heat {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin-top: 6px;
+}
+.heat thead td {
+  width: 3.1em;
+}
+.heat th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.heat tbody th {
+  text-align: left;
+}
+.heat td {
+  padding: 0;
+}
+.heat td button {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.heat td button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #d18a1f;
+}
+.heat-busy {
+  background: #145c43;
+  color: white;
+}
+.heat-normal {
+  background: #93c9a6;
+  color: #10352a;
+}
+.heat-quiet {
+  background: #e0eee2;
+  color: #2c4a3c;
+}
+.heat-none {
+  background: #f6f8f5;
+  color: #5f7067;
+}
 .chart-label {
   position: absolute;
   bottom: 2px;
@@ -1477,6 +1730,11 @@ dialog[open] {
   }
   .history-filters > input {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .columns.even {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 560px) {

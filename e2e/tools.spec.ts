@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
+import { seed } from "../src/ledger";
+
+/** Receipts in the fictional starting records. */
+const samples = seed().sales.length;
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -62,7 +66,9 @@ test("the PIN hides profit and cost until unlocked, then locks", async ({
   // Setting the PIN does not unlock the owner view.
   await expect(page.locator(".stats")).not.toContainText("profit");
   await nav(page, "Reports");
-  await expect(page.getByText(/Profit ₱/)).toHaveCount(0);
+  const money = page.locator(".insight", { hasText: "Where the Money Went" });
+  await expect(money).not.toContainText("₱");
+  await expect(page.getByText("earns you the most")).toHaveCount(0);
   await button(page, "Show with PIN").first().click();
   await unlock(page);
   await expect(page.locator(".stats")).toContainText("Gross profit minus");
@@ -97,7 +103,9 @@ test("a date filter shows older sales and Home clears it", async ({ page }) => {
     "aria-pressed",
     "true",
   );
-  await expect(page.getByText(/^12 receipts/)).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`^${samples} receipts`)),
+  ).toBeVisible();
   await button(page, "Today").click();
   await expect(page.getByText(/^3 receipts/)).toBeVisible();
 });
@@ -124,7 +132,7 @@ test("a backup file restores the records it holds", async ({ page }) => {
   });
   await expect(page.getByRole("alert")).toContainText("not a complete");
   await picker.setInputFiles(file);
-  await expect(page.locator(".notice")).toContainText("12 receipts");
+  await expect(page.locator(".notice")).toContainText(`${samples} receipts`);
   await button(page, "Replace Records").click();
   await expect(page.locator(".sell")).toBeVisible();
   await nav(page, "Reports");
