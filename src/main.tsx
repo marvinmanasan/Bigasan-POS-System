@@ -33,7 +33,7 @@ import {
   UserPlus,
   CircleHelp,
 } from "lucide-react";
-import "@fontsource-variable/dm-sans/index.css";
+import "./fonts/fonts.css";
 import "./style.css";
 import { summarize } from "./summary";
 import {
