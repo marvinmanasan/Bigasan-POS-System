@@ -39,7 +39,10 @@ test("GCash sale with a discount prints the store details", async ({
   const gcash = seed().sales.filter((s) => s.method === "GCash").length;
   await nav(page, "Sales History");
   await button(page, "All Sales").click();
-  await page.getByLabel("Payment").selectOption("GCash");
+  await page
+    .getByRole("group", { name: "Show by payment" })
+    .getByRole("button", { name: /^GCash/ })
+    .click();
   await expect(
     page.getByText(new RegExp(`^${gcash + 1} receipts`)),
   ).toBeVisible();

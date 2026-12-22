@@ -39,7 +39,7 @@ function phrases(node: ts.Expression | undefined): string[] {
 }
 
 // Text that stays the same in both languages.
-const fixed = [/^Bigasan$/, /^POS$/, /^\/ ?kg$/, /^Salamat po!$/];
+const fixed = [/^Bigasan$/, /^POS$/, /^Excel$/, /^\/ ?kg$/, /^Salamat po!$/];
 const labelled = ["aria-label", "placeholder", "title", "alt"];
 
 function scan() {

@@ -32,7 +32,7 @@ After the timed pitch, open **Stock** and choose **Add Rice Variety**. Try Malag
 
 To fix a digit, select it and tap its replacement. Backspace removes selected digits or the digit before the cursor. Add Another Rice moves keyboard focus to the first available variety. In Stock, type Malagkit in **Find rice** to find the adjustment under Activity. Switching tabs clears the search.
 
-## Owner tour (three minutes)
+## Owner tour (four minutes)
 
 1. **Home** shows today's profit under Sales Today and a seven-day sales chart. Sinandomeng shows "reorder 1 sack".
 2. **Sell Rice**, two kilos of Dinorado, choose **GCash** and type a reference number. Choose **Add discount** and enter 20. The receipt shows ₱100, the reference and the store name. Choose **Print** to show the receipt layout.
@@ -40,8 +40,9 @@ To fix a digit, select it and tap its replacement. Backspace removes selected di
 4. **Credit** marks Mang Tony as overdue. Open him to show his phone, limit and payment history.
 5. **Sell Rice**, choose **Peso** and tap **50**. The weight follows the amount, as when a customer asks for ₱50 worth.
 6. **Reports** shows six charts, each with its finding in one sentence. Read them aloud: sales against last week, how customers paid, what is left from every ₱100, which rice earns the most, the busiest day and time, and which rice runs out first. Tap a payment type or a time box to see its number. Two sample closings show a balanced day and a ₱20 shortage. Choose **Close Today**, enter the counted cash and show the difference.
-7. **Settings**, set PIN 2468, then open Home and Reports. Profit is hidden until the PIN is entered. Switch the language to **Filipino**.
-8. When the owner wants to try it, choose **Set Up My Shop** in Settings and type their own rice and prices. Choose **Restore Demo Data** before the next demonstration.
+7. **Sales History**, choose **Last 7 Days**. Each day has its own total. Tap **Credit** to see only the credit sales, then tap a sale to print it again, open the customer's credit or cancel it.
+8. **Settings**, set PIN 2468, then open Home and Reports. Profit is hidden until the PIN is entered. Switch the language to **Filipino**.
+9. When the owner wants to try it, choose **Set Up My Shop** in Settings and type their own rice and prices. Choose **Restore Demo Data** before the next demonstration.
 
 ## Short pitch
 

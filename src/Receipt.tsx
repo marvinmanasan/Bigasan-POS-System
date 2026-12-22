@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Printer, Share2, Undo2 } from "lucide-react";
+import {
+  Ban,
+  CheckCircle2,
+  Printer,
+  Share2,
+  Undo2,
+  UsersRound,
+} from "lucide-react";
 import { kg, money, stamp } from "./format";
 import { t, tr, unitText } from "./i18n";
 import type { Line, Sale, Shop } from "./ledger";
@@ -70,6 +77,8 @@ export default function Receipt({
   shop,
   go,
   cancel,
+  credit,
+  pin,
   undo,
   notify,
 }: {
@@ -77,6 +86,10 @@ export default function Receipt({
   shop?: Shop;
   go: () => void;
   cancel: () => void;
+  /** Opens the credit account of the customer. */
+  credit?: () => void;
+  /** The owner PIN is asked before a cancel. */
+  pin: boolean;
   undo?: () => void;
   notify: (message: string) => void;
 }) {
@@ -173,18 +186,32 @@ export default function Receipt({
           </div>
         </>
       )}
-      {s.voidedAt && (
-        <p>
-          {t("Cancelled")} {stamp(s.voidedAt)}
+      {s.voided && (
+        <p className="receipt-cancelled">
+          <Ban size={18} aria-hidden="true" />
+          <span>
+            <strong>
+              {t("Cancelled")}
+              {s.voidedAt ? ` ${stamp(s.voidedAt)}` : ""}
+            </strong>{" "}
+            {t("The rice went back to stock. This sale is not counted.")}
+          </span>
         </p>
       )}
       {shop?.footer && <p className="receipt-footer">{shop.footer}</p>}
       <p className="sub">{t("Demo only · Not an official receipt")}</p>
-      <button className="btn primary wide no-print" onClick={go}>
-        {t("New Sale")}
-      </button>
+      {/* A new sale leads to the next customer. An old receipt was opened to be
+          printed or fixed. */}
+      {undo && (
+        <button className="btn primary wide no-print" onClick={go}>
+          {t("New Sale")}
+        </button>
+      )}
       <div className="receipt-tools no-print">
-        <button className="btn secondary" onClick={() => window.print()}>
+        <button
+          className={"btn " + (undo ? "secondary" : "primary")}
+          onClick={() => window.print()}
+        >
           <Printer size={18} />
           {t("Print")}
         </button>
@@ -192,6 +219,12 @@ export default function Receipt({
           <Share2 size={18} />
           {t("Share")}
         </button>
+        {!undo && credit && !s.voided && (
+          <button className="btn secondary wide" onClick={credit}>
+            <UsersRound size={18} />
+            {tr("See credit of {name}", { name: s.customer! })}
+          </button>
+        )}
       </div>
       {canUndo ? (
         <div className="receipt-undo no-print">
@@ -207,9 +240,21 @@ export default function Receipt({
         </div>
       ) : (
         !s.voided && (
-          <button className="link-danger no-print" onClick={cancel}>
-            {t("Cancel Sale")}
-          </button>
+          <div className="receipt-fix no-print">
+            <div>
+              <strong>{t("Wrong sale?")}</strong>
+              <p>
+                {t(
+                  "Cancel it to return the rice to stock and take the amount off your sales.",
+                )}
+                {pin && " " + t("This needs the owner PIN.")}
+              </p>
+            </div>
+            <button className="btn danger" onClick={cancel}>
+              <Ban size={18} />
+              {t("Cancel Sale")}
+            </button>
+          </div>
         )
       )}
     </div>
