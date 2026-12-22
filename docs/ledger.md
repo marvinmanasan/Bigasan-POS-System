@@ -55,13 +55,30 @@ uploaded payments are never edited.
 A removed customer is hidden from the lists. Receipts keep the name. Using the name
 again brings the customer back.
 
-Restoring the demo creates five fictional varieties and twelve sample sales.
+Restoring the demo creates five fictional varieties, twelve sample sales and about nine
+weeks of generated sales, deliveries and expenses before today (`src/demoHistory.ts`).
+The generated records are the same for the same date. Weekends are busier.
 Three sales use today's date in Philippine time, with timestamps capped at
 the reset time. Earlier records include Mang Tony's ₱450 installment.
-Dinorado starts at 100 kg, Sinandomeng at 12 kg, and Aling Nena owes ₱0.
+Dinorado ends the history at 100 kg, Sinandomeng at 12 kg, and Aling Nena owes ₱0.
 Mang Tony owes ₱900, and Ate Liza owes ₱520. The dates advance with each
-reset while the opening stock, balances, and amounts stay the same.
+reset while the current stock and balances stay the same.
 
 The [ledger tests](../src/ledger.test.ts) cover conversion, price, change, stock,
 receipt snapshots, installments, and cancellations. The UI and database tests
 cover persistence, retry, and duplicate submission.
+
+## Report charts
+
+The charts use saved records only. `src/reportData.ts` holds the calculations.
+
+- **Daily sales** compares the chosen days with the days just before, or with the same
+  dates last month. Today is not over, so the last earlier day counts up to the same time.
+- **Where the money went** starts from sales with a known rice cost. Sales without a cost
+  are left out and counted in a note.
+- **Busy times** counts sales by weekday and three-hour block over the last two to four
+  whole weeks, without today. More than two thirds of the busiest block is Busy, more
+  than one third is Normal.
+- **How long stock lasts** divides the stock by the average kilos sold per day over the
+  last 28 days. Three days or less says Order now. Less than seven says Order soon.
+- Busy times and stock wait for two weeks of sales. The PIN hides every profit figure.

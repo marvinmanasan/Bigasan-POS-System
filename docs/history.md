@@ -34,6 +34,10 @@ A full review of the business and the software led to this release. Number keys 
 
 New for the shop: selling by peso amount, sack prices, the Senior/PWD discount, wallet down payments, cancelling a wrong payment, expense or closing, removing a customer, a backup file and a setup form for the owner's own rice. Checkout shows three steps that turn into checks, larger text, a larger total and change, and level bars for stock, credit limits and sales. Motion stays under half a second and turns off with the reduced-motion setting.
 
+## 7. Charts the owner can read
+
+Reports gained six charts drawn in the app's own code, so they work offline without a chart library. Each starts with the finding as a plain sentence in English or Filipino. The money chart lists sales, rice cost, expenses and what is left as simple bars instead of a waterfall. The busy times heatmap uses three named levels, a number in every box and a tap to read one box in words. The sample shop now has about nine weeks of fictional sales, so every chart has data.
+
 ## What remains outside this demo
 
 Physical Android installation and a timed first-time cashier trial remain pending. Before use with real customers, address staff access, privacy, receipt requirements, device loss and reconciliation of competing sales. Additional branches and simultaneous checkout devices require a different stock ownership model. The demo takes no real payments.
