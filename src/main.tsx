@@ -71,6 +71,7 @@ import { lastDays, dailySales, stockDays } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
+import Notices from "./Notices";
 import ShopSetup from "./ShopSetup";
 import { days as dayText, explain, salesCount, t, tr } from "./i18n";
 
@@ -251,7 +252,10 @@ function Dialog({
 }
 
 function App() {
-  const { state, status, error } = useSyncExternalStore(subscribe, getSnapshot);
+  const { state, status, error, email } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+  );
   const [page, setPage] = useState<Page>(startPage);
   const [modal, show] = useState<Modal | null>(null);
   const [notice, notify] = useState("");
@@ -360,14 +364,14 @@ function App() {
     setBusy(true);
     fail("");
     try {
-      if (action) await dispatch(action);
+      let id = "";
+      if (action) id = await dispatch(action);
       else await resetDemo();
       tick(Date.now());
       if (action?.type === "sale") {
         // Stay on Sell Rice so the next customer is one tap away.
         go("Sell Rice");
         nextRound((n) => n + 1);
-        const id = getSnapshot().state!.sales[0].id;
         setFresh(id);
         show({ kind: "receipt", id });
       } else {
@@ -400,6 +404,7 @@ function App() {
                   voidExpense: "Expense cancelled",
                   voidClosing: "Closing cancelled",
                   removeCustomer: "Customer removed",
+                  dismissNotice: "Marked as checked",
                 }[action.type]
               : "Demo data restored",
           ),
@@ -709,6 +714,15 @@ function App() {
                   )}
                 </div>
               )}
+              <Notices
+                state={state}
+                customers={customers}
+                stock={(id) => show({ kind: "delivery", id })}
+                credit={(id) => show({ kind: "customer", id })}
+                done={(id) =>
+                  guard(() => void submit({ type: "dismissNotice", id }))
+                }
+              />
               <div className="stats panel">
                 {stats.map(({ label, value, icon: Icon, detail, ...rest }) => (
                   <button
@@ -941,6 +955,11 @@ function App() {
             <SettingsPage
               state={state}
               status={status}
+              email={email}
+              joined={(text) => {
+                go("Home");
+                notify(t(text));
+              }}
               submit={submit}
               guard={guard}
               stock={() => go("Stock")}
@@ -1062,7 +1081,9 @@ function App() {
                   ? t("The rice and payment you entered will be cleared.")
                   : modal.kind === "reset"
                     ? t(
-                        "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.",
+                        email
+                          ? "This replaces all sales, payments, prices and stock on every device of this shop with the original sample records. This cannot be undone."
+                          : "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.",
                       )
                     : t(
                         "This restores the rice and reverses the sale amount. The receipt stays in history.",

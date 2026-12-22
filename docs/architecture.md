@@ -16,6 +16,10 @@ For example, selling two gantang moves Dinorado from 100 kg to 95.5 kg. Uploadin
 | src/ledger.ts       | Pure calculation and validation functions, fictional opening records        |
 | src/format.ts       | Peso display, kilograms and Manila day boundaries                           |
 | src/store.ts        | IndexedDB transactions, subscriptions, anonymous authentication and uploads |
+| src/merge.ts        | Joins the changes of several devices, with notices for the owner            |
+| src/shopCloud.ts    | Sign-in and requests for a shared shop                                      |
+| src/Sharing.tsx     | Account form in Settings                                                    |
+| src/Notices.tsx     | What the owner should check, shown on Home                                  |
 | src/Reports.tsx     | Sales, profit, expenses, day closings and CSV export                        |
 | src/Insights.tsx    | Report charts with a one-sentence finding each                              |
 | src/reportData.ts   | Calculations behind the reports, charts and CSV files                       |
@@ -35,7 +39,15 @@ React and TypeScript share one interface across screen sizes. Dexie wraps Indexe
 
 The original planning model described separate business tables. The demo keeps those relationships inside one versioned JSON snapshot per anonymous account. A single local transaction commits each receipt, inventory movement and customer change together. PostgreSQL stores the newest complete copy in one row. That avoids partial uploads and duplicate deductions while the ledger is small. A new action increments the local revision. An upload retry reuses it. An interrupted upload resumes from the newest local revision the next time the app runs online.
 
-The sync direction is device to cloud. The browser remains authoritative. Avoid multiple active tabs, concurrent cashiers and shared account sessions. Whole snapshots grow with history. A larger business needs separate shop, employee, device, product, sale, line, payment and movement records, unique operation IDs, server validation, recovery and an explicit policy for competing offline sales.
+Without a shared shop, the sync direction is device to cloud. The browser remains authoritative. Avoid multiple active tabs, concurrent cashiers and shared account sessions. Whole snapshots grow with history. A larger business needs separate shop, employee, device, product, sale, line, payment and movement records, unique operation IDs, server validation, recovery and an explicit policy for competing offline sales.
+
+## Shared shop
+
+A device that signs in shares one shop with the owner's other devices. The server stores numbered changes and an occasional full copy. It does not know the business rules. Every device replays the changes in number order through the same `merge` function, so all of them reach the same records. Changes that are not online yet are applied on top. See [the sync guide](sync.md) for the rules.
+
+IndexedDB holds a full copy, a list of later changes and a small head record. A save writes one change, not the whole ledger. After 200 changes the full copy is written again.
+
+`e2e/cloud.ts` is a local stand-in for Supabase. It runs the real SQL files in PGlite, so the two-device browser tests need no internet.
 
 ## Privacy and maintenance
 
@@ -59,4 +71,4 @@ The [project history](history.md) links the milestones and checks.
 
 ## Release 0.1.0
 
-Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, direct printer support and cross-device synchronization remain outside scope.
+Initial private portfolio demo. The customer balance feature is labeled **Credit** throughout. The release includes the shop owner demonstration, Supabase setup, test evidence and screenshots. Real payments, receipts for tax reporting, public hosting, and direct printer support remain outside scope.

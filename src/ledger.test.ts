@@ -139,7 +139,7 @@ describe("checkout and stock", () => {
 
   it("refuses cancellation with invalid stock or stock above the safe integer limit", () => {
     const sold = cashSale();
-    for (const stock of [-1, Number.MAX_SAFE_INTEGER]) {
+    for (const stock of [0.5, Number.MAX_SAFE_INTEGER]) {
       const invalid = {
         ...sold,
         rice: [{ ...sold.rice[0], stock }, ...sold.rice.slice(1)],

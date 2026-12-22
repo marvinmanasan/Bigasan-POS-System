@@ -11,6 +11,7 @@ import BackupFile from "./BackupFile";
 import DemoFill from "./DemoFill";
 import { samplePin, sampleShop } from "./demoData";
 import Recovery from "./Recovery";
+import Sharing from "./Sharing";
 import { setStartPage, startPage, startPages, type StartPage } from "./start";
 import type { Backup } from "./backup";
 import { cloudConfigured, sync } from "./store";
@@ -21,6 +22,8 @@ import type { Action, Shop, State } from "./ledger";
 export default function Settings({
   state,
   status,
+  email,
+  joined,
   submit,
   guard,
   stock,
@@ -32,6 +35,9 @@ export default function Settings({
 }: {
   state: State;
   status: string;
+  /** The account, while this device shares a shop. */
+  email?: string;
+  joined: (text: string) => void;
   submit: (action: Action) => Promise<void>;
   guard: (then: () => void) => void;
   stock: () => void;
@@ -293,11 +299,27 @@ export default function Settings({
           {t("Manage Stock")}
         </button>
         <hr />
+        {cloudConfigured && (
+          <>
+            <Sharing
+              state={state}
+              status={status}
+              email={email}
+              guard={guard}
+              done={joined}
+            />
+            <hr />
+          </>
+        )}
         <h2>{t("Online Copy")}</h2>
         <p>
           {t(status)}.{" "}
           {cloudConfigured
-            ? t("Only changes saved online can be recovered.")
+            ? t(
+                email
+                  ? "Changes saved online show on every device of this shop."
+                  : "Only changes saved online can be recovered.",
+              )
             : t("Records are saved on this device only.")}
         </p>
         {cloudConfigured && (
@@ -309,7 +331,7 @@ export default function Settings({
         <hr />
         <BackupFile state={state} guard={guard} load={load} />
         <hr />
-        {cloudConfigured && (
+        {cloudConfigured && !email && (
           <>
             <Recovery state={state} done={recovered} />
             <hr />
@@ -329,7 +351,9 @@ export default function Settings({
         <h2>{t("Demo Store")}</h2>
         <p>
           {t(
-            "This clears every record on this device and brings back the samples. No real payments are processed.",
+            email
+              ? "This clears every record on every device of this shop and brings back the samples. No real payments are processed."
+              : "This clears every record on this device and brings back the samples. No real payments are processed.",
           )}
         </p>
         <button className="btn danger" onClick={reset}>

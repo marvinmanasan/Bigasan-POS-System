@@ -48,7 +48,7 @@ export function changesSince(snapshot: DemoSnapshot, base: Checkpoint) {
     reversals,
     // Small records that are replaced whole on every save.
     extras: Object.fromEntries(
-      (["expenses", "closings", "profiles", "shop"] as const)
+      (["expenses", "closings", "profiles", "shop", "notices"] as const)
         .filter((key) => state[key] !== undefined)
         .map((key) => [key, state[key]]),
     ),

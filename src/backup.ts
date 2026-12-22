@@ -97,7 +97,7 @@ export function checkBackup(value: unknown): Backup {
       (r.legacyMovementName !== undefined && !text(r.legacyMovementName)) ||
       (r.archived !== undefined && typeof r.archived !== "boolean") ||
       (r.archived && r.stock !== 0) ||
-      !amount(r.stock) ||
+      !Number.isSafeInteger(r.stock) ||
       r.stock !== stock.get(r.id) ||
       !amount(r.low) ||
       (r.cost !== undefined && !(amount(r.cost) && r.cost > 0)) ||
@@ -177,8 +177,19 @@ export function checkBackup(value: unknown): Backup {
     }
     due.set(p.customer, due.get(p.customer)! - p.amount);
   }
-  if (!Array.from(due.values()).every(amount)) bad();
-  const { expenses, closings, profiles, shop } = b.state;
+  if (!Array.from(due.values()).every(Number.isSafeInteger)) bad();
+  const { expenses, closings, profiles, shop, notices } = b.state;
+  if (notices !== undefined) {
+    if (!unique(notices)) bad();
+    for (const n of notices)
+      if (
+        !date(n.at) ||
+        !text(n.text) ||
+        !n.slots ||
+        !Object.values(n.slots).every((s) => typeof s === "string")
+      )
+        bad();
+  }
   if (expenses !== undefined) {
     if (!unique(expenses)) bad();
     for (const e of expenses)

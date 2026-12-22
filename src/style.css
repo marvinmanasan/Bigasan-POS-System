@@ -1624,6 +1624,42 @@ dialog[open] {
     flex: 1 1 100%;
   }
 }
+.notices {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid #f0d9a6;
+  background: #fff7e6;
+  color: #5f3703;
+}
+.notices h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+}
+.notices ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notices li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+}
+.notices li + li {
+  border-top: 1px solid #f0d9a6;
+}
+.notices li:last-child {
+  padding-bottom: 0;
+}
+.notices li span {
+  flex: 1 1 240px;
+}
 .hero-shop {
   margin: 0 0 4px;
   color: var(--green);
