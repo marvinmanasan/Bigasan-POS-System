@@ -56,31 +56,24 @@ import {
   sync,
 } from "./store";
 import { dateFormat, money, kg, day, stamp, untilMidnight } from "./format";
+import Stock from "./Stock";
 import StockMeter from "./StockMeter";
 import Checkout from "./Checkout";
-import type { Form } from "./Forms";
-// The PIN form in this file uses these styles too.
-import "./forms.css";
+import Forms, { type Form } from "./Forms";
 import Receipt, { paidBy } from "./Receipt";
+import SalesHistory from "./SalesHistory";
 import { startView, type Period } from "./historyView";
+import Reports from "./Reports";
 import { salesBars, shortDay } from "./salesBars";
+import SettingsPage from "./Settings";
 import Chart from "./Chart";
 import { lastDays, dailySales, stockDays } from "./reportData";
 import { hashPin } from "./pin";
 import { startPage } from "./start";
 import Meter from "./Meter";
 import Notices from "./Notices";
-import { later, loadRest } from "./later";
+import ShopSetup from "./ShopSetup";
 import { days as dayText, explain, salesCount, t, tr } from "./i18n";
-
-// Home, Sell Rice and the receipt come with the first download. The rest
-// loads right after the app opens.
-const Stock = later(() => import("./Stock"));
-const Forms = later(() => import("./Forms"));
-const SalesHistory = later(() => import("./SalesHistory"));
-const Reports = later(() => import("./Reports"));
-const SettingsPage = later(() => import("./Settings"));
-const ShopSetup = later(() => import("./ShopSetup"));
 
 const pages = [
   "Home",
@@ -233,20 +226,13 @@ function Dialog({
   // "Owner PIN" or "Add Stock" instead of one generic name for all.
   useEffect(() => {
     const modal = el.current!;
-    function name() {
-      const heading = modal.querySelector("h2");
-      if (!heading) {
-        modal.removeAttribute("aria-labelledby");
-        return;
-      }
-      if (!heading.id) heading.id = fallback;
-      modal.setAttribute("aria-labelledby", heading.id);
+    const heading = modal.querySelector("h2");
+    if (!heading) {
+      modal.removeAttribute("aria-labelledby");
+      return;
     }
-    name();
-    // A form that is still loading puts its heading in a moment later.
-    const watch = new MutationObserver(name);
-    watch.observe(modal, { childList: true });
-    return () => watch.disconnect();
+    if (!heading.id) heading.id = fallback;
+    modal.setAttribute("aria-labelledby", heading.id);
   });
   return (
     <dialog
@@ -345,13 +331,6 @@ function App() {
         : null,
     [state, onHome, now, today],
   );
-  const ready = !!state;
-  useEffect(() => {
-    if (!ready) return;
-    // After the first screen is drawn, so nothing competes with it.
-    const id = setTimeout(loadRest, 200);
-    return () => clearTimeout(id);
-  }, [ready]);
   useEffect(() => {
     if (notice) {
       const id = setTimeout(() => notify(""), 3500);
