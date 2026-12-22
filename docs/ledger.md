@@ -16,7 +16,7 @@ Find rice searches the selected Stock view without changing saved records. Searc
 
 Backup recovery checks the direction of every stock movement in addition to matching closing stock. Opening weights can be zero. Deliveries and cancellation returns must be positive. Sales and removals must be negative. Every removal needs a reason. A malformed backup is rejected before replacing the local shop.
 
-A kilo weighs 1,000 grams. A gantang weighs 2,250 grams. Each variety sets its own
+A kilo weighs 1,000 grams. A gantang weighs 2,250 grams. A quarter gantang rounds to 563 grams. Each variety sets its own
 sack weight. The ledger stores weight in whole grams and money in centavos.
 Each line rounds once to the nearest centavo, with half centavos rounded up.
 Receipts retain the original conversion and price even after settings change.

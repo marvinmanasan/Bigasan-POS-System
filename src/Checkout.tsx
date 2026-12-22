@@ -49,7 +49,7 @@ type Props = {
 type Item = { riceId: string; unit: Unit; qty: number };
 const units: Unit[] = ["Kilo", "Gantang", "Sack", "Peso"];
 const shortcuts = {
-  weight: [0.5, 1, 2, 5, 10],
+  weight: [0.25, 0.5, 1, 2, 5, 10],
   pesos: [20, 50, 100, 200, 500],
 };
 const keypadPreference = "bigasan-pos.checkout-keypad";
@@ -250,14 +250,16 @@ export default function Checkout({
   }, [dirty]);
 
   const malformed =
-    !!qty && !/^(?:\d{1,13}(?:\.\d{0,6})?|\.\d{1,6})$/.test(qty);
+    !!qty && qty !== "." && !/^(?:\d{1,13}(?:\.\d{0,6})?|\.\d{1,6})$/.test(qty);
+  // "." and "0." are the start of a number like 0.25, not a mistake.
+  const partial = qty === "." || (!malformed && !Number(qty));
   const pendingItem =
-    rice && qty && !malformed ? { riceId, unit, qty: Number(qty) } : null;
+    rice && !partial && !malformed ? { riceId, unit, qty: Number(qty) } : null;
   const requested = pendingItem ? [...items, pendingItem] : items;
   const lines: Line[] = [];
   let itemError = malformed
     ? t("Enter a quantity like 2.5 using a decimal point.")
-    : qty && !rice
+    : !partial && !rice
       ? t("Choose rice for this quantity.")
       : "";
   for (const item of requested) {
@@ -343,7 +345,9 @@ export default function Checkout({
   const blocker = ready
     ? ""
     : !lines.length && !itemError
-      ? t("Choose rice to start.")
+      ? rice
+        ? t("Type or tap a quantity")
+        : t("Choose rice to start.")
       : itemError || discountError || downError || duplicate
         ? t("Fix the message above to continue.")
         : needsId
@@ -410,7 +414,7 @@ export default function Checkout({
 
   function adjustQty(amount: number) {
     setQty((previous) => {
-      if (malformed && previous !== ".") return previous;
+      if (malformed) return previous;
       const next = Math.max(
         0,
         Math.round(
@@ -676,26 +680,28 @@ export default function Checkout({
                   </button>
                 ))}
               </div>
-              <p className="co-help">
-                {unit === "Gantang"
-                  ? t("1 gantang = 2.25 kg")
-                  : unit === "Sack" && rice
-                    ? tr("1 sack = {weight}", { weight: kg(rice.sack) }) +
-                      (rice.sackPrice ? " · " + money(rice.sackPrice) : "")
-                    : unit === "Peso"
-                      ? t("The weight follows the peso amount.")
-                      : "\u00a0"}
-              </p>
             </fieldset>
             <div className="co-field">
-              <label htmlFor="co-quantity">
-                {pesos ? t("Amount (₱)") : t("Quantity")}
-              </label>
+              <div className="co-label-row">
+                <label htmlFor="co-quantity">
+                  {pesos ? t("Amount (₱)") : t("Quantity")}
+                </label>
+                <span className="co-help">
+                  {unit === "Gantang"
+                    ? t("1 gantang = 2.25 kg")
+                    : unit === "Sack" && rice
+                      ? tr("1 sack = {weight}", { weight: kg(rice.sack) }) +
+                        (rice.sackPrice ? " · " + money(rice.sackPrice) : "")
+                      : unit === "Peso"
+                        ? t("The weight follows the peso amount.")
+                        : ""}
+                </span>
+              </div>
               <div className="co-stepper">
                 <button
                   type="button"
                   aria-label={t("Decrease quantity")}
-                  disabled={malformed || !Number(qty)}
+                  disabled={malformed || partial}
                   onClick={() => adjustQty(pesos ? -10 : -1)}
                 >
                   <Minus size={18} aria-hidden="true" />
@@ -719,7 +725,7 @@ export default function Checkout({
                 <button
                   type="button"
                   aria-label={t("Increase quantity")}
-                  disabled={malformed && qty !== "."}
+                  disabled={malformed}
                   onClick={() => adjustQty(pesos ? 10 : 1)}
                 >
                   <Plus size={18} aria-hidden="true" />
@@ -743,7 +749,7 @@ export default function Checkout({
                     aria-pressed={Number(qty) === amount}
                     onClick={() => setQty(String(amount))}
                   >
-                    {amount === 0.5 ? "½" : amount}
+                    {amount === 0.25 ? "¼" : amount === 0.5 ? "½" : amount}
                   </button>
                 ))}
               </div>

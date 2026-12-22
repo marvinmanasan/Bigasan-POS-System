@@ -36,6 +36,7 @@ describe("measurements and pricing", () => {
   it("converts gantang and configurable sacks to grams", () => {
     expect(line(dinorado, "Gantang", 2, false).grams).toBe(4_500);
     expect(line(dinorado, "Gantang", 0.5, false).grams).toBe(1_125);
+    expect(line(dinorado, "Gantang", 0.25, false).grams).toBe(563);
     expect(line(dinorado, "Sack", 3, false).grams).toBe(150_000);
     expect(line(jasmine, "Sack", 2, false).grams).toBe(50_000);
   });
