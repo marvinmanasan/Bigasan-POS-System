@@ -198,7 +198,10 @@ describe("customer credit", () => {
     expect(opening.rice).toHaveLength(5);
     expect(opening.rice[0].stock).toBe(100_000);
     expect(opening.rice[1].stock).toBe(12_000);
-    expect(opening.sales).toHaveLength(12);
+    const samples = opening.sales.filter((s) => !s.id.includes("history"));
+    expect(samples).toHaveLength(12);
+    // Two 30-day periods of history for the report charts.
+    expect(opening.sales.at(-1)!.at).toBeLessThan(midnight - 60 * 86_400_000);
     expect(opening.sales.filter((sale) => sale.at >= midnight)).toHaveLength(3);
     expect(opening.sales.every((sale) => sale.at <= now)).toBe(true);
     expect(opening.payments[0].at).toBeLessThan(midnight);

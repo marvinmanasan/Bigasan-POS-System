@@ -1,5 +1,6 @@
 import { createId } from "./id";
 import { day as manilaDay } from "./format";
+import { demoHistory, historyDays, type Entry } from "./demoHistory";
 export type Method = "Cash" | "GCash" | "Maya";
 export const methods: Method[] = ["Cash", "GCash", "Maya"];
 export type Rice = {
@@ -927,7 +928,8 @@ export function seed(now = Date.now()): State {
   const manilaOffset = 8 * hour;
   const manilaMidnight =
     Math.floor((now + manilaOffset) / day) * day - manilaOffset;
-  const openingAt = manilaMidnight - 7 * day + 7 * hour;
+  const openingAt = manilaMidnight - (historyDays + 1) * day + 7 * hour;
+  // Weights here are before the hand-written samples below.
   const rice: Rice[] = [
     {
       id: "dinorado",
@@ -981,8 +983,17 @@ export function seed(now = Date.now()): State {
       stock: 131_750,
     },
   ];
+  const history = demoHistory(rice, manilaMidnight);
+  /** Cash from the generated sales, which a closing must also count. */
+  const historyCash = (daysAgo: number) =>
+    history.entries.reduce((sum, { at, action }) => {
+      const on = manilaDay(at) === manilaDay(manilaMidnight - daysAgo * day);
+      return on && action.type === "sale" && action.method === "Cash"
+        ? sum + action.cash
+        : sum;
+    }, 0);
   const opening: State = {
-    rice,
+    rice: history.opening,
     sales: [],
     payments: [],
     customers: ["Aling Nena", "Mang Tony", "Ate Liza"],
@@ -997,7 +1008,7 @@ export function seed(now = Date.now()): State {
       { name: "Mang Tony", phone: "0900 000 0002", limit: 200_000, terms: 1 },
       { name: "Ate Liza", phone: "0900 000 0003", limit: 150_000, terms: 15 },
     ],
-    movements: rice.map((item) => ({
+    movements: history.opening.map((item) => ({
       id: `opening:${item.id}`,
       at: openingAt,
       riceId: item.id,
@@ -1006,8 +1017,9 @@ export function seed(now = Date.now()): State {
       type: "opening",
     })),
   };
-  const entries: { id: string; at: number; action: Action }[] = [
-    // Earlier days give the sales chart a week of history.
+  const entries: Entry[] = [
+    ...history.entries,
+    // The last week has a few hand-written sales on top of the history.
     {
       id: "demo-sale-w1",
       at: manilaMidnight - 6 * day + 9 * hour,
@@ -1135,7 +1147,7 @@ export function seed(now = Date.now()): State {
         note: "Tricycle hauling",
       },
     },
-    // The entries run in order, so each closing comes after its day's sales.
+    // The entries run by time, so each closing comes after its day's sales.
     {
       id: "demo-closing-1",
       at: manilaMidnight - 2 * day + 18 * hour,
@@ -1143,7 +1155,7 @@ export function seed(now = Date.now()): State {
         type: "close",
         day: manilaDay(manilaMidnight - 2 * day),
         opening: 200_000,
-        counted: 445_000,
+        counted: 445_000 + historyCash(2),
       },
     },
     {
@@ -1153,7 +1165,7 @@ export function seed(now = Date.now()): State {
         type: "close",
         day: manilaDay(manilaMidnight - day),
         opening: 200_000,
-        counted: 226_500,
+        counted: 226_500 + historyCash(1),
         note: "Short ₱20, still checking",
       },
     },
@@ -1191,6 +1203,7 @@ export function seed(now = Date.now()): State {
       },
     },
   ];
+  entries.sort((a, b) => a.at - b.at);
   return entries.reduce(
     (state, { action, id, at }) => apply(state, action, { id, at }),
     opening,
