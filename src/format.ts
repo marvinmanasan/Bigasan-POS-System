@@ -25,3 +25,12 @@ export const stamp = (at: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
+/** Digits with up to `places` decimals as a whole number, or null. */
+export function fixed(value: string, places: number) {
+  if (!new RegExp(`^\\d+(\\.\\d{0,${places}})?$`).test(value)) return null;
+  const [integer, fraction = ""] = value.split(".");
+  const result =
+    Number(integer) * 10 ** places + Number(fraction.padEnd(places, "0"));
+  return Number.isSafeInteger(result) ? result : null;
+}

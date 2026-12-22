@@ -1,5 +1,5 @@
 import { day, stamp } from "./format";
-import { profit, type Sale, type State } from "./ledger";
+import { livePayments, profit, type Sale, type State } from "./ledger";
 import { toCsv } from "./csv";
 
 const dayMs = 86_400_000;
@@ -26,13 +26,13 @@ export function report(state: State, from: string, to: string) {
   let grams = 0;
   const byRice = new Map<
     string,
-    { name: string; grams: number; total: number; profit: number }
+    { id: string; name: string; grams: number; total: number; profit: number }
   >();
   for (const s of sales) {
     total += s.total;
     discounts += s.discount ?? 0;
     if (s.customer) {
-      methods.Cash += s.cash;
+      methods[s.method ?? "Cash"] += s.cash;
       methods.Credit += s.total - s.cash;
     } else methods[s.method ?? "Cash"] += s.total;
     const p = profit(s);
@@ -46,6 +46,7 @@ export function report(state: State, from: string, to: string) {
         ? Math.round(((s.discount ?? 0) * l.total) / subtotal)
         : 0;
       const entry = byRice.get(l.riceId) ?? {
+        id: l.riceId,
         name: l.name,
         grams: 0,
         total: 0,
@@ -61,13 +62,14 @@ export function report(state: State, from: string, to: string) {
       byRice.set(l.riceId, entry);
     }
   }
-  const collections = state.payments
+  const collections = livePayments(state.payments)
     .filter((p) => inRange(p.at, from, to))
     .reduce((sum, p) => sum + p.amount, 0);
   const expenseList = (state.expenses ?? []).filter((e) =>
     inRange(e.at, from, to),
   );
-  const expenses = expenseList.reduce((sum, e) => sum + e.amount, 0);
+  const counted = expenseList.filter((e) => !e.voidedAt);
+  const expenses = counted.reduce((sum, e) => sum + e.amount, 0);
   return {
     sales,
     total,
@@ -79,6 +81,7 @@ export function report(state: State, from: string, to: string) {
     collections,
     expenses,
     expenseList,
+    expenseCount: counted.length,
     net: gross - expenses,
     rice: [...byRice.values()].sort((a, b) => b.total - a.total),
   };
@@ -96,7 +99,8 @@ export function dailySales(state: State, days: string[]) {
 
 const peso = (cents: number) => (cents / 100).toFixed(2);
 
-export function salesCsv(sales: Sale[]) {
+/** Profit is left out unless the owner is signed in with the PIN. */
+export function salesCsv(sales: Sale[], owner: boolean) {
   return toCsv(
     [
       "Receipt",
@@ -108,9 +112,10 @@ export function salesCsv(sales: Sale[]) {
       "Rice",
       "Kilos",
       "Discount",
+      "Senior/PWD ID",
       "Total",
       "Cash or down payment",
-      "Profit",
+      ...(owner ? ["Profit"] : []),
     ],
     sales.map((s) => {
       const p = profit(s);
@@ -121,26 +126,37 @@ export function salesCsv(sales: Sale[]) {
         s.customer ? "Credit" : (s.method ?? "Cash"),
         s.reference ?? "",
         s.customer ?? "",
-        s.lines.map((l) => `${l.name} ${l.qty} ${l.unit}`).join("; "),
+        s.lines
+          .map((l) =>
+            l.unit === "Peso"
+              ? `${l.name} PHP ${l.qty}`
+              : `${l.name} ${l.qty} ${l.unit}`,
+          )
+          .join("; "),
         s.lines.reduce((sum, l) => sum + l.grams, 0) / 1000,
         peso(s.discount ?? 0),
+        s.seniorId ?? "",
         peso(s.total),
         peso(s.cash),
-        p === null ? "" : peso(p),
+        ...(owner ? [p === null ? "" : peso(p)] : []),
       ];
     }),
   );
 }
 
 export function paymentsCsv(state: State) {
+  const live = new Set(livePayments(state.payments));
   return toCsv(
-    ["Date", "Customer", "Method", "Amount"],
-    state.payments.map((p) => [
-      stamp(p.at),
-      p.customer,
-      p.method ?? "Cash",
-      peso(p.amount),
-    ]),
+    ["Date", "Customer", "Method", "Amount", "Status"],
+    state.payments
+      .filter((p) => !p.reverses)
+      .map((p) => [
+        stamp(p.at),
+        p.customer,
+        p.method ?? "Cash",
+        peso(p.amount),
+        live.has(p) ? "Recorded" : "Cancelled",
+      ]),
   );
 }
 
@@ -162,12 +178,13 @@ export function stockCsv(state: State) {
 
 export function expensesCsv(state: State) {
   return toCsv(
-    ["Date", "Category", "Note", "Amount"],
+    ["Date", "Category", "Note", "Amount", "Status"],
     (state.expenses ?? []).map((e) => [
       stamp(e.at),
       e.category,
       e.note ?? "",
       peso(e.amount),
+      e.voidedAt ? "Cancelled" : "Recorded",
     ]),
   );
 }

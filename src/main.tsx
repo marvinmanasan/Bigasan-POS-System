@@ -37,7 +37,14 @@ import {
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
 import { summarize, pageSize } from "./summary";
-import { account, profit, type State, type Action } from "./ledger";
+import {
+  account,
+  profit,
+  type Action,
+  type Rice,
+  type Shop,
+  type State,
+} from "./ledger";
 import {
   subscribe,
   protect,
@@ -45,6 +52,8 @@ import {
   init,
   dispatch,
   resetDemo,
+  startShop,
+  loadFile,
   sync,
 } from "./store";
 import { money, kg, day, stamp, untilMidnight } from "./format";
@@ -58,7 +67,10 @@ import Chart from "./Chart";
 import { download } from "./csv";
 import { lastDays, dailySales, salesCsv } from "./reports";
 import { hashPin } from "./pin";
-import { locale, t, tr } from "./i18n";
+import { startPage } from "./start";
+import Meter from "./Meter";
+import ShopSetup from "./ShopSetup";
+import { explain, locale, t, tr } from "./i18n";
 
 const pages = [
   "Home",
@@ -85,6 +97,8 @@ type Modal =
   | { kind: "reset" }
   | { kind: "leave"; page: Page }
   | { kind: "pin"; then: () => void }
+  | { kind: "setup" }
+  | { kind: "cancelEntry"; action: Action; text: string }
   | { kind: "help" };
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const unlockFor = 5 * 60_000;
@@ -99,19 +113,21 @@ const filters = [
 
 function PinCheck({ hash, done }: { hash: string; done: () => void }) {
   const [pin, setPin] = useState("");
-  const [wrong, setWrong] = useState(false);
+  const [problem, setProblem] = useState("");
   return (
     <form
       className="rp-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void hashPin(pin).then((value) => {
-          if (value === hash) done();
-          else {
-            setWrong(true);
+        void hashPin(pin)
+          .then((value) => {
+            if (value === hash) return done();
+            setProblem(t("Wrong PIN. Try again."));
             setPin("");
-          }
-        });
+          })
+          .catch((error: unknown) =>
+            setProblem(explain(error, "Could not check the PIN.")),
+          );
       }}
     >
       <h2>
@@ -129,13 +145,13 @@ function PinCheck({ hash, done }: { hash: string; done: () => void }) {
         maxLength={6}
         value={pin}
         onChange={(e) => {
-          setWrong(false);
+          setProblem("");
           setPin(e.target.value.replace(/\D/g, ""));
         }}
       />
-      {wrong && (
+      {problem && (
         <p className="rp-form-error" role="alert">
-          {t("Wrong PIN. Try again.")}
+          {problem}
         </p>
       )}
       <button className="btn primary" disabled={pin.length < 4}>
@@ -148,7 +164,7 @@ function PinCheck({ hash, done }: { hash: string; done: () => void }) {
 const guide = [
   [
     "Sell rice",
-    "Tap a rice, pick kilo, gantang or sack, then tap a quantity. Add another rice if the customer buys more than one kind.",
+    "Tap a rice, pick kilo, gantang, sack or a peso amount, then tap how much. Add another rice if the customer buys more than one kind.",
   ],
   [
     "Get paid",
@@ -162,7 +178,10 @@ const guide = [
     "End of day",
     "In Reports, choose Close Today and count the cash drawer. The app shows if it is short or over.",
   ],
-  ["Keyboard", "Enter completes a ready sale. Number keys 1 to 9 pick a rice."],
+  [
+    "Keyboard",
+    "Number keys 1 to 9 pick a rice. Then type the quantity. Enter completes a ready sale.",
+  ],
 ] as const;
 
 function Help({ close }: { close: () => void }) {
@@ -189,9 +208,11 @@ function Help({ close }: { close: () => void }) {
 function Dialog({
   children,
   close,
+  wide,
 }: {
   children: ReactNode;
   close: () => void;
+  wide?: boolean;
 }) {
   const el = useRef<HTMLDialogElement>(null);
   const fallback = useId();
@@ -214,7 +235,7 @@ function Dialog({
   });
   return (
     <dialog
-      className="sheet"
+      className={wide ? "sheet wide-sheet" : "sheet"}
       ref={el}
       onCancel={(e) => {
         e.preventDefault();
@@ -231,7 +252,7 @@ function Dialog({
 
 function App() {
   const { state, status, error } = useSyncExternalStore(subscribe, getSnapshot);
-  const [page, setPage] = useState<Page>("Home");
+  const [page, setPage] = useState<Page>(startPage);
   const [modal, show] = useState<Modal | null>(null);
   const [notice, notify] = useState("");
   const [issue, fail] = useState("");
@@ -272,6 +293,15 @@ function App() {
   useLayoutEffect(() => {
     protect(dirty || busy || !!modal);
   }, [dirty, busy, modal]);
+  // The owner view locks again by itself, on whatever screen is open.
+  useEffect(() => {
+    if (!unlocked) return;
+    const id = setTimeout(
+      () => setUnlocked(0),
+      Math.max(0, unlocked - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [unlocked]);
   const today = day(now);
   const summary = useMemo(
     () => (state ? summarize(state, today) : null),
@@ -346,6 +376,10 @@ function App() {
                   close: "Day closed",
                   profile: "Customer saved",
                   shop: "Store details saved",
+                  voidPayment: "Payment cancelled",
+                  voidExpense: "Expense cancelled",
+                  voidClosing: "Closing cancelled",
+                  removeCustomer: "Customer removed",
                 }[action.type]
               : "Demo data restored",
           ),
@@ -353,11 +387,18 @@ function App() {
       if (action?.type === "void") setFresh("");
     } catch (e) {
       if (action?.type === "sale" || action?.type === "shop") throw e;
-      fail(
-        e instanceof Error
-          ? t(e.message)
-          : t("Could not save. Please try again."),
-      );
+      fail(explain(e, "Could not save. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** Replaces every record, then opens Home on the new ones. */
+  async function replaceRecords(work: () => Promise<void>, done: string) {
+    setBusy(true);
+    try {
+      await work();
+      go("Home");
+      notify(t(done));
     } finally {
       setBusy(false);
     }
@@ -365,6 +406,8 @@ function App() {
   const { sales, cash, wallet, customers } = summary;
   const shop = state.shop;
   const pinOn = !!shop?.pin;
+  // Without a PIN, everyone sees cost and profit.
+  const owner = !pinOn || unlocked > 0;
   function guard(then: () => void) {
     if (!shop?.pin || Date.now() < unlocked) then();
     else show({ kind: "pin", then });
@@ -373,11 +416,23 @@ function App() {
   function open(form: Form) {
     if (
       form.kind === "edit" ||
+      form.kind === "addRice" ||
       form.kind === "removeStock" ||
-      form.kind === "archive"
+      form.kind === "archive" ||
+      form.kind === "restoreRice" ||
+      (form.kind === "profile" && form.id)
     )
       guarded(form);
     else show(form);
+  }
+  const cancelEntry = (action: Action, text: string) =>
+    guarded({ kind: "cancelEntry", action, text });
+  function clearFilters() {
+    search("");
+    setFrom("");
+    setTo("");
+    setPaidFilter("All");
+    setHistoryPage(0);
   }
   const query$ = query.trim().toLowerCase();
   const base = todayOnly ? summary.receipts : state.sales;
@@ -423,7 +478,7 @@ function App() {
         sales.length +
         " " +
         t("sales") +
-        (profitKnown && sales.length
+        (owner && profitKnown && sales.length
           ? ` · ${money(sum(todayProfit as number[]))} ${t("profit")}`
           : ""),
       to: "Sales History",
@@ -460,7 +515,7 @@ function App() {
   ] as const;
   const week = dailySales(state, lastDays(now, 7)).map((d) => ({
     key: d.day,
-    label: shortDay(d.day),
+    label: d.day === today ? t("Today") : shortDay(d.day),
     value: d.total,
   }));
   const date = new Date(now).toLocaleDateString(locale(), {
@@ -473,6 +528,14 @@ function App() {
   const online = status.startsWith("Online");
   // Cloud saving is off on purpose, so nothing is wrong: show it calmly.
   const local = status.includes("not set up");
+  const short =
+    online || local
+      ? "Saved"
+      : status.startsWith("Saving")
+        ? "Saving…"
+        : status.startsWith("Offline")
+          ? "Offline"
+          : "Saved here";
   const sale =
     modal && "id" in modal
       ? state.sales.find((s) => s.id === modal.id)
@@ -584,6 +647,16 @@ function App() {
               Bigasan
             </div>
             <div className="top-actions">
+              {pinOn && owner && (
+                <button
+                  className="secondary help"
+                  aria-label={t("Lock owner view")}
+                  onClick={() => setUnlocked(0)}
+                >
+                  <Lock />
+                  <span className="desktop">{t("Lock")}</span>
+                </button>
+              )}
               <button
                 className="secondary help"
                 aria-label={t("Help")}
@@ -610,9 +683,7 @@ function App() {
                 <span className="status-long">
                   {local ? t("Saved on this device") : t(status)}
                 </span>
-                <span className="status-short">
-                  {online || local ? t("Saved") : t("Offline")}
-                </span>
+                <span className="status-short">{t(short)}</span>
               </button>
               <button
                 className="mobile gear"
@@ -672,7 +743,10 @@ function App() {
                     className="metric"
                     onClick={() => {
                       go(rest.to);
-                      if (rest.to === "Sales History") filter(true);
+                      if (rest.to === "Sales History") {
+                        clearFilters();
+                        filter(true);
+                      }
                     }}
                     key={label}
                   >
@@ -701,6 +775,7 @@ function App() {
                     <button
                       onClick={() => {
                         go("Sales History");
+                        clearFilters();
                         filter(false);
                       }}
                     >
@@ -731,13 +806,10 @@ function App() {
                       return (
                         <button
                           className="row"
-                          aria-label={
-                            "Add stock to " +
-                            r.name +
-                            ", " +
-                            kg(r.stock) +
-                            " remaining"
-                          }
+                          aria-label={tr(
+                            "Add stock to {name}, {weight} remaining",
+                            { name: r.name, weight: kg(r.stock) },
+                          )}
                           key={r.id}
                           onClick={() => show({ kind: "delivery", id: r.id })}
                         >
@@ -749,6 +821,10 @@ function App() {
                                 {sacks === 1 ? t("sack") : t("sacks")}
                               </small>
                             )}
+                            <Meter
+                              value={r.stock / Math.max(1, r.low * 5)}
+                              tone={r.stock <= r.low ? "low" : ""}
+                            />
                           </span>
                           <b>{kg(r.stock)}</b>
                           <Plus size={18} />
@@ -776,13 +852,14 @@ function App() {
                 back={() => go("Home")}
                 save={submit}
                 onDirty={setDirty}
+                approve={guard}
               />
             ))}
           {page === "Stock" && (
             <Stock
               state={state}
               open={open}
-              owner={!pinOn || now < unlocked}
+              owner={owner}
               unlock={() => guard(() => tick(Date.now()))}
             />
           )}
@@ -800,7 +877,7 @@ function App() {
                 </div>
                 <button
                   className="btn primary"
-                  onClick={() => show({ kind: "profile", id: "" })}
+                  onClick={() => open({ kind: "profile", id: "" })}
                 >
                   <UserPlus size={19} />
                   {t("Add Customer")}
@@ -852,6 +929,18 @@ function App() {
                               ? ` · ${t("limit")} ${money(info.profile.limit)}`
                               : ""}
                           </small>
+                          {!!info.profile?.limit && c.due > 0 && (
+                            <Meter
+                              value={c.due / info.profile.limit}
+                              tone={
+                                c.due > info.profile.limit
+                                  ? "over"
+                                  : c.due > info.profile.limit * 0.8
+                                    ? "low"
+                                    : ""
+                              }
+                            />
+                          )}
                         </span>
                         {info.overdue && (
                           <span className="badge red">
@@ -878,7 +967,7 @@ function App() {
                   onClick={() =>
                     download(
                       `sales-${today.replace(/-/g, "")}.csv`,
-                      salesCsv(history),
+                      salesCsv(history, owner),
                     )
                   }
                 >
@@ -897,6 +986,11 @@ function App() {
                     key={label}
                     onClick={() => {
                       filter(!i);
+                      // Older dates and "Today" cannot both apply.
+                      if (!i) {
+                        setFrom("");
+                        setTo("");
+                      }
                       setHistoryPage(0);
                     }}
                   >
@@ -923,6 +1017,7 @@ function App() {
                     max={to || today}
                     onChange={(e) => {
                       setFrom(e.target.value);
+                      if (e.target.value) filter(false);
                       setHistoryPage(0);
                     }}
                   />
@@ -936,6 +1031,7 @@ function App() {
                     max={today}
                     onChange={(e) => {
                       setTo(e.target.value);
+                      if (e.target.value) filter(false);
                       setHistoryPage(0);
                     }}
                   />
@@ -963,16 +1059,7 @@ function App() {
                 {filtered && (
                   <>
                     {" · "}
-                    <button
-                      className="link"
-                      onClick={() => {
-                        search("");
-                        setFrom("");
-                        setTo("");
-                        setPaidFilter("All");
-                        setHistoryPage(0);
-                      }}
-                    >
+                    <button className="link" onClick={clearFilters}>
                       {t("Clear filters")}
                     </button>
                   </>
@@ -1015,7 +1102,14 @@ function App() {
             </>
           )}
           {page === "Reports" && (
-            <Reports state={state} now={now} open={show} />
+            <Reports
+              state={state}
+              now={now}
+              open={show}
+              owner={owner}
+              guard={guard}
+              cancelEntry={cancelEntry}
+            />
           )}
           {page === "Settings" && (
             <SettingsPage
@@ -1025,6 +1119,10 @@ function App() {
               guard={guard}
               stock={() => go("Stock")}
               reset={() => guarded({ kind: "reset" })}
+              setup={() => guarded({ kind: "setup" })}
+              load={(backup) =>
+                replaceRecords(() => loadFile(backup), "Backup file loaded")
+              }
               recovered={() => {
                 go("Home");
                 notify(
@@ -1038,7 +1136,7 @@ function App() {
       </main>
       {!modal && toast}
       {modal && (
-        <Dialog key={modal.kind} close={close}>
+        <Dialog key={modal.kind} close={close} wide={modal.kind === "setup"}>
           {modal.kind === "pin" && shop?.pin ? (
             <PinCheck
               hash={shop.pin}
@@ -1051,6 +1149,16 @@ function App() {
             />
           ) : modal.kind === "help" ? (
             <Help close={close} />
+          ) : modal.kind === "setup" ? (
+            <ShopSetup
+              state={state}
+              start={(details: Omit<Shop, "pin">, rice: Omit<Rice, "id">[]) =>
+                replaceRecords(
+                  () => startShop(details, rice),
+                  "Your shop is ready",
+                )
+              }
+            />
           ) : modal.kind === "receipt" && sale ? (
             <Receipt
               sale={sale}
@@ -1074,7 +1182,38 @@ function App() {
             modal.kind === "expense" ||
             modal.kind === "close" ||
             modal.kind === "profile" ? (
-            <Forms state={state} form={modal} submit={submit} open={show} />
+            <Forms
+              state={state}
+              form={modal}
+              submit={submit}
+              open={open}
+              owner={owner}
+              cancelEntry={cancelEntry}
+            />
+          ) : modal.kind === "cancelEntry" ? (
+            <>
+              <h2>{t("Cancel this entry?")}</h2>
+              <p className="sub">
+                <strong>{modal.text}</strong>
+              </p>
+              <p className="sub">
+                {t(
+                  "Use this for a typing mistake. The entry stays in the list as Cancelled and stops counting.",
+                )}
+              </p>
+              <div className="choices">
+                <button className="btn secondary" onClick={close}>
+                  {t("Go Back")}
+                </button>
+                <button
+                  className="btn danger"
+                  disabled={busy}
+                  onClick={() => void submit(modal.action)}
+                >
+                  {t("Yes, Cancel Entry")}
+                </button>
+              </div>
+            </>
           ) : modal.kind === "leave" ||
             modal.kind === "reset" ||
             modal.kind === "void" ? (

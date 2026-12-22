@@ -1,4 +1,10 @@
-import { methods, type State, type StockMovement } from "./ledger";
+import {
+  gramsFor,
+  lineTotal,
+  methods,
+  type State,
+  type StockMovement,
+} from "./ledger";
 
 export type Backup = {
   state: State;
@@ -79,7 +85,8 @@ export function checkBackup(value: unknown): Backup {
       (m.riceName !== undefined && !text(m.riceName)) ||
       (m.type === "removal" && (!m.reason || !text(m.reason))) ||
       !optional(m.supplier, 60) ||
-      (m.cost !== undefined && (!amount(m.cost) || m.type !== "delivery"))
+      (m.cost !== undefined && (!amount(m.cost) || m.type !== "delivery")) ||
+      (m.fromDrawer !== undefined && (m.fromDrawer !== true || !m.cost))
     )
       bad();
     stock.set(m.riceId, stock.get(m.riceId)! + m.grams);
@@ -94,6 +101,8 @@ export function checkBackup(value: unknown): Backup {
       r.stock !== stock.get(r.id) ||
       !amount(r.low) ||
       (r.cost !== undefined && !(amount(r.cost) && r.cost > 0)) ||
+      (r.sackPrice !== undefined &&
+        !(amount(r.sackPrice) && r.sackPrice > 0)) ||
       ![r.retail, r.wholesale, r.sack].every((n) => amount(n) && n > 0)
     )
       bad();
@@ -111,7 +120,9 @@ export function checkBackup(value: unknown): Backup {
       (s.paymentCountAtSale !== undefined && !amount(s.paymentCountAtSale)) ||
       !method(s.method) ||
       !optional(s.reference, 40) ||
-      (s.discount !== undefined && !amount(s.discount))
+      (s.discount !== undefined && !amount(s.discount)) ||
+      (s.senior !== undefined && (s.senior !== true || !s.discount)) ||
+      !optional(s.seniorId, 40)
     )
       bad();
     let total = 0;
@@ -120,16 +131,18 @@ export function checkBackup(value: unknown): Backup {
         !l ||
         !stock.has(l.riceId) ||
         !text(l.name) ||
-        !["Kilo", "Sack", "Gantang"].includes(l.unit) ||
+        !["Kilo", "Sack", "Gantang", "Peso"].includes(l.unit) ||
         !Number.isFinite(l.qty) ||
         l.qty <= 0 ||
         ![l.total, l.grams, l.price].every((n) => amount(n) && n > 0) ||
-        (l.cost !== undefined && !(amount(l.cost) && l.cost > 0))
+        (l.cost !== undefined && !(amount(l.cost) && l.cost > 0)) ||
+        (l.sackPrice !== undefined &&
+          !(amount(l.sackPrice) && l.sackPrice > 0 && l.unit === "Sack"))
       )
         bad();
       if (
-        (BigInt(l.grams) * BigInt(l.price) + 500n) / 1000n !==
-        BigInt(l.total)
+        lineTotal(l) !== l.total ||
+        (l.unit === "Peso" && gramsFor(l.total, l.price) !== l.grams)
       )
         bad();
       total += l.total;
@@ -138,20 +151,30 @@ export function checkBackup(value: unknown): Backup {
     if (s.customer === null) {
       if (s.cash < s.total) bad();
     } else {
-      if (!due.has(s.customer) || s.cash >= s.total || s.method) bad();
+      if (!due.has(s.customer) || s.cash >= s.total) bad();
+      if (s.method && !s.cash) bad();
       if (!s.voided)
         due.set(s.customer, due.get(s.customer)! + s.total - s.cash);
     }
   }
+  const paid = new Map(payments.map((p) => [p.id, p]));
+  const reversed = new Set<string>();
   for (const p of payments) {
-    if (
-      !date(p.at) ||
-      !due.has(p.customer) ||
-      !amount(p.amount) ||
-      !p.amount ||
-      !method(p.method)
-    )
-      bad();
+    if (!date(p.at) || !due.has(p.customer) || !method(p.method)) bad();
+    if (p.reverses === undefined) {
+      if (!amount(p.amount) || !p.amount) bad();
+    } else {
+      const original = paid.get(p.reverses);
+      if (
+        !original ||
+        original.reverses !== undefined ||
+        reversed.has(p.reverses) ||
+        original.customer !== p.customer ||
+        original.amount !== -p.amount
+      )
+        bad();
+      reversed.add(p.reverses);
+    }
     due.set(p.customer, due.get(p.customer)! - p.amount);
   }
   if (!Array.from(due.values()).every(amount)) bad();
@@ -164,7 +187,8 @@ export function checkBackup(value: unknown): Backup {
         !text(e.category) ||
         !optional(e.note, 120) ||
         !amount(e.amount) ||
-        !e.amount
+        !e.amount ||
+        (e.voidedAt !== undefined && !date(e.voidedAt))
       )
         bad();
   }
@@ -177,7 +201,8 @@ export function checkBackup(value: unknown): Backup {
         !amount(c.opening) ||
         !amount(c.counted) ||
         !Number.isSafeInteger(c.expected) ||
-        !optional(c.note, 150)
+        !optional(c.note, 150) ||
+        (c.voidedAt !== undefined && !date(c.voidedAt))
       )
         bad();
   }
@@ -193,7 +218,8 @@ export function checkBackup(value: unknown): Backup {
         !due.has(p.name) ||
         !optional(p.phone, 20) ||
         (p.limit !== undefined && !(amount(p.limit) && p.limit > 0)) ||
-        (p.terms !== undefined && !(amount(p.terms) && p.terms > 0))
+        (p.terms !== undefined && !(amount(p.terms) && p.terms > 0)) ||
+        (p.archived !== undefined && p.archived !== true)
       )
         bad();
   }

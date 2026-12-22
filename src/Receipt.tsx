@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Printer, Share2, Undo2 } from "lucide-react";
 import { kg, money, stamp } from "./format";
 import { t, tr, unitText } from "./i18n";
-import type { Sale, Shop } from "./ledger";
+import type { Line, Sale, Shop } from "./ledger";
 
 export const receiptNumber = (s: Sale) =>
   s.id.startsWith("demo-")
@@ -14,6 +14,25 @@ export const paidBy = (s: Sale) =>
 
 const undoWindow = 60_000;
 
+const lineDetail = (l: Line) =>
+  tr(
+    l.sackPrice
+      ? "{qty} · {weight} at {price}/sack"
+      : "{qty} · {weight} at {price}/kg",
+    {
+      qty: unitText(l.qty, l.unit),
+      weight: kg(l.grams),
+      price: money(l.sackPrice ?? l.price),
+    },
+  );
+const discountLabel = (s: Sale) =>
+  s.senior ? `${t("Senior/PWD discount")} · ID ${s.seniorId}` : t("Discount");
+const downLabel = (s: Sale) =>
+  t("Down payment") +
+  (s.method && s.method !== "Cash"
+    ? ` · ${t(s.method)}${s.reference ? ` ${s.reference}` : ""}`
+    : "");
+
 export function receiptText(s: Sale, shop?: Shop) {
   const rows = [
     shop?.name ?? "Bigasan POS",
@@ -21,21 +40,27 @@ export function receiptText(s: Sale, shop?: Shop) {
     shop?.phone,
     `#${receiptNumber(s)} · ${stamp(s.at)}`,
     "",
-    ...s.lines.map(
-      (l) =>
-        `${l.name} ${unitText(l.qty, l.unit)} (${kg(l.grams)}) @ ${money(l.price)}/kg  ${money(l.total)}`,
-    ),
-    ...(s.discount ? [`Discount -${money(s.discount)}`] : []),
-    `Total ${money(s.total)}`,
-    s.customer
-      ? `Credit · ${s.customer}${s.cash ? ` · Down ${money(s.cash)}` : ""} · Balance added ${money(s.total - s.cash)}`
+    ...s.lines.map((l) => `${l.name} · ${lineDetail(l)}  ${money(l.total)}`),
+    ...(s.discount ? [`${discountLabel(s)} -${money(s.discount)}`] : []),
+    `${t("Total")} ${money(s.total)}`,
+    ...(s.customer
+      ? [
+          `${t("Credit")} · ${s.customer}`,
+          ...(s.cash ? [`${downLabel(s)} ${money(s.cash)}`] : []),
+          `${t("Added to credit")} ${money(s.total - s.cash)}`,
+        ]
       : s.method && s.method !== "Cash"
-        ? `${s.method}${s.reference ? " ref " + s.reference : ""}`
-        : `Cash ${money(s.cash)} · Change ${money(s.cash - s.total)}`,
-    ...(s.voided ? ["CANCELLED"] : []),
+        ? [
+            `${t(s.method)}${s.reference ? ` · ${t("Ref")} ${s.reference}` : ""}`,
+          ]
+        : [
+            `${t("Cash received")} ${money(s.cash)}`,
+            `${t("Change")} ${money(s.cash - s.total)}`,
+          ]),
+    ...(s.voided ? [t("Cancelled").toUpperCase()] : []),
     "",
     shop?.footer,
-    "Not an official receipt",
+    t("Demo only · Not an official receipt"),
   ];
   return rows.filter((row) => row !== undefined).join("\n");
 }
@@ -103,13 +128,7 @@ export default function Receipt({
         <div key={i} className="pair ruled">
           <div>
             <strong>{l.name}</strong>
-            <small>
-              {tr("{qty} · {weight} at {price}/kg", {
-                qty: unitText(l.qty, l.unit),
-                weight: kg(l.grams),
-                price: money(l.price),
-              })}
-            </small>
+            <small>{lineDetail(l)}</small>
           </div>
           <strong>{money(l.total)}</strong>
         </div>
@@ -120,7 +139,7 @@ export default function Receipt({
             {t("Subtotal")} <b>{money(subtotal)}</b>
           </div>
           <div className="pair">
-            {t("Discount")} <b>−{money(s.discount)}</b>
+            {discountLabel(s)} <b>−{money(s.discount)}</b>
           </div>
         </>
       )}
@@ -131,7 +150,7 @@ export default function Receipt({
         <>
           {!!s.cash && (
             <div className="pair">
-              {t("Down payment")} <b>{money(s.cash)}</b>
+              {downLabel(s)} <b>{money(s.cash)}</b>
             </div>
           )}
           <div className="pair">
@@ -149,7 +168,7 @@ export default function Receipt({
           <div className="pair">
             {t("Cash received")} <b>{money(s.cash)}</b>
           </div>
-          <div className="pair">
+          <div className="pair receipt-change">
             {t("Change")} <b>{money(s.cash - s.total)}</b>
           </div>
         </>

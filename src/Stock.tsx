@@ -13,6 +13,7 @@ import type { Form } from "./Forms";
 import type { State } from "./ledger";
 import { money, kg, stamp } from "./format";
 import { t, tr } from "./i18n";
+import Meter from "./Meter";
 
 export default function Stock({
   state,
@@ -158,9 +159,13 @@ export default function Stock({
                   <time style={{ whiteSpace: "nowrap" }}>{stamp(m.at)}</time>
                 </small>
                 {m.reason && <small>{m.reason}</small>}
-                {(m.supplier || m.cost) && (
+                {(m.supplier || (m.cost && owner)) && (
                   <small>
-                    {[m.supplier, m.cost ? money(m.cost) : ""]
+                    {[
+                      m.supplier,
+                      m.cost && owner ? money(m.cost) : "",
+                      m.fromDrawer && owner ? t("Paid from the drawer") : "",
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
@@ -199,20 +204,21 @@ export default function Stock({
               <div className="row stock" key={r.id}>
                 <div className="grow">
                   <h3>{r.name}</h3>
-                  <small>
+                  <small className="facts">
                     <span>
                       {tr("{price}/kg retail", { price: money(r.retail) })}
                     </span>
-                    <span className="sack">
+                    <span>
                       {tr("{price}/kg wholesale", {
                         price: money(r.wholesale),
                       })}
                     </span>
-                    <span className="sack">
+                    <span>
                       {tr("{weight}/sack", { weight: kg(r.sack) })}
+                      {r.sackPrice ? ` · ${money(r.sackPrice)}` : ""}
                     </span>
                     {owner && (
-                      <span className="sack">
+                      <span>
                         {r.cost
                           ? `${t("Cost")} ${money(r.cost)}/kg · ${t("Margin")} ${money(r.retail - r.cost)}`
                           : t("No cost set")}
@@ -223,6 +229,10 @@ export default function Stock({
                 {!archived && (
                   <div>
                     <b>{kg(r.stock)}</b>
+                    <Meter
+                      value={r.stock / Math.max(1, r.low * 5)}
+                      tone={r.stock <= r.low ? "low" : ""}
+                    />
                     {r.stock <= r.low && (
                       <small className="warn">
                         {r.stock ? t("Low stock") : t("Out of stock")}

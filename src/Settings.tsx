@@ -1,8 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { Languages, RefreshCw, ShieldCheck, Store, Wheat } from "lucide-react";
+import {
+  Languages,
+  MonitorPlay,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  Wheat,
+} from "lucide-react";
+import BackupFile from "./BackupFile";
 import Recovery from "./Recovery";
+import { setStartPage, startPage, startPages, type StartPage } from "./start";
+import type { Backup } from "./backup";
 import { cloudConfigured, sync } from "./store";
-import { getLang, setLang, t, type Lang } from "./i18n";
+import { explain, getLang, setLang, t, type Lang } from "./i18n";
 import { hashPin, validPin } from "./pin";
 import type { Action, Shop, State } from "./ledger";
 
@@ -13,6 +23,8 @@ export default function Settings({
   guard,
   stock,
   reset,
+  setup,
+  load,
   recovered,
   relabel,
 }: {
@@ -22,6 +34,8 @@ export default function Settings({
   guard: (then: () => void) => void;
   stock: () => void;
   reset: () => void;
+  setup: () => void;
+  load: (backup: Backup) => Promise<void>;
   recovered: () => void;
   relabel: () => void;
 }) {
@@ -35,6 +49,11 @@ export default function Settings({
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
   const lang = getLang();
+  const [start, setStart] = useState(startPage);
+  function chooseStart(page: StartPage) {
+    setStartPage(page);
+    setStart(page);
+  }
 
   async function save(next: Shop) {
     setSaving(true);
@@ -42,9 +61,7 @@ export default function Settings({
     try {
       await submit({ type: "shop", shop: next });
     } catch (error) {
-      setProblem(
-        error instanceof Error ? t(error.message) : t("Could not save."),
-      );
+      setProblem(explain(error, "Could not save."));
     } finally {
       setSaving(false);
     }
@@ -65,11 +82,15 @@ export default function Settings({
     if (!validPin(pin) || pin !== pinAgain) return;
     guard(
       () =>
-        void hashPin(pin).then((hash) => {
-          setPin("");
-          setPinAgain("");
-          return save({ ...shop, pin: hash });
-        }),
+        void hashPin(pin)
+          .then((hash) => {
+            setPin("");
+            setPinAgain("");
+            return save({ ...shop, pin: hash });
+          })
+          .catch((error: unknown) =>
+            setProblem(explain(error, "Could not save.")),
+          ),
     );
   }
   function removePin() {
@@ -141,10 +162,10 @@ export default function Settings({
         <p>
           {shop.pin
             ? t(
-                "On. The PIN is needed to cancel sales, edit prices, remove stock, change settings and restore demo data.",
+                "On. The PIN is needed to see cost and profit, cancel entries, give discounts, edit prices, remove stock, export files and change settings. It locks again after 5 minutes.",
               )
             : t(
-                "Off. Set a 4 to 6 digit PIN so staff cannot cancel sales or change prices.",
+                "Off. Set a 4 to 6 digit PIN so staff cannot see profit, cancel sales or change prices.",
               )}
         </p>
         <form className="settings-form" onSubmit={changePin}>
@@ -229,6 +250,23 @@ export default function Settings({
           ))}
         </div>
         <hr />
+        <h2>
+          <MonitorPlay size={20} /> {t("First Screen")}
+        </h2>
+        <p>{t("The screen this device shows when the app opens.")}</p>
+        <div className="choices" role="group" aria-label={t("First Screen")}>
+          {startPages.map((page) => (
+            <button
+              key={page}
+              className={"btn " + (start === page ? "primary" : "secondary")}
+              aria-pressed={start === page}
+              onClick={() => chooseStart(page)}
+            >
+              {t(page)}
+            </button>
+          ))}
+        </div>
+        <hr />
         <h2>{t("Prices & Sack Weights")}</h2>
         <p>{t("Manage each rice variety in Stock.")}</p>
         <button className="btn secondary" onClick={stock}>
@@ -250,10 +288,31 @@ export default function Settings({
           </button>
         )}
         <hr />
-        <Recovery state={state} done={recovered} />
+        <BackupFile state={state} guard={guard} load={load} />
+        <hr />
+        {cloudConfigured && (
+          <>
+            <Recovery state={state} done={recovered} />
+            <hr />
+          </>
+        )}
+        <h2>{t("Set Up My Shop")}</h2>
+        <p>
+          {t(
+            "Try the app with your own rice and prices. This clears the sample records.",
+          )}
+        </p>
+        <button className="btn secondary" onClick={setup}>
+          <Store size={18} />
+          {t("Start Setup")}
+        </button>
         <hr />
         <h2>{t("Demo Store")}</h2>
-        <p>{t("Use fictional names only. No real payments are processed.")}</p>
+        <p>
+          {t(
+            "This clears every record on this device and brings back the samples. No real payments are processed.",
+          )}
+        </p>
         <button className="btn danger" onClick={reset}>
           {t("Restore Demo Data")}
         </button>
