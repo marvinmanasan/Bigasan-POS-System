@@ -18,6 +18,8 @@ npm.cmd run build
 npm.cmd run preview -- --port 4173 --strictPort
 ```
 
+Or double-click `Start Bigasan POS.cmd` in the project folder. It installs and builds on the first start, starts the preview and opens it in the default browser. If the app is already running, it only opens the page. Close its window to stop the app. After pulling new code, close that window, then run `npm.cmd ci` and `npm.cmd run build` before starting again.
+
 Open [the demo](http://localhost:4173) in Chrome or Edge. Leave the terminal open. Stop the preview with Ctrl+C. For source changes, use `npm.cmd run dev`. Use the built preview for offline tests. Development and preview use different ports and separate browser storage.
 
 The first launch needs a connection to the app server. Wait for the page to load and refresh once before demonstrating offline use. Use the same browser, profile and URL each time. Do not use private browsing for a demo you want to keep.
