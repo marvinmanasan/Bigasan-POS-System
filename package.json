@@ -14,7 +14,7 @@
     "build:app": "tsc --noEmit && vite build --mode native",
     "desktop": "npm run build:app && electron .",
     "desktop:installer": "npm run build:app && electron-builder --win --config desktop/builder.yml",
-    "desktop:test": "playwright test --config desktop/playwright.config.ts",
+    "desktop:test": "node node_modules/electron/install.js && playwright test --config desktop/playwright.config.ts",
     "phone": "npm run build:app && cap sync android",
     "phone:test": "playwright test --config android/playwright.config.ts"
   },
