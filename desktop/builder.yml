@@ -1,0 +1,35 @@
+appId: ph.bigasan.pos
+productName: Bigasan POS
+directories:
+  output: release
+  buildResources: desktop
+# The page is already built into one folder, so no packages are needed.
+files:
+  - dist-app/**
+  - desktop/*.cjs
+  - package.json
+  - "!node_modules/**"
+asar: true
+# Switches inside the program file itself. They stop other programs from using
+# the app to run their own code, and stop it from loading changed files.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: public/icon-512.png
+nsis:
+  # One click, for this Windows user only, so no administrator is needed.
+  oneClick: true
+  perMachine: false
+  # Uninstalling must never delete the shop's records.
+  deleteAppDataOnUninstall: false
+  artifactName: Bigasan-POS-Setup-${version}.${ext}
+publish: null
