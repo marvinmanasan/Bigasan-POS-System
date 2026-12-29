@@ -20,9 +20,11 @@ sleep 15
 mkdir -p test-results
 adb exec-out screencap -p > /tmp/release.png
 adb shell pidof ph.bigasan.pos
-# A release app must not let a computer look inside.
-if adb shell cat /proc/net/unix | grep -q webview_devtools; then
-  echo "The release app allows debugging"
+# Android must refuse to show the private files of the release app. The same
+# setting keeps its page closed to debugging. That cannot be tried here, because
+# this kind of emulator allows page debugging for every app.
+if adb shell run-as ph.bigasan.pos ls; then
+  echo "The release app is debuggable"
   exit 1
 fi
 adb uninstall ph.bigasan.pos
