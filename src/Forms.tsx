@@ -1,3 +1,4 @@
+import { print } from "./native";
 import { useRef, useState, type FormEvent } from "react";
 import { Pencil, Printer, UserMinus } from "lucide-react";
 import DemoFill from "./DemoFill";
@@ -730,11 +731,7 @@ function Customer({
           <Pencil size={18} />
           {t("Edit Details")}
         </button>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() => window.print()}
-        >
+        <button type="button" className="btn secondary" onClick={() => print()}>
           <Printer size={18} />
           {t("Print Statement")}
         </button>

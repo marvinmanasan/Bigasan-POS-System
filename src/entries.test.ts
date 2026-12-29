@@ -1,3 +1,4 @@
+import type { Backup } from "./backup";
 import { describe, expect, it } from "vitest";
 import {
   activeCustomers,
@@ -187,7 +188,7 @@ describe("exports and backup files", () => {
     });
     const text = backupFile(state, at);
     expect(text).not.toContain("aaaa");
-    const read = readBackupFile(text).state;
+    const { state: read } = readBackupFile(text) as Backup;
     expect(read.sales).toEqual(state.sales);
     expect(read.shop?.pin).toBeUndefined();
     expect(() => readBackupFile("{}")).toThrow("not a complete");

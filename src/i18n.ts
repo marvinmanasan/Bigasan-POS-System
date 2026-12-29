@@ -979,6 +979,76 @@ const fil: Record<string, string> = {
   "Sharing stopped": "Itinigil ang pagsabay",
   "Connecting…": "Kumokonekta…",
   "Could not connect. Try again.": "Hindi makakonekta. Subukan ulit.",
+  "Use at least 8 characters.": "Gumamit ng hindi bababa sa 8 character.",
+  "Wrong password. Try again.": "Mali ang password. Subukan ulit.",
+  "This recovery code does not match.": "Hindi tugma ang recovery code na ito.",
+  "Enter the full 25-character recovery code.":
+    "Ilagay ang buong 25-character na recovery code.",
+  "This device lost its own key, so the password is not enough. Use the recovery code.":
+    "Nawala ang sariling susi ng device na ito, kaya kulang ang password. Gamitin ang recovery code.",
+  "This device could not protect the records.":
+    "Hindi maprotektahan ng device na ito ang mga tala.",
+  "These records are locked.": "Naka-lock ang mga talang ito.",
+  "This shop is locked. Open it in the installed app.":
+    "Naka-lock ang tindahang ito. Buksan ito sa naka-install na app.",
+  "This account was used in the browser and is not encrypted. Create a new account.":
+    "Ginamit sa browser ang account na ito at hindi naka-encrypt. Gumawa ng bagong account.",
+  "New password": "Bagong password",
+  "Repeat password": "Ulitin ang password",
+  "The passwords do not match.": "Hindi magkapareho ang mga password.",
+  "Protect your shop": "Protektahan ang tindahan mo",
+  "Choose a password. It locks your sales, stock and credit on this device. You type it each time you open the app.":
+    "Pumili ng password. Ila-lock nito ang benta, stock at utang sa device na ito. Ilalagay mo ito tuwing bubuksan ang app.",
+  "Write down your recovery code": "Isulat ang recovery code mo",
+  "Write it on paper and keep it at home, not beside this device. It opens your records if you forget the password, and it opens your backup files.":
+    "Isulat sa papel at itago sa bahay, hindi sa tabi ng device na ito. Bubuksan nito ang mga tala kung makalimutan mo ang password, pati ang mga backup file.",
+  "If you lose both the password and this code, nobody can open the records. We cannot either.":
+    "Kapag nawala ang password at ang code na ito, walang makakabukas ng mga tala. Kahit kami.",
+  "Type the last 5 characters of the code":
+    "I-type ang huling 5 character ng code",
+  "That does not match the end of the code.":
+    "Hindi iyon tugma sa dulo ng code.",
+  "I Wrote It Down": "Naisulat Ko Na",
+  "Your shop is locked": "Naka-lock ang tindahan mo",
+  "Forgot the password?": "Nakalimutan ang password?",
+  "Use the recovery code": "Gamitin ang recovery code",
+  "Set New Password": "Itakda ang Bagong Password",
+  "Too many wrong tries. Wait {n} seconds.":
+    "Masyadong maraming maling subok. Maghintay ng {n} segundo.",
+  "Could not open the records. Try again.":
+    "Hindi mabuksan ang mga tala. Subukan ulit.",
+  "The app could not start its protection. Close it and open it again. Your records were not changed.":
+    "Hindi masimulan ng app ang proteksyon nito. Isara at buksan ulit. Hindi nabago ang mga tala mo.",
+  "App Lock": "Lock ng App",
+  "The records on this device are encrypted. The app locks when nobody uses it.":
+    "Naka-encrypt ang mga tala sa device na ito. Nagla-lock ang app kapag walang gumagamit.",
+  "Lock after": "Mag-lock pagkatapos ng",
+  "{n} minutes": "{n} minuto",
+  "Lock Now": "I-lock Ngayon",
+  "Change Password": "Palitan ang Password",
+  "Show Recovery Code": "Ipakita ang Recovery Code",
+  "Write it on paper. Do not take a photo of it.":
+    "Isulat sa papel. Huwag kunan ng litrato.",
+  "Hide Code": "Itago ang Code",
+  "Show Code": "Ipakita ang Code",
+  "Current password": "Kasalukuyang password",
+  "Password changed": "Napalitan ang password",
+  "Automatic Backup": "Awtomatikong Backup",
+  "The last backup file could not be saved. The app tries again.":
+    "Hindi na-save ang huling backup file. Susubukan ulit ng app.",
+  "Last saved {date}. One encrypted file per day.":
+    "Huling na-save {date}. Isang naka-encrypt na file bawat araw.",
+  "The first backup file is saved in a moment.":
+    "Mase-save ang unang backup file maya-maya.",
+  "Copy these files to a USB often. They help if this device breaks or is stolen.":
+    "Kopyahin nang madalas sa USB ang mga file na ito. Makakatulong ito kung masira o manakaw ang device.",
+  "Open Backup Folder": "Buksan ang Backup Folder",
+  "Save all records to one encrypted file and keep it on a USB. Only this device or the recovery code can open it.":
+    "I-save ang lahat ng tala sa isang naka-encrypt na file at itago sa USB. Ang device na ito o ang recovery code lang ang makakabukas nito.",
+  "This file is encrypted. Type the recovery code of the device that saved it.":
+    "Naka-encrypt ang file na ito. I-type ang recovery code ng device na nag-save nito.",
+  "This shop is encrypted. Type the recovery code of the device that started it. That code then also works for this device.":
+    "Naka-encrypt ang tindahang ito. I-type ang recovery code ng device na nagsimula nito. Gagana na rin ang code na iyon sa device na ito.",
 };
 
 export const t = (text: string) => (lang === "fil" && fil[text]) || text;

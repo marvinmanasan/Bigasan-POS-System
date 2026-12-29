@@ -5,9 +5,14 @@ import {
   createShopCloud,
   SignedOut,
   type ShopCloud,
+  type LockedCopy,
   type ShopCopy,
   type SyncReply,
 } from "./shopCloud";
+import { openCopy } from "./sealedCloud";
+import { openedVault } from "./session";
+import type { Sealed } from "./seal";
+import type { Vault } from "./vault";
 import { checkpoint, changesSince, type Checkpoint } from "./changes";
 import Dexie, { type Table } from "dexie";
 import {
@@ -76,12 +81,19 @@ type StoreOptions = {
   online: () => boolean;
   upload?: Upload;
   shop?: ShopCloud;
+  /** Encrypts everything that is written to the disk. */
+  vault?: Pick<Vault, "seal" | "open">;
 };
 
+/** Rows as stored. With a vault, `box` holds the content and only the keys
+ * that the database needs stay readable. */
+type Stored<T, K extends keyof T> = T | (Pick<T, K> & { box: Sealed });
+type StoredRow = Stored<Row, "id" | "n" | "seq">;
+
 class DemoDatabase extends Dexie {
-  declare snapshots: Table<DemoSnapshot, "demo">;
-  declare heads: Table<Head, "head">;
-  declare log: Table<Row, number>;
+  declare snapshots: Table<Stored<DemoSnapshot, "key">, "demo">;
+  declare heads: Table<Stored<Head, "key">, "head">;
+  declare log: Table<StoredRow, number>;
 
   constructor(name: string) {
     super(name);
@@ -115,8 +127,45 @@ export function createPosStore({
   online,
   upload,
   shop,
+  vault,
 }: StoreOptions) {
   const db = new DemoDatabase(databaseName);
+  const lock = <T extends { key: string }>(row: T) =>
+    vault ? { key: row.key, box: vault.seal(row.key, row) } : row;
+  const unlock = <T extends { key: string }>(
+    row: T | { key: string; box: Sealed } | undefined,
+  ): T | undefined => {
+    if (!row) return undefined;
+    // With a vault, a readable row was put there by something else.
+    if ("box" in row !== !!vault) throw new Error("These records are locked.");
+    if (!vault || !("box" in row)) return row as T;
+    return vault.open<T>(row.key, row.box);
+  };
+  const getCopy = async () =>
+    unlock<DemoSnapshot>(await db.snapshots.get("demo"));
+  const getHead = async () => unlock<Head>(await db.heads.get("head"));
+  const putHead = (head: Head) =>
+    db.heads.put(lock(head) as Stored<Head, "key">);
+  /** `n` and `seq` say where a change belongs, so they stay readable. */
+  const lockRow = (row: Row): StoredRow => {
+    if (!vault) return row;
+    const { n, seq, id, at, action } = row;
+    return {
+      id,
+      ...(n === undefined ? {} : { n }),
+      ...(seq === undefined ? {} : { seq }),
+      box: vault.seal("change " + id, { at, action }),
+    };
+  };
+  const unlockRow = (row: StoredRow): Row => {
+    if ("box" in row !== !!vault) throw new Error("These records are locked.");
+    if (!vault || !("box" in row)) return row as Row;
+    const { box, ...keys } = row;
+    return {
+      ...keys,
+      ...vault.open<Pick<Row, "at" | "action">>("change " + row.id, box),
+    };
+  };
   const listeners = new Set<() => void>();
   let view: View = { state: null, status: "Opening…" };
   let current: Current | undefined;
@@ -144,10 +193,10 @@ export function createPosStore({
 
   /** Reads everything. Call it inside a transaction. */
   async function load(): Promise<Current | undefined> {
-    const copy = await db.snapshots.get("demo");
+    const copy = await getCopy();
     if (!copy) return undefined;
-    const head = await db.heads.get("head");
-    const rows = await db.log.toArray();
+    const head = await getHead();
+    const rows = (await db.log.toArray()).map(unlockRow);
     const { shared, ...rest } = head ?? firstHead(copy);
     const pending = rows.filter((row) => row.seq === undefined);
     const base = rows
@@ -182,23 +231,24 @@ export function createPosStore({
     next: Omit<Current, "base" | "pending" | "logged">,
   ): Promise<Current> {
     const { key, deviceId, revision, replacedAt, state } = next;
-    await db.snapshots.put({
+    const copy: DemoSnapshot = {
       key,
       deviceId,
       revision,
       ...(replacedAt ? { replacedAt } : {}),
       state,
-    });
+    };
+    await db.snapshots.put(lock(copy) as Stored<DemoSnapshot, "key">);
     await db.log.clear();
     const whole = { ...next, base: state, pending: [], logged: 0 };
-    await db.heads.put(headOf(whole));
+    await putHead(headOf(whole));
     return whole;
   }
   /** Checks that the saved records are still the ones in memory. */
   async function unchanged() {
     const keys = await db.snapshots.where("key").equals("demo").primaryKeys();
     if (!keys.length) throw new Error("Missing local records.");
-    const head = await db.heads.get("head");
+    const head = await getHead();
     return (
       head?.deviceId === current?.deviceId &&
       head?.revision === current?.revision
@@ -209,7 +259,7 @@ export function createPosStore({
     if (writing || !current) return;
     try {
       await inTurn(async () => {
-        const head = await db.heads.get("head");
+        const head = await getHead();
         if (!head || !current || head.revision <= current.revision) return;
         // A shared shop changes all day, so a draft must not block it.
         if (protectedView && !(head.shared && current.shared)) {
@@ -401,9 +451,9 @@ export function createPosStore({
       };
       if (next.logged > logLimit && !pending.length) return writeCopy(next);
       await db.log.bulkPut(
-        changes.map((change) => ({ ...own.get(change.id), ...change })),
+        changes.map((change) => lockRow({ ...own.get(change.id), ...change })),
       );
-      await db.heads.put(headOf(next));
+      await putHead(headOf(next));
       return next;
     });
     channel?.postMessage(current?.revision);
@@ -423,7 +473,7 @@ export function createPosStore({
         shared: { ...current!.shared!, seq: copy.seq },
         state: copy.state,
       });
-      await db.log.bulkPut(pending);
+      await db.log.bulkPut(pending.map(lockRow));
       return {
         ...next,
         pending,
@@ -440,8 +490,7 @@ export function createPosStore({
       .transaction("rw", stores, async () => {
         const existing = await load();
         if (existing) {
-          if (!(await db.heads.get("head")))
-            await db.heads.put(headOf(existing));
+          if (!(await getHead())) await putHead(headOf(existing));
           return existing;
         }
         return writeCopy({
@@ -533,8 +582,8 @@ export function createPosStore({
           };
           if (!before.shared && next.logged > logLimit)
             return [row.id, await writeCopy(next)] as const;
-          const n = await db.log.add({ ...row });
-          await db.heads.put(headOf(next));
+          const n = await db.log.add({ ...lockRow(row) });
+          await putHead(headOf(next));
           const pending = [...before.pending, { ...row, n }];
           return [row.id, { ...next, pending }] as const;
         });
@@ -840,10 +889,16 @@ export function createCloud(endpoint: string, key: string) {
   }
   return { upload, connected };
 }
-const cloud = url && publishableKey ? createCloud(url, publishableKey) : null;
+const vault = openedVault();
+// The guest copy of the browser demo is not encrypted, so the installed app
+// never sends one. It shares records only through an account.
+const cloud =
+  url && publishableKey && !vault ? createCloud(url, publishableKey) : null;
 const account =
-  url && publishableKey ? createShopCloud(url, publishableKey) : null;
-export const cloudConfigured = !!cloud;
+  url && publishableKey ? createShopCloud(url, publishableKey, vault) : null;
+export const cloudConfigured = !!account;
+/** The browser demo can bring back its online copy with a code. */
+export const guestCopy = !!cloud;
 export async function issueCode() {
   if (!cloud || !navigator.onLine)
     throw new Error("Connect to the internet to save a recovery code.");
@@ -885,10 +940,12 @@ export async function recover(code: string, preview: Backup, expected: State) {
 export const canRecover = () => store.pristine();
 
 const store = createPosStore({
-  databaseName: "bigasan-pos-demo",
+  // A new lock starts with new records. It cannot read the old ones.
+  databaseName: vault ? "bigasan-pos-" + vault.id : "bigasan-pos-demo",
   online: () => navigator.onLine,
   upload: cloud?.upload,
   shop: account?.cloud,
+  vault,
 });
 
 /** Signs in, and returns the shop of this account when it has one. */
@@ -896,7 +953,7 @@ export async function openAccount(
   email: string,
   password: string,
   isNew: boolean,
-): Promise<ShopCopy | null> {
+): Promise<ShopCopy | LockedCopy | null> {
   if (!account || !navigator.onLine)
     throw new Error("Could not reach the internet. Check the connection.");
   const shared = store.getSnapshot().email;
@@ -907,11 +964,40 @@ export async function openAccount(
     await store.sync();
     return null;
   }
-  return account.cloud.read().catch(() => {
+  const copy = await account.read().catch(() => {
     throw new Error("Could not open the shared shop. Try again.");
   });
+  if (!copy) return null;
+  const locked = "sealed" in copy.state;
+  if (locked !== !!vault) {
+    await forgetAccount();
+    throw new Error(
+      locked
+        ? "This shop is locked. Open it in the installed app."
+        : "This account was used in the browser and is not encrypted. Create a new account.",
+    );
+  }
+  return copy;
 }
-export const joinShop = store.join;
+/** Opens the online copy. Without a code it tries the one of this device. */
+export async function unlockCopy(copy: LockedCopy, code?: string) {
+  return openCopy(copy, code ?? vault!.code());
+}
+/** Joins a shop. `code` is the recovery code of the device that started it. */
+export async function joinShop(
+  email: string,
+  copy: ShopCopy | null,
+  code?: string,
+) {
+  const before = vault?.code();
+  if (code) await vault?.useCode(code);
+  try {
+    await store.join(email, copy);
+  } catch (error) {
+    if (before && code) await vault?.useCode(before);
+    throw error;
+  }
+}
 export async function leaveShop() {
   await store.leave();
   await account?.signOut().catch(() => {});

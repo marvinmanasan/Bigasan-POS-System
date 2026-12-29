@@ -1,3 +1,4 @@
+import { print } from "./native";
 import { useEffect, useState } from "react";
 import {
   Ban,
@@ -210,7 +211,7 @@ export default function Receipt({
       <div className="receipt-tools no-print">
         <button
           className={"btn " + (undo ? "secondary" : "primary")}
-          onClick={() => window.print()}
+          onClick={() => print()}
         >
           <Printer size={18} />
           {t("Print")}

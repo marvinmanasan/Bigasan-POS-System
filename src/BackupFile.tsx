@@ -1,11 +1,18 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Download, Upload } from "lucide-react";
 import type { Backup } from "./backup";
 import { download } from "./csv";
-import { backupFile, readBackupFile } from "./file";
+import {
+  backupFile,
+  openBackupFile,
+  readBackupFile,
+  type LockedFile,
+} from "./file";
 import { day, kg, stamp } from "./format";
 import { explain, t, tr } from "./i18n";
 import type { State } from "./ledger";
+import { getNative } from "./native";
+import { openedVault } from "./session";
 
 export default function BackupFile({
   state,
@@ -17,16 +24,39 @@ export default function BackupFile({
   load: (backup: Backup) => Promise<void>;
 }) {
   const [backup, setBackup] = useState<Backup>();
+  const [locked, setLocked] = useState<LockedFile>();
+  const [code, setCode] = useState("");
+  const vault = openedVault();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
   async function choose(file: File | undefined) {
     setBackup(undefined);
+    setLocked(undefined);
+    setCode("");
     setError("");
     if (!file) return;
     try {
-      setBackup(readBackupFile(await file.text()));
+      const read = readBackupFile(await file.text());
+      if (!("sealed" in read)) return setBackup(read);
+      const opened =
+        vault &&
+        (await openBackupFile(read, vault.code()).catch(() => undefined));
+      if (opened) setBackup(opened);
+      else setLocked(read);
+    } catch (reason) {
+      setError(explain(reason, "Could not read this file."));
+    }
+  }
+  async function unlock(event: FormEvent) {
+    event.preventDefault();
+    if (!locked) return;
+    setError("");
+    try {
+      setBackup(await openBackupFile(locked, code));
+      setLocked(undefined);
+      setCode("");
     } catch (reason) {
       setError(explain(reason, "Could not read this file."));
     }
@@ -48,7 +78,9 @@ export default function BackupFile({
       <h2>{t("Backup File")}</h2>
       <p>
         {t(
-          "Save all records to one file and keep it on a USB or another phone. Anyone with the file can read the records.",
+          vault
+            ? "Save all records to one encrypted file and keep it on a USB. Only this device or the recovery code can open it."
+            : "Save all records to one file and keep it on a USB or another phone. Anyone with the file can read the records.",
         )}
       </p>
       <div className="choices">
@@ -57,9 +89,9 @@ export default function BackupFile({
           onClick={() =>
             guard(() =>
               download(
-                `bigasan-backup-${day(Date.now())}.json`,
-                backupFile(state),
-                "application/json",
+                `bigasan-backup-${day(Date.now())}.${vault ? "bigasan" : "json"}`,
+                backupFile(state, Date.now(), vault),
+                vault ? "application/octet-stream" : "application/json",
               ),
             )
           }
@@ -77,7 +109,12 @@ export default function BackupFile({
         <input
           ref={picker}
           type="file"
-          accept=".json,application/json"
+          // Android cannot filter by our own file ending.
+          accept={
+            getNative()?.kind === "phone"
+              ? undefined
+              : ".json,.bigasan,application/json"
+          }
           hidden
           aria-label={t("Open Backup File")}
           onChange={(event) => {
@@ -87,6 +124,37 @@ export default function BackupFile({
           }}
         />
       </div>
+      {locked && (
+        <form className="settings-form" onSubmit={(e) => void unlock(e)}>
+          <p className="pin-hint">
+            {t(
+              "This file is encrypted. Type the recovery code of the device that saved it.",
+            )}
+          </p>
+          <label>
+            {t("Recovery code")}
+            <input
+              required
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          <div className="choices">
+            <button className="btn primary">{t("Next")}</button>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setLocked(undefined)}
+            >
+              {t("Go Back")}
+            </button>
+          </div>
+        </form>
+      )}
       {backup && (
         <div className="notice" role="status">
           <strong>{backup.state.shop?.name}</strong>
