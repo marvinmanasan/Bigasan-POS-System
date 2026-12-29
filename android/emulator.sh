@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Starts an Android emulator, checks the release app and tests the debug app.
+set -euo pipefail
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+image="system-images;android-35;google_apis;x86_64"
+sudo chmod 666 /dev/kvm
+(yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
+echo no | avdmanager create avd --force --name shop --package "$image" --device pixel_6
+emulator -avd shop -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /dev/null 2>&1 &
+timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+out=android/app/build/outputs/apk
+adb install "$out/release/app-release.apk"
+adb shell am start -W -n ph.bigasan.pos/.MainActivity
+sleep 15
+mkdir -p test-results
+adb exec-out screencap -p > /tmp/release.png
+adb shell pidof ph.bigasan.pos
+# A release app must not let a computer look inside.
+if adb shell cat /proc/net/unix | grep -q webview_devtools; then
+  echo "The release app allows debugging"
+  exit 1
+fi
+adb uninstall ph.bigasan.pos
+
+adb install "$out/debug/app-debug.apk"
+npm run phone:test
+cp /tmp/release.png test-results/phone-release.png
+adb emu kill || true
