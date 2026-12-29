@@ -2,12 +2,16 @@
 # Starts an Android emulator, checks the release app and tests the debug app.
 set -euo pipefail
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+# Both tools must look for the virtual phone in the same place.
+export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 image="system-images;android-35;google_apis;x86_64"
 sudo chmod 666 /dev/kvm
 (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
 echo no | avdmanager create avd --force --name shop --package "$image" --device pixel_6
-emulator -avd shop -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /dev/null 2>&1 &
-timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+emulator -avd shop -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
+  { tail -50 /tmp/emulator.log; adb devices; exit 1; }
 
 out=android/app/build/outputs/apk
 adb install "$out/release/app-release.apk"
