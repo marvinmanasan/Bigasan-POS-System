@@ -84,6 +84,10 @@ The initial upload, a recovery, a reset or a checkpoint mismatch sends a complet
 
 Idle tabs refresh through browser messages and on focus. A tab with a draft or dialog warns if another tab saved a change. Close the dialog or discard the outdated draft to review current data. A transaction-level revision check prevents stale saves even if notifications fail.
 
+## Installed app
+
+The installed app never sends the guest copy described above. It shares records only through an account, and encrypts them first. A second device needs the email, the password and the recovery code of the first device. See [installed app and security](security.md).
+
 ## Limits
 
 - Without a shared shop, use one active checkout browser profile. Recovery does not merge devices. Without a previously saved code, a lost anonymous session may be unrecoverable.

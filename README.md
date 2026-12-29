@@ -4,9 +4,13 @@ A Philippine rice-shop checkout demo for one shop and one active browser. Sell r
 
 ![Bigasan POS desktop dashboard](docs/screens/home-1366.png)
 
-[Five-minute pitch](docs/demo.md) · [Screen gallery and tests](docs/verification.md) · [Sales and stock rules](docs/ledger.md) · [Cloud setup](docs/sync.md) · [Architecture and decisions](docs/architecture.md)
+[Five-minute pitch](docs/demo.md) · [Screen gallery and tests](docs/verification.md) · [Sales and stock rules](docs/ledger.md) · [Cloud setup](docs/sync.md) · [Installed app and security](docs/security.md) · [Architecture and decisions](docs/architecture.md)
 
 [Project history](docs/history.md) covers the first checkout through the latest release. The [checkout review](docs/checkout-stock-audit.md) and [follow-up audit](docs/counter-review.md) include before-and-after examples, fixes and regression tests.
+
+## Install as an app
+
+The Windows and Android apps need no Node.js, Git or browser. They work offline and encrypt every record, backup file and online copy. See [installed app and security](docs/security.md) for what this protects, what it does not, and how to build them.
 
 ## Run on Windows
 
