@@ -15,6 +15,11 @@ const {
 const { randomBytes } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+// Node loads these on first use. When that happened during the first page load,
+// it sometimes failed and the window stayed empty. So load them now.
+const { performance } = require("node:perf_hooks");
+const { Request, Response } = globalThis;
+if (!performance || !Request || !Response) app.exit(1);
 
 const home = "app://shop/";
 const pages = path.join(__dirname, "..", "dist-app");

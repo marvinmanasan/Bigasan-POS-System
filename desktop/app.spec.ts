@@ -153,6 +153,8 @@ test("the recovery code opens the app and a backup on a new computer", async () 
   await other.page.getByLabel("Recovery code").fill(code);
   await other.page.getByRole("button", { name: "Next" }).click();
   await other.page.getByRole("button", { name: "Replace Records" }).click();
+  // The app opens Home by itself once the records are saved.
+  await expect(other.page.getByText("Backup file loaded")).toBeVisible();
   await other.page.locator("nav").getByText("Credit").click();
   await expect(other.page.getByText("Zenaida Quimbo")).toBeVisible();
 });

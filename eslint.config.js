@@ -20,7 +20,7 @@ export default ts.config(
         __dirname: "readonly",
         process: "readonly",
         require: "readonly",
-        Response: "readonly",
+        globalThis: "readonly",
         URL: "readonly",
       },
     },
