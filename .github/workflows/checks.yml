@@ -50,10 +50,9 @@ jobs:
           VITE_SUPABASE_URL: http://localhost:4199
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
       - run: npm run desktop:test
+      # Anyone can read these logs and download this installer. It is built
+      # without the shop's online address and key, so sharing is off in it.
       - run: npm run desktop:installer
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Install, open and remove the app
         shell: pwsh
         run: ./desktop/check-installer.ps1
