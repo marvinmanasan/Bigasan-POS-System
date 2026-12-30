@@ -23,6 +23,12 @@ To bring records over from the browser demo, choose **Save Backup File** in the 
 | The computer breaks or is stolen                          | Open a backup file or the shared shop on a new device with the recovery code.             |
 | Another page or program tries to use the app's own window | The app loads only its own files and answers only its own page.                           |
 
+## The online address and key
+
+The app needs the address of the Supabase project and its publishable key. Someone technical can read both from the installed app, so they are kept out of the public repository but are not a secret. The database rules protect the records: without the owner's sign-in nothing can be read, one account cannot reach another, and the records are encrypted before they are sent. The secret key of Supabase opens everything. Never put it in the app, in GitHub or in a chat.
+
+While new sign-ups are open, a stranger with the key can create an account of their own and fill the free storage. Turn off **Allow anonymous sign-ins**, which the installed app never uses. Turn off **Allow new users to sign up** once the owner's account exists.
+
 ## What is not protected
 
 - **An open app.** Anyone at an unlocked screen can use it. The owner PIN hides profit and settings from staff, but it does not separate employees. Everyone uses one password.
@@ -52,7 +58,9 @@ The database rows keep only their ids and order readable. The server stores encr
 
 ## Build
 
-Use Node.js 24. For the shared shop, set the two values from `.env.example` first. The publishable key is meant to be public.
+Use Node.js 24. For the shared shop, copy `.env.example` to `.env.native.local` and fill in the two values. Git ignores that file, and only the installed app reads it. The build stops when the key is a secret one.
+
+Build the apps with sharing on your own computer. This repository is public, so its build logs and build files are too. The installer from GitHub therefore has sharing turned off.
 
 ```powershell
 npm.cmd ci

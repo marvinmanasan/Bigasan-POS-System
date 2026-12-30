@@ -12,7 +12,7 @@ One shop can run on several devices. Each device signs in with the same email an
 2. In Supabase, open Authentication and allow email sign-ups. For a demo, turn off **Confirm email**. Otherwise the owner must open a link in an email before the first sign-in.
 3. On the device with the right records, open **Settings**, find **Use Phone and Computer Together**, and choose **Create Account**. Then choose **Share This Shop**.
 4. On the other device, choose **Sign In** with the same email, then **Open My Shop**. The records on that device are replaced, so save a backup file first if they matter.
-5. After the owner's account exists, turn off new sign-ups in Supabase.
+5. After the owner's account exists, turn off new sign-ups in Supabase. The installed app does not use anonymous sign-ins, so turn those off too, unless the browser demo saves online.
 
 Everyone who signs in has the owner's account. Use the owner PIN to keep staff away from prices, profit and cancellations. The PIN is shared by all devices of the shop. A forgotten password has to be changed in the Supabase dashboard.
 
