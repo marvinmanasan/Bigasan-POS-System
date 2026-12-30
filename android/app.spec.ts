@@ -48,20 +48,33 @@ test("locks the records on the phone and saves a backup", async () => {
 
   // Save a file with the file screen of the phone.
   await page.getByRole("button", { name: "Save Backup File" }).click();
+  // The slash matters: /sdcard is a link, and find does not follow it without.
+  const find = "find /sdcard/ -name 'bigasan-backup-*' -size +10k 2>/dev/null";
+  let screen = "";
   await expect
-    .poll(async () => {
-      await shell("uiautomator dump /sdcard/screen.xml");
-      const button = (await shell("cat /sdcard/screen.xml")).match(
-        /text="save"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i,
-      );
-      if (!button) return "";
-      const [left, top, right, bottom] = button.slice(1).map(Number);
-      await shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
-      return "tapped";
-    })
-    .toBe("tapped");
-  const find = "find /sdcard -name 'bigasan-backup-*' -size +10k 2>/dev/null";
-  await expect.poll(() => shell(`${find}; true`)).toContain("bigasan-backup-");
+    .poll(
+      async () => {
+        const saved = await shell(`${find}; true`);
+        if (saved) return saved;
+        await shell("uiautomator dump /sdcard/screen.xml");
+        screen = await shell("cat /sdcard/screen.xml");
+        // The button stays off until the phone has opened the folder.
+        const button = screen.match(
+          /text="save"[^>]*enabled="true"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i,
+        );
+        if (button) {
+          const [left, top, right, bottom] = button.slice(1).map(Number);
+          await shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
+        }
+        return "";
+      },
+      { timeout: 60_000, intervals: [2000] },
+    )
+    .toContain("bigasan-backup-")
+    .catch((error: Error) => {
+      const words = screen.match(/(text|content-desc)="[^"]+"/g)?.join(" ");
+      throw new Error(`${error.message}\nOn the screen: ${words}`);
+    });
 
   // Nothing readable in the private files of the app.
   for (const word of ["Zenaida", "Dinorado", password, code])
