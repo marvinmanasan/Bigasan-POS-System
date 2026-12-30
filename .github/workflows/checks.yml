@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx prettier --check src e2e desktop docs README.md
+      - run: bash .github/no-keys.sh
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
