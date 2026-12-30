@@ -12,22 +12,27 @@ npm.cmd run e2e
 Remove-Item Env:LIVE_SYNC
 ```
 
-With LIVE_SYNC unset, 34 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the tagged cases use port 4173 and the others remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
+With LIVE_SYNC unset, 46 scenarios run locally and the hosted recovery test is skipped. The local project builds into `.tmp/test-local` on port 4196 with the Vite cloud variables excluded. With LIVE_SYNC enabled, the tagged cases use port 4173 and the others remain local. Build the configured app before starting. A full run uses four fresh Supabase profiles. The screenshot script also opens a fresh profile on 4173.
 
 The test opens isolated browser profiles. Its restore and failed-save tests affect only those new profiles. A configured cloud run leaves test accounts and their fictional snapshots in the project. Without LIVE_SYNC, the browser test still exercises offline reopening but skips assertions against the hosted database.
 
 ## Latest results
 
-Checked on Linux with Chromium on 22 December 2026. The hosted Supabase cases were not run for this release.
+Version 0.2.2, checked on 30 December 2026.
 
-| Scope                              | Observed                                                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| TypeScript, ESLint, Prettier, Vite | Passed                                                                                                             |
-| Vitest                             | 66 tests passed                                                                                                    |
-| Browser                            | 34 passed, 1 hosted case skipped                                                                                   |
-| Accessibility                      | axe WCAG 2 A and AA rules found no violations on the main screens at 1280, 820 and 390 px, in English and Filipino |
+| Scope                              | Observed                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript, ESLint, Prettier, Vite | Passed                                                                                                                                |
+| Vitest                             | 116 tests passed                                                                                                                      |
+| Browser                            | 46 passed, 1 hosted case skipped                                                                                                      |
+| Windows app                        | 6 tests passed. The installer installs, opens, refuses changed files and leaves the records when removed                              |
+| Android app                        | Passed on an Android 15 emulator, including a saved backup file and a restart                                                         |
+| Whole day in a new shop            | Setup, cash, GCash, credit, undo, payment, delivery, expense and closing, on Windows and Android                                      |
+| Real Supabase project              | Two desktop apps shared one encrypted shop. Without a sign-in nothing could be read, and one account could not read or change another |
 
-GitHub runs the same checks, without the hosted case, on every pull request.
+The shared shop was not tested from an Android device, and nothing was tested on a physical phone or printer.
+
+GitHub runs the same checks, without the real Supabase project, on every pull request. The desktop tests use `npm run build:app` with the address `http://localhost:4199` and the key `test-key`, then `npm run desktop:test`.
 
 ## Earlier results
 

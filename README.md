@@ -1,18 +1,28 @@
 # Bigasan POS
 
-A Philippine rice-shop checkout demo for one shop and one active browser. Sell rice by kilo, gantang or sack, collect cash or extend credit, and record installments even when internet service drops. All shop records are fictional. Receipts are for demonstration only.
+A Philippine rice-shop checkout demo for Windows, Android and the browser. Sell rice by kilo, gantang or sack, collect cash or extend credit, and record installments even when internet service drops. A phone and a computer can share one shop. Receipts are for demonstration only.
 
 ![Bigasan POS desktop dashboard](docs/screens/home-1366.png)
 
-[Five-minute pitch](docs/demo.md) · [Screen gallery and tests](docs/verification.md) · [Sales and stock rules](docs/ledger.md) · [Cloud setup](docs/sync.md) · [Installed app and security](docs/security.md) · [Architecture and decisions](docs/architecture.md)
+[Install the app](docs/install.md) · [Five-minute pitch](docs/demo.md) · [Screen gallery and tests](docs/verification.md) · [Sales and stock rules](docs/ledger.md) · [Cloud setup](docs/sync.md) · [Installed app and security](docs/security.md) · [Architecture and decisions](docs/architecture.md)
 
 [Project history](docs/history.md) covers the first checkout through the latest release. The [checkout review](docs/checkout-stock-audit.md) and [follow-up audit](docs/counter-review.md) include before-and-after examples, fixes and regression tests.
 
-## Install as an app
+## Two versions
 
-The Windows and Android apps need no Node.js, Git or browser. They work offline and encrypt every record, backup file and online copy. See [installed app and security](docs/security.md) for what this protects, what it does not, and how to build them.
+|              | Installed app                         | Browser demo                         |
+| ------------ | ------------------------------------- | ------------------------------------ |
+| Runs on      | Windows and Android                   | Chrome or Edge                       |
+| Starts with  | Nothing. The shop enters its own rice | Fictional sales, stock and customers |
+| Records      | Encrypted, behind a password          | Readable in the browser              |
+| Phone and PC | Share one encrypted shop              | Share one shop, not encrypted        |
+| Good for     | Trying the app with your own products | A pitch with full charts and reports |
 
-## Run on Windows
+## Install the app
+
+Download the Windows installer or the Android file from the [releases page](https://github.com/marvinmanasan/Bigasan-POS-System/releases), then follow [install and use the app](docs/install.md). It needs no Node.js, Git or browser. [Installed app and security](docs/security.md) explains what the encryption protects, what it does not, and how to build the files.
+
+## Run the browser demo on Windows
 
 Use Node.js 24 and npm. Open PowerShell in the project folder.
 
@@ -30,13 +40,13 @@ The first launch needs a connection to the app server. Wait for the page to load
 
 On a fresh clone, the app saves locally. Cloud projects need every file in supabase/migrations, including 20261221030000_store_records.sql, so expenses, closings, customer details and store details survive incremental saves. Configure [.env.example](.env.example) as described in [cloud setup](docs/sync.md) before building to enable a real Supabase copy. Keep .env.local private. The configured development machine already has this file.
 
-## Install and present
+## Present the browser demo
 
 - **Windows** — Open the built app in Chrome or Edge. Choose the browser's install option if available. Open the installed app once while connected.
 - **Android** — Use a trusted HTTPS deployment of the built dist folder. In Chrome, open the site, choose Add to Home screen and Install if offered. A phone's localhost points to the phone. Plain HTTP over a LAN does not provide the secure context needed for this offline workflow.
 - **Restore samples** — Open Settings, choose Restore Demo Data, read the warning and select Restore Data. This replaces the current fictional ledger and sends a newer copy when connected. Go Back leaves records intact.
 
-No public site or native APK is included. Before losing access to the browser, save a private code under **Settings / Recovery Code**. Follow [backup recovery](docs/sync.md#prepare-recovery-before-a-device-is-lost) on a fresh profile. Unsynced changes cannot be recovered. Devices do not share stock.
+No public site is included. Before losing access to the browser, save a private code under **Settings / Recovery Code**. Follow [backup recovery](docs/sync.md#prepare-recovery-before-a-device-is-lost) on a fresh profile. Unsynced changes cannot be recovered. Devices share stock only after they [sign in to one shop](docs/sync.md#use-the-phone-and-the-computer-together).
 
 ## Check the build
 
@@ -62,10 +72,10 @@ For a real hosted test, configure the cloud build first and follow [verification
 - **Reports** show sales, profit on rice, expenses and what is left for today, 7 days, 30 days or this month. Close Today compares counted cash with the expected drawer. Six charts say their finding in one sentence: daily sales with the amount on every bar and a total against the period before, how customers paid, where the money went, best sellers by sales or profit, busy times and how long the stock lasts. Export to Excel downloads sales, payments, stock and expenses.
 - **Stock** keeps a cost per kilo. A delivery with a total cost updates it to the average of the old and new stock. Paid from the drawer lowers the expected cash in Close Today. A variety can have its own price per sack. **Credit** stores phone, credit limit and payment terms, and marks overdue customers. A payment typed by mistake can be cancelled from the customer's Payment History. Expenses and closings can be cancelled in Reports. A fully paid customer can be removed from the list.
 - **Settings** holds store details, the owner PIN and the English or Filipino choice. The PIN hides cost and profit, and guards cancelling, discounts, prices, removing stock, archiving, exports, settings and restoring samples. The owner view locks again after 5 minutes or with **Lock** in the header. It is a demo convenience, not account security.
-- **Set Up My Shop** in Settings clears the samples and starts with the owner's own store name, rice and prices. **Restore Demo Data** brings the samples back.
-- **Backup File** in Settings saves every record to one file and loads it again on any device. The file is not encrypted and leaves out the PIN.
+- **Set Up My Shop** in Settings clears the samples and starts with the owner's own store name, rice and prices. **Restore Demo Data** brings the samples back. The installed app has no samples, and offers **Erase All Records** instead.
+- **Backup File** in Settings saves every record to one file and loads it again on any device. The file leaves out the PIN. The installed app encrypts it, the browser demo does not.
 - **First Screen** in Settings chooses whether this device opens on Home or Sell Rice.
 
 ## Current scope
 
-The demo includes retail and wholesale pricing, mixed baskets, per-variety sack sizes, stock deliveries with supplier cost, low-stock and reorder warnings, cash, GCash, Maya and credit payments, discounts, the Senior/PWD discount, selling by peso amount, sack prices, printable receipts, backup files, a shop setup form, cancellation history, customer credit with limits, profit reports, expenses, day closings, CSV export, an owner PIN and Filipino labels. It accepts no real payments. Keep real names and business data out. Before real use, plan accountable sign-in, recovery, secure operations, appropriate receipts and multi-device stock controls.
+The demo includes retail and wholesale pricing, mixed baskets, per-variety sack sizes, stock deliveries with supplier cost, low-stock and reorder warnings, cash, GCash, Maya and credit payments, discounts, the Senior/PWD discount, selling by peso amount, sack prices, printable receipts, backup files, a shop setup form, cancellation history, customer credit with limits, profit reports, expenses, day closings, CSV export, an owner PIN, Filipino labels, a shared shop for phone and computer, and encrypted apps for Windows and Android. It accepts no real payments and prints no official receipts. Keep real names and business data out of the browser demo. Before real use, plan a sign-in for each employee, official receipts, a signed installer and an outside security review.

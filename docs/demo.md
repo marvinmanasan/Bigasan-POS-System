@@ -1,5 +1,7 @@
 # Five-minute shop demonstration
 
+This walkthrough uses the browser demo, because the installed app has no sample records. To show the installed app, follow [install and use the app](install.md) with a few fictional products.
+
 Use the built app with the same browser profile throughout. Start with **Settings**, **Restore Demo Data**, then **Restore Data** only if you intend to replace the fictional records. Wait for **Online · All saved**. If the indicator says the cloud is unavailable, demonstrate local saving honestly and postpone the cloud proof.
 
 | Time | Show the shop owner                                                                                                             | Expected result                                                                                                                         |

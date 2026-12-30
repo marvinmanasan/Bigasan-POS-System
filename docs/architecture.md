@@ -28,6 +28,8 @@ For example, selling two gantang moves Dinorado from 100 kg to 95.5 kg. Uploadin
 | src/file.ts         | Backup file format, without the PIN                                         |
 | src/i18n.ts         | Filipino phrases and translated error messages                              |
 | .github/workflows   | Lint, format, unit, build and browser checks on every pull request          |
+| src/mode.ts         | Tells the browser demo and the installed app apart                          |
+| desktop, android    | The installed apps around the same screens                                  |
 | supabase/migrations | PostgreSQL owner policies and versioned write function                      |
 | vite.config.ts      | React, Tailwind, PWA manifest and service worker file caching               |
 | public              | Original rice-field illustration, logo and install icons                    |
@@ -48,6 +50,10 @@ A device that signs in shares one shop with the owner's other devices. The serve
 IndexedDB holds a full copy, a list of later changes and a small head record. A save writes one change, not the whole ledger. After 200 changes the full copy is written again.
 
 `e2e/cloud.ts` is a local stand-in for Supabase. It runs the real SQL files in PGlite, so the two-device browser tests need no internet.
+
+## Installed apps
+
+`npm run build:app` builds the same screens for Windows and Android into `dist-app`. That version starts at a lock screen, starts empty, and encrypts what it writes and sends. Electron and Capacitor add only a window, a device secret, backup files and printing. [Installed app and security](security.md#how-it-works) lists the files and the encryption.
 
 ## Privacy and maintenance
 

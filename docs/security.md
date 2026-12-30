@@ -59,7 +59,7 @@ A random 256-bit key encrypts the records. It is stored twice, each time encrypt
 
 The database rows keep only their ids and order readable. The server stores encrypted changes in the same tables as before, so the SQL files did not change. A shop started in the browser and one started in the installed app cannot be mixed, because the browser cannot decrypt.
 
-## Build
+## Build and release
 
 Use Node.js 24. For the shared shop, copy `.env.example` to `.env.native.local` and fill in the two values. Git ignores that file, and only the installed app reads it. The build stops when the key is a secret one.
 
@@ -80,3 +80,5 @@ cd android && ./gradlew assembleRelease
 ```
 
 Set `BIGASAN_KEY_FILE` and `BIGASAN_KEY_PASSWORD` to sign the phone app. An update installs only over an app with the same signature, so keep that key safe and out of Git. Raise `version` in package.json for every release.
+
+To publish a release, raise `version` in package.json, merge to `main` and wait for all checks. Build both files from that commit, then create a GitHub release with the tag `v<version>` and attach them. Files on the releases page are public. Attach a build with your own online address only when new sign-ups are turned off in Supabase.
