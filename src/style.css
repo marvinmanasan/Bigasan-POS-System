@@ -2298,3 +2298,7 @@ main.gate {
   text-align: center;
   user-select: text;
 }
+.notice .gate-code {
+  padding-inline: 10px;
+  white-space: normal;
+}
