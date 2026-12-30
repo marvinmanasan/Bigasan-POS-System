@@ -1592,6 +1592,13 @@ dialog[open] {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.welcome {
+  padding: 22px;
+  margin-top: 14px;
+}
+.welcome .choices {
+  margin-bottom: 0;
+}
 .alerts {
   display: flex;
   flex-wrap: wrap;

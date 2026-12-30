@@ -11,6 +11,7 @@ import {
 } from "./Insights";
 import type { Form } from "./Forms";
 import { hasSamples, sampleReports } from "./demoData";
+import { isDemo } from "./mode";
 import { day, money, stamp } from "./format";
 import { download } from "./csv";
 import { salesCount, t, tr } from "./i18n";
@@ -92,7 +93,7 @@ export default function Reports({
     (c) => c.day === today && !c.voidedAt,
   );
   // A shop with weeks of its own sales has no use for samples.
-  const offer = !sample && (hasSamples(saved) || !busy);
+  const offer = isDemo && !sample && (hasSamples(saved) || !busy);
   const stamped = today.replace(/-/g, "");
   return (
     <>

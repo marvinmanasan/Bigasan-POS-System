@@ -5,11 +5,14 @@ The browser demo keeps its records readable in the browser. The installed app fo
 ## What the owner sees
 
 1. On the first start, choose a password and write down the recovery code. The app opens only after the end of the code was typed.
-2. The app asks for the password each time it opens. It locks after 5, 15 or 60 minutes without use, and when Windows is locked or goes to sleep.
-3. A forgotten password is replaced with the recovery code. If both are lost, nobody can open the records.
-4. An encrypted backup file is saved every day. On Windows the files are in `Documents\Bigasan POS Backups`, on Android in `Download/Bigasan POS Backups`. The last 60 days stay. Copy them to a USB.
+2. The app starts empty, without the made-up records of the browser demo. Choose **Set Up My Shop** to enter the rice, prices and stock, or **Use the shop of my other device** to sign in to a shared one.
+3. The app asks for the password each time it opens. It locks after 5, 15 or 60 minutes without use, and when Windows is locked or goes to sleep.
+4. A forgotten password is replaced with the recovery code. If both are lost, nobody can open the records.
+5. An encrypted backup file is saved every day. On Windows the files are in `Documents\Bigasan POS Backups`, on Android in `Download/Bigasan POS Backups`. The last 60 days stay. Copy them to a USB.
 
 To bring records over from the browser demo, choose **Save Backup File** in the browser and **Open Backup File** in the installed app. Delete the browser's file afterwards, because it is not encrypted.
+
+**Erase All Records** in Settings empties the app again.
 
 ## What is protected
 
@@ -22,6 +25,12 @@ To bring records over from the browser demo, choose **Save Backup File** in the 
 | Someone changes a stored record, backup or online change  | It no longer opens. It is never shown as a correct record.                                |
 | The computer breaks or is stolen                          | Open a backup file or the shared shop on a new device with the recovery code.             |
 | Another page or program tries to use the app's own window | The app loads only its own files and answers only its own page.                           |
+
+## The online address and key
+
+The app needs the address of the Supabase project and its publishable key. Someone technical can read both from the installed app, so they are kept out of the public repository but are not a secret. The database rules protect the records: without the owner's sign-in nothing can be read, one account cannot reach another, and the records are encrypted before they are sent. The secret key of Supabase opens everything. Never put it in the app, in GitHub or in a chat.
+
+While new sign-ups are open, a stranger with the key can create an account of their own and fill the free storage. Turn off **Allow anonymous sign-ins**, which the installed app never uses. Turn off **Allow new users to sign up** once the owner's account exists.
 
 ## What is not protected
 
@@ -52,7 +61,9 @@ The database rows keep only their ids and order readable. The server stores encr
 
 ## Build
 
-Use Node.js 24. For the shared shop, set the two values from `.env.example` first. The publishable key is meant to be public.
+Use Node.js 24. For the shared shop, copy `.env.example` to `.env.native.local` and fill in the two values. Git ignores that file, and only the installed app reads it. The build stops when the key is a secret one.
+
+Build the apps with sharing on your own computer. This repository is public, so its build logs and build files are too. The installer from GitHub therefore has sharing turned off.
 
 ```powershell
 npm.cmd ci

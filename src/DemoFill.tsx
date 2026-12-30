@@ -2,6 +2,7 @@ import { useState } from "react";
 import { WandSparkles } from "lucide-react";
 import { hasSamples } from "./demoData";
 import { t } from "./i18n";
+import { isDemo } from "./mode";
 import { getSnapshot } from "./store";
 
 /**
@@ -17,7 +18,7 @@ export default function DemoFill({
 }) {
   const [note, setNote] = useState("");
   const { state } = getSnapshot();
-  if (!state || !hasSamples(state)) return null;
+  if (!isDemo || !state || !hasSamples(state)) return null;
   return (
     <div className="demo-fill no-print">
       <button type="button" onClick={() => setNote(fill() ?? "")}>

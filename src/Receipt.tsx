@@ -10,12 +10,17 @@ import {
 } from "lucide-react";
 import { kg, money, stamp } from "./format";
 import { t, tr, unitText } from "./i18n";
+import { isDemo } from "./mode";
 import type { Line, Sale, Shop } from "./ledger";
 
 export const receiptNumber = (s: Sale) =>
   s.id.startsWith("demo-")
     ? s.id.replace("demo-", "").toUpperCase()
     : s.id.slice(0, 8).toUpperCase();
+
+const notOfficial = isDemo
+  ? "Demo only · Not an official receipt"
+  : "Not an official receipt";
 
 export const paidBy = (s: Sale) =>
   s.customer ? "Credit" : (s.method ?? "Cash");
@@ -68,7 +73,7 @@ export function receiptText(s: Sale, shop?: Shop) {
     ...(s.voided ? [t("Cancelled").toUpperCase()] : []),
     "",
     shop?.footer,
-    t("Demo only · Not an official receipt"),
+    t(notOfficial),
   ];
   return rows.filter((row) => row !== undefined).join("\n");
 }
@@ -200,7 +205,7 @@ export default function Receipt({
         </p>
       )}
       {shop?.footer && <p className="receipt-footer">{shop.footer}</p>}
-      <p className="sub">{t("Demo only · Not an official receipt")}</p>
+      <p className="sub">{t(notOfficial)}</p>
       {/* A new sale leads to the next customer. An old receipt was opened to be
           printed or fixed. */}
       {undo && (

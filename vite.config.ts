@@ -3,6 +3,18 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Everyone with the app can read the key in it. A secret key opens the whole
+// database, so a build must never contain one.
+function refuseSecretKey(key = ""): Plugin {
+  const payload = key.trim().split(".")[1] ?? "";
+  if (
+    key.trim().startsWith("sb_secret_") ||
+    Buffer.from(payload, "base64url").toString().includes("service_role")
+  )
+    throw new Error("This is a secret key. Use the publishable key instead.");
+  return { name: "refuse-secret-key" };
+}
+
 // The installed app starts at its lock screen, and may only load its own files
 // and talk to its own online copy.
 const installedApp = (cloud?: string): Plugin => ({
@@ -33,6 +45,7 @@ export default defineConfig(({ mode }) => ({
   envPrefix: mode === "test-local" ? "LOCAL_TEST_" : "VITE_",
   build: mode === "native" ? { outDir: "dist-app" } : {},
   plugins: [
+    refuseSecretKey(loadEnv(mode, ".", "VITE_").VITE_SUPABASE_PUBLISHABLE_KEY),
     ...(mode === "native"
       ? [installedApp(loadEnv(mode, ".", "VITE_").VITE_SUPABASE_URL?.trim())]
       : []),

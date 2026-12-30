@@ -202,7 +202,10 @@ export default function Checkout({
   }
   const [customerChoice, setCustomerChoice] = useState("");
   const [newName, setNewName] = useState("");
-  const [addingCustomer, setAddingCustomer] = useState(false);
+  // A new shop has nobody to choose from yet.
+  const [addingCustomer, setAddingCustomer] = useState(
+    () => !activeCustomers(state).length,
+  );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [keypad, setKeypad] = useState(keypadPreferred);
@@ -1049,15 +1052,17 @@ export default function Checkout({
                     </div>
                   </>
                 )}
-                <button
-                  type="button"
-                  className="co-link"
-                  onClick={() => setAddingCustomer(!addingCustomer)}
-                >
-                  {addingCustomer
-                    ? t("Choose existing customer")
-                    : t("Add new customer")}
-                </button>
+                {customers.length > 0 && (
+                  <button
+                    type="button"
+                    className="co-link"
+                    onClick={() => setAddingCustomer(!addingCustomer)}
+                  >
+                    {addingCustomer
+                      ? t("Choose existing customer")
+                      : t("Add new customer")}
+                  </button>
+                )}
                 <label htmlFor="co-down">{t("Down payment (optional)")}</label>
                 <div className="co-cash-input">
                   <span aria-hidden="true">₱</span>

@@ -46,6 +46,7 @@ import {
   type Shop,
 } from "./ledger";
 import {
+  cloudConfigured,
   subscribe,
   protect,
   getSnapshot,
@@ -75,13 +76,11 @@ import { startPage } from "./start";
 import Meter from "./Meter";
 import Notices from "./Notices";
 import ShopSetup from "./ShopSetup";
+import { isDemo, unnamed } from "./mode";
 import { days as dayText, explain, salesCount, t, tr } from "./i18n";
 
 // Only the installed app has a lock, so the browser demo leaves it out.
-const AppLock =
-  import.meta.env.MODE === "native"
-    ? lazy(() => import("./AppLock"))
-    : undefined;
+const AppLock = isDemo ? undefined : lazy(() => import("./AppLock"));
 
 const pages = [
   "Home",
@@ -426,7 +425,9 @@ function App() {
                   removeCustomer: "Customer removed",
                   dismissNotice: "Marked as checked",
                 }[action.type]
-              : "Demo data restored",
+              : isDemo
+                ? "Demo data restored"
+                : "All records erased",
           ),
         );
       if (action?.type === "void") setFresh("");
@@ -625,10 +626,10 @@ function App() {
           })}
         </nav>
         <div className="demo">
-          <b>{shop?.name ?? "Demo Store"}</b>
+          <b>{shop?.name ?? (isDemo ? "Demo Store" : t(unnamed))}</b>
           <small>
             {pinOn ? t("Owner PIN on") + " · " : ""}
-            {t("Fictional records only")}
+            {t(isDemo ? "Fictional records only" : "Records encrypted")}
           </small>
         </div>
       </aside>
@@ -706,6 +707,40 @@ function App() {
                   {t("Sell Rice")}
                 </button>
               </div>
+              {!isDemo && !state.rice.length && (
+                <section className="panel welcome">
+                  <h2>{t("Start your shop")}</h2>
+                  <p>
+                    {t("Enter your rice, prices and stock. Then you can sell.")}
+                  </p>
+                  <div className="choices">
+                    <button
+                      className="btn primary"
+                      onClick={() => guarded({ kind: "setup" })}
+                    >
+                      <Wheat size={19} />
+                      {t("Set Up My Shop")}
+                    </button>
+                    {cloudConfigured && !email && (
+                      <button
+                        className="btn secondary"
+                        onClick={() => {
+                          go("Settings");
+                          // The sign-in is further down on that screen.
+                          setTimeout(() =>
+                            document
+                              .querySelector(".sharing")
+                              ?.scrollIntoView({ block: "center" }),
+                          );
+                        }}
+                      >
+                        <CloudCheck size={19} />
+                        {t("Use the shop of my other device")}
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
               {(low.length > 0 || overdue.length > 0) && (
                 <div className="alerts">
                   {low.length > 0 && (
@@ -1094,7 +1129,7 @@ function App() {
                 {modal.kind === "leave"
                   ? t("Discard this order?")
                   : modal.kind === "reset"
-                    ? t("Restore demo data?")
+                    ? t(isDemo ? "Restore demo data?" : "Erase all records?")
                     : t("Cancel this sale?")}
               </h2>
               <p className="sub">
@@ -1102,9 +1137,13 @@ function App() {
                   ? t("The rice and payment you entered will be cleared.")
                   : modal.kind === "reset"
                     ? t(
-                        email
-                          ? "This replaces all sales, payments, prices and stock on every device of this shop with the original sample records. This cannot be undone."
-                          : "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone.",
+                        isDemo
+                          ? email
+                            ? "This replaces all sales, payments, prices and stock on every device of this shop with the original sample records. This cannot be undone."
+                            : "This replaces all sales, payments, prices and stock on this device and its online copy with the original sample records. This cannot be undone."
+                          : email
+                            ? "All rice, sales, customers and expenses are erased on every device of this shop. This cannot be undone."
+                            : "All rice, sales, customers and expenses are erased on this device. This cannot be undone.",
                       )
                     : t(
                         "This restores the rice and reverses the sale amount. The receipt stays in history.",
@@ -1128,7 +1167,7 @@ function App() {
                   {modal.kind === "leave"
                     ? t("Discard")
                     : modal.kind === "reset"
-                      ? t("Restore Data")
+                      ? t(isDemo ? "Restore Data" : "Yes, Erase")
                       : t("Yes, Cancel Sale")}
                 </button>
               </div>

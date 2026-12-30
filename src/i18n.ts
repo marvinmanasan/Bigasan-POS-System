@@ -290,6 +290,33 @@ const fil: Record<string, string> = {
   "Records are saved on this device only.":
     "Sa device na ito lang naka-save ang records.",
   "Try Again": "Subukan Ulit",
+  "Not an official receipt": "Hindi opisyal na resibo",
+  "My Shop": "Aking Tindahan",
+  "Enter the store name and all rice at once. This replaces the records that are here now.":
+    "Ilagay ang pangalan ng tindahan at lahat ng bigas nang sabay. Papalitan nito ang mga talang narito ngayon.",
+  "Erase All Records": "Burahin Lahat ng Tala",
+  "The shop starts empty on every device. Save a backup file first if you may need the records.":
+    "Magsisimulang walang laman ang tindahan sa bawat device. Mag-save muna ng backup file kung kakailanganin mo pa ang mga tala.",
+  "The app starts empty. Save a backup file first if you may need the records.":
+    "Magsisimulang walang laman ang app. Mag-save muna ng backup file kung kakailanganin mo pa ang mga tala.",
+  "The shop stays online and on your other devices. This device starts empty again.":
+    "Mananatili ang tindahan online at sa iba mong device. Magsisimulang walang laman ulit ang device na ito.",
+  "Enter the shop's own rice and prices. You can change them later in Stock.":
+    "Ilagay ang sariling bigas at presyo ng tindahan. Mababago mo pa ito sa Stock.",
+  "All sales, customers and expenses that are here now are erased.":
+    "Mabubura ang lahat ng benta, customer at gastos na narito ngayon.",
+  "All records erased": "Nabura ang lahat ng tala",
+  "Records encrypted": "Naka-encrypt ang mga tala",
+  "Start your shop": "Simulan ang tindahan mo",
+  "Enter your rice, prices and stock. Then you can sell.":
+    "Ilagay ang bigas, presyo at stock mo. Pagkatapos, puwede ka nang magbenta.",
+  "Use the shop of my other device": "Gamitin ang tindahan sa iba kong device",
+  "Erase all records?": "Burahin lahat ng tala?",
+  "All rice, sales, customers and expenses are erased on every device of this shop. This cannot be undone.":
+    "Mabubura ang lahat ng bigas, benta, customer at gastos sa bawat device ng tindahang ito. Hindi na ito mababawi.",
+  "All rice, sales, customers and expenses are erased on this device. This cannot be undone.":
+    "Mabubura ang lahat ng bigas, benta, customer at gastos sa device na ito. Hindi na ito mababawi.",
+  "Yes, Erase": "Oo, Burahin",
   "Restore Demo Data": "Ibalik ang Demo Data",
   "Use fictional names only. No real payments are processed.":
     "Gumamit lang ng kunwaring pangalan. Walang totoong bayad na pinoproseso.",

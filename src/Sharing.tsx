@@ -10,6 +10,7 @@ import {
 import type { LockedCopy, ShopCopy } from "./shopCloud";
 import type { State } from "./ledger";
 import { explain, t, tr } from "./i18n";
+import { isDemo, unnamed } from "./mode";
 
 type Step =
   | { kind: "start" }
@@ -150,7 +151,9 @@ export default function Sharing({
         <>
           <p>
             {t(
-              "The shop stays online and on your other devices. This device goes back to the sample records.",
+              isDemo
+                ? "The shop stays online and on your other devices. This device goes back to the sample records."
+                : "The shop stays online and on your other devices. This device starts empty again.",
             )}
           </p>
           <div className="choices">
@@ -224,7 +227,7 @@ export default function Sharing({
               ? tr(
                   "The records of {shop} will replace the {receipts} receipts on this device. Save a backup file first if you need them.",
                   {
-                    shop: step.copy.state.shop?.name ?? "Demo Bigasan",
+                    shop: step.copy.state.shop?.name ?? unnamed,
                     receipts: state.sales.length,
                   },
                 )

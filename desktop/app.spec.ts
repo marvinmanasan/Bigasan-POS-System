@@ -8,6 +8,7 @@ import {
   type ElectronApplication,
   type Page,
 } from "@playwright/test";
+import { sellingDay, setUpShop, showsTheDay, startsEmpty } from "./journey.ts";
 
 // Needs a build first: npm run build:app
 const password = "bigas at kanin";
@@ -83,6 +84,7 @@ test("locks the records, and a copied disk shows nothing", async () => {
   const folder = await newComputer();
   let { app, page } = await start(folder);
   const code = await setUp(page);
+  await setUpShop(page);
   await addCustomer(page, "Zenaida Quimbo");
   await settings(page);
   await expect(page.getByText(/One encrypted file per day/)).toBeVisible();
@@ -107,6 +109,26 @@ test("locks the records, and a copied disk shows nothing", async () => {
   await unlock(page);
   await page.locator("nav").getByText("Credit").click();
   await expect(page.getByText("Zenaida Quimbo")).toBeVisible();
+});
+
+test("a new shop starts empty, sells for a day and can be erased", async () => {
+  const folder = await newComputer();
+  let { app, page } = await start(folder);
+  await setUp(page);
+  await startsEmpty(page);
+  await setUpShop(page);
+  await sellingDay(page);
+  await showsTheDay(page);
+  await app.close();
+
+  ({ app, page } = await start(folder));
+  await unlock(page);
+  await showsTheDay(page);
+  await settings(page);
+  await page.getByRole("button", { name: "Erase All Records" }).click();
+  await page.getByRole("button", { name: "Yes, Erase" }).click();
+  await expect(page.getByText("All records erased")).toBeVisible();
+  await startsEmpty(page);
 });
 
 test("slows down guessing, also after a restart", async () => {
@@ -202,6 +224,8 @@ test("two computers share one encrypted shop", async () => {
   const email = `owner-${Date.now()}@example.com`;
   const first = await start(await newComputer());
   const code = await setUp(first.page);
+  await setUpShop(first.page);
+  await sellingDay(first.page);
   const second = await start(await newComputer());
   await setUp(second.page);
   const account = async (page: Page, button: string) => {
@@ -217,6 +241,10 @@ test("two computers share one encrypted shop", async () => {
   await expect(
     first.page.getByText("This device now shares your shop"),
   ).toBeVisible();
+  await second.page
+    .getByRole("button", { name: "Use the shop of my other device" })
+    .click();
+  await expect(second.page.locator(".sharing")).toBeInViewport();
   await account(second.page, "Sign In");
   const sharing = second.page.locator(".sharing");
   await sharing.getByLabel("Recovery code").fill(code);
@@ -225,12 +253,13 @@ test("two computers share one encrypted shop", async () => {
   await expect(
     second.page.getByText("This device now shares your shop"),
   ).toBeVisible();
+  await showsTheDay(second.page);
   await addCustomer(first.page, "Zenaida Quimbo");
   await second.page.locator("nav").getByText("Credit").click();
   await expect(second.page.getByText("Zenaida Quimbo")).toBeVisible();
   // The sign-in survives a lock.
   await second.page.reload();
   await unlock(second.page);
-  await addCustomer(second.page, "Crisanto Balete");
-  await expect(first.page.getByText("Crisanto Balete")).toBeVisible();
+  await addCustomer(second.page, "Berting Salonga");
+  await expect(first.page.getByText("Berting Salonga")).toBeVisible();
 });

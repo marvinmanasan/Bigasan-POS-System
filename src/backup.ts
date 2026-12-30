@@ -66,7 +66,6 @@ export function checkBackup(value: unknown): Backup {
     value === undefined || methods.includes(value as (typeof methods)[number]);
   if (
     !unique(rice) ||
-    !rice.length ||
     !unique(sales) ||
     !unique(payments) ||
     !unique(movements) ||
