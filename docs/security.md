@@ -59,7 +59,7 @@ A random 256-bit key encrypts the records. It is stored twice, each time encrypt
 
 The database rows keep only their ids and order readable. The server stores encrypted changes in the same tables as before, so the SQL files did not change. A shop started in the browser and one started in the installed app cannot be mixed, because the browser cannot decrypt.
 
-## Build
+## Build and publish
 
 Use Node.js 24. For the shared shop, copy `.env.example` to `.env.native.local` and fill in the two values. Git ignores that file, and only the installed app reads it. The build stops when the key is a secret one.
 
@@ -80,3 +80,11 @@ cd android && ./gradlew assembleRelease
 ```
 
 Set `BIGASAN_KEY_FILE` and `BIGASAN_KEY_PASSWORD` to sign the phone app. An update installs only over an app with the same signature, so keep that key safe and out of Git. Raise `version` in package.json for every release.
+
+The files in [downloads](../downloads) are public. To replace them:
+
+1. Raise `version` in package.json.
+2. Build both apps without `.env.native.local`, so that they contain no online address and no key. A second clone of the repository is a simple way to do that.
+3. Replace the two files and their links in the README and the [install guide](install.md). Git LFS stores the installer, because GitHub refuses normal files over 100 MiB. Run `git lfs install` once on the computer.
+
+`.github/no-keys.sh` runs on every pull request. It fails when a file in the repository or the Android app in downloads contains a key or the address of a real Supabase project.

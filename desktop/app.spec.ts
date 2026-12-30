@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -19,6 +19,20 @@ async function newComputer() {
   const folder = await mkdtemp(join(tmpdir(), "bigasan-"));
   folders.push(folder);
   return folder;
+}
+/** Waits for the app to write its backup file, which it does by itself. */
+async function savedBackup(folder: string, after = 0) {
+  const backups = join(folder, "Bigasan POS Backups");
+  let found = "";
+  await expect(async () => {
+    const [name] = (await readdir(backups)).filter((file) =>
+      file.endsWith(".bigasan"),
+    );
+    expect(name).toBeTruthy();
+    found = join(backups, name);
+    expect((await stat(found)).mtimeMs).toBeGreaterThanOrEqual(after);
+  }).toPass({ timeout: 15_000 });
+  return found;
 }
 async function start(folder: string) {
   const app = await _electron.launch({
@@ -88,6 +102,7 @@ test("locks the records, and a copied disk shows nothing", async () => {
   await addCustomer(page, "Zenaida Quimbo");
   await settings(page);
   await expect(page.getByText(/One encrypted file per day/)).toBeVisible();
+  await savedBackup(folder);
   await app.close();
 
   const disk = await everyByte(folder);
@@ -160,18 +175,17 @@ test("the recovery code opens the app and a backup on a new computer", async () 
   await page.getByLabel("Recovery code").fill(code.toLowerCase());
   await page.getByLabel("New password").fill("palay at bigas");
   await page.getByLabel("Repeat password").fill("palay at bigas");
+  const reopened = Date.now();
   await page.getByRole("button", { name: "Set New Password" }).click();
   await settings(page);
   await expect(page.getByText(/One encrypted file per day/)).toBeVisible();
 
-  const backups = join(folder, "Bigasan POS Backups");
-  const [file] = await readdir(backups);
+  // The file saved after the unlock holds the customer.
+  const file = await savedBackup(folder, reopened);
   const other = await start(await newComputer());
   await setUp(other.page);
   await settings(other.page);
-  await other.page
-    .locator('input[type="file"]')
-    .setInputFiles(join(backups, file));
+  await other.page.locator('input[type="file"]').setInputFiles(file);
   await other.page.getByLabel("Recovery code").fill(code);
   await other.page.getByRole("button", { name: "Next" }).click();
   await other.page.getByRole("button", { name: "Replace Records" }).click();
