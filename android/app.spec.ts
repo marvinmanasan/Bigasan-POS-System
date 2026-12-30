@@ -46,6 +46,23 @@ test("locks the records on the phone and saves a backup", async () => {
     /^Bigasan-\d{4}-\d{2}-\d{2}\.bigasan\s*$/,
   );
 
+  // Save a file with the file screen of the phone.
+  await page.getByRole("button", { name: "Save Backup File" }).click();
+  await expect
+    .poll(async () => {
+      await shell("uiautomator dump /sdcard/screen.xml");
+      const button = (await shell("cat /sdcard/screen.xml")).match(
+        /text="save"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i,
+      );
+      if (!button) return "";
+      const [left, top, right, bottom] = button.slice(1).map(Number);
+      await shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
+      return "tapped";
+    })
+    .toBe("tapped");
+  const find = "find /sdcard -name 'bigasan-backup-*' -size +10k 2>/dev/null";
+  await expect.poll(() => shell(`${find}; true`)).toContain("bigasan-backup-");
+
   // Nothing readable in the private files of the app.
   for (const word of ["Zenaida", "Dinorado", password, code])
     expect(await shell(`run-as ${id} grep -rlF '${word}' . ; true`)).toBe("");

@@ -979,6 +979,7 @@ const fil: Record<string, string> = {
   "Sharing stopped": "Itinigil ang pagsabay",
   "Connecting…": "Kumokonekta…",
   "Could not connect. Try again.": "Hindi makakonekta. Subukan ulit.",
+  "The file was not saved. Try again.": "Hindi na-save ang file. Subukan ulit.",
   "Use at least 8 characters.": "Gumamit ng hindi bababa sa 8 character.",
   "Wrong password. Try again.": "Mali ang password. Subukan ulit.",
   "This recovery code does not match.": "Hindi tugma ang recovery code na ito.",

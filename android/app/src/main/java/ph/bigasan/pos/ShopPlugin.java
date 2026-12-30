@@ -193,9 +193,15 @@ public class ShopPlugin extends Plugin {
         files.update(file, ready, null, null);
     }
 
+    /** The file that waits for a place. Android closes an app that keeps much
+     * data in its saved state, so the text must not stay in the call. */
+    private String waiting;
+
     /** Lets the owner choose where a file goes. */
     @PluginMethod
     public void saveFile(PluginCall call) {
+        waiting = call.getString("text", "");
+        call.getData().remove("text");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType(call.getString("type", "application/octet-stream"))
@@ -205,6 +211,8 @@ public class ShopPlugin extends Plugin {
 
     @ActivityCallback
     private void fileChosen(PluginCall call, ActivityResult result) {
+        String text = waiting;
+        waiting = null;
         if (call == null) return;
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
@@ -212,8 +220,8 @@ public class ShopPlugin extends Plugin {
             return;
         }
         try (OutputStream out = getContext().getContentResolver().openOutputStream(data.getData(), "wt")) {
-            if (out == null) throw new IOException("Not saved");
-            out.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
+            if (out == null || text == null) throw new IOException("Not saved");
+            out.write(text.getBytes(StandardCharsets.UTF_8));
             call.resolve();
         } catch (IOException error) {
             call.reject("The file was not saved.");
