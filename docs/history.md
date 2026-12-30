@@ -48,7 +48,7 @@ Windows has a real installer and Android an app file. Both ask for a password, e
 
 ## 10. An empty app for a new shop (0.2.2)
 
-The installed apps no longer contain sample records or demo buttons. Home leads a new shop to its setup, or to the sign-in for a shop on another device. The automated Windows and Android tests run a whole day in a new shop. Because the repository is public, GitHub builds its installer without the online address and key, and a build stops if it contains a secret key. The browser demo keeps its samples for the pitch.
+The installed apps no longer contain sample records or demo buttons. Home leads a new shop to its setup, or to the sign-in for a shop on another device. The automated Windows and Android tests run a whole day in a new shop. Because the repository is public, GitHub builds its installer without the online address and key, and a build stops if it contains a secret key. The files in `downloads` are built the same way, and a check refuses keys in the repository. The browser demo keeps its samples for the pitch.
 
 ## What remains outside this demo
 

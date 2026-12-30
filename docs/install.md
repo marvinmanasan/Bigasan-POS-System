@@ -2,16 +2,16 @@
 
 Bigasan POS runs on Windows 10 or 11 and on Android 8 or newer. It starts empty, works without internet and encrypts every record. It is a demo: it takes no real payments, and its receipts are not official.
 
-Download both files from the [releases page](https://github.com/marvinmanasan/Bigasan-POS-System/releases).
+| Device  | Download                                                                                                                          |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Windows | [Bigasan-POS-Setup-0.2.2.exe](https://github.com/marvinmanasan/Bigasan-POS-System/raw/main/downloads/Bigasan-POS-Setup-0.2.2.exe) |
+| Android | [Bigasan-POS-0.2.2.apk](https://github.com/marvinmanasan/Bigasan-POS-System/raw/main/downloads/Bigasan-POS-0.2.2.apk)             |
 
-| Device  | File                              |
-| ------- | --------------------------------- |
-| Windows | `Bigasan-POS-Setup-<version>.exe` |
-| Android | `Bigasan-POS-<version>.apk`       |
+These public files contain no online address and no key, so each device keeps its own records. Sharing between a phone and a computer needs a [private build](security.md#build-and-publish). Do not install a public file over a private build of the same shop, because that turns its sharing off.
 
 ## Windows
 
-1. Open the `.exe` file. Windows may warn about an unknown publisher, because the installer is not signed. Continue only if the file came from the releases page: choose **More info**, then **Run anyway**.
+1. Open the `.exe` file. Windows may warn about an unknown publisher, because the installer is not signed. Continue only if you downloaded the file from this repository: choose **More info**, then **Run anyway**.
 2. The app opens by itself and puts a **Bigasan POS** shortcut on the Desktop.
 
 ## Android
@@ -27,15 +27,13 @@ Download both files from the [releases page](https://github.com/marvinmanasan/Bi
 
 ## Use the phone and the computer together
 
-Set up the shop on one device first, for example the computer.
+This needs a [private build](security.md#build-and-publish) on both devices. Set up the shop on one device first, for example the computer.
 
 1. On the computer, open **Settings** and find **Use Phone and Computer Together**. Choose **Create Account**, then **Share This Shop**.
 2. On the phone, choose **Use the shop of my other device** on Home. Choose **Sign In** with the same email and password.
 3. Type the recovery code of the computer, then choose **Open My Shop**.
 
 Both devices now show the same sales, stock and credit, and both can sell without internet. The changes meet when the connection returns. See [the sharing rules](sync.md#how-two-devices-stay-equal).
-
-If Settings does not show **Use Phone and Computer Together**, that file was built without an online address. Everything else works. [Build the app](security.md#build-and-release) with your own Supabase project to share.
 
 ## Update
 

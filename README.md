@@ -20,7 +20,7 @@ A Philippine rice-shop checkout demo for Windows, Android and the browser. Sell 
 
 ## Install the app
 
-Download the Windows installer or the Android file from the [releases page](https://github.com/marvinmanasan/Bigasan-POS-System/releases), then follow [install and use the app](docs/install.md). It needs no Node.js, Git or browser. [Installed app and security](docs/security.md) explains what the encryption protects, what it does not, and how to build the files.
+Download the [Windows installer](https://github.com/marvinmanasan/Bigasan-POS-System/raw/main/downloads/Bigasan-POS-Setup-0.2.2.exe) or the [Android app](https://github.com/marvinmanasan/Bigasan-POS-System/raw/main/downloads/Bigasan-POS-0.2.2.apk), then follow [install and use the app](docs/install.md). It needs no Node.js, Git or browser. [Installed app and security](docs/security.md) explains what the encryption protects, what it does not, and how to build the files.
 
 ## Run the browser demo on Windows
 
