@@ -146,6 +146,10 @@ describe("the lock", () => {
     expect(tries().wait(30_000)).toBe(60);
     for (let i = 0; i < 20; i++) tries().wrong(0);
     expect(tries().wait(0)).toBe(900);
+    // A clock that was set back a day must not lock the owner out for a day.
+    tries().wrong(86_400_000);
+    expect(tries().wait(0)).toBe(900);
+    expect(tries().wait(900_000)).toBe(0);
     tries().right();
     expect(tries().wait(0)).toBe(0);
   });

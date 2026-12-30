@@ -25,9 +25,16 @@ export function createTries(name: string, storage: Storage = localStorage) {
     }
   };
   return {
-    /** Seconds until the next try. A changed clock never waits longer. */
-    wait: (now = Date.now()) =>
-      Math.ceil(Math.min(longestWait, Math.max(0, read().until - now)) / 1000),
+    /** Seconds until the next try. */
+    wait(now = Date.now()) {
+      const { wrong, until } = read();
+      if (until - now > longestWait) {
+        // The clock was set back. Do not lock the owner out until it catches up.
+        write({ wrong, until: now + longestWait });
+        return longestWait / 1000;
+      }
+      return Math.ceil(Math.max(0, until - now) / 1000);
+    },
     wrong(now = Date.now()) {
       const wrong = read().wrong + 1;
       const wait =
