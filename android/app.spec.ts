@@ -1,4 +1,10 @@
 import { _android, expect, test, type Page } from "@playwright/test";
+import {
+  sellingDay,
+  setUpShop,
+  showsTheDay,
+  startsEmpty,
+} from "../desktop/journey.ts";
 
 // Runs the real Android app on a connected phone or emulator. It needs the
 // debug build, because a release build does not let tests look inside.
@@ -24,6 +30,11 @@ test("locks the records on the phone and saves a backup", async () => {
   await page.getByLabel(/last 5 characters/).fill(code.slice(-5));
   await page.getByRole("button", { name: "I Wrote It Down" }).click();
   await expect(page.locator(".stats")).toContainText("Sales Today");
+  await startsEmpty(page);
+  await phone.screenshot({ path: "test-results/phone-new.png" });
+  await setUpShop(page);
+  await sellingDay(page);
+  await showsTheDay(page);
   // The page stays below the status bar and above the buttons of the phone.
   await phone.screenshot({ path: "test-results/phone-home.png" });
 
@@ -49,7 +60,7 @@ test("locks the records on the phone and saves a backup", async () => {
   // Save a file with the file screen of the phone.
   await page.getByRole("button", { name: "Save Backup File" }).click();
   // The slash matters: /sdcard is a link, and find does not follow it without.
-  const find = "find /sdcard/ -name 'bigasan-backup-*' -size +10k 2>/dev/null";
+  const find = "find /sdcard/ -name 'bigasan-backup-*' -size +1k 2>/dev/null";
   let screen = "";
   await expect
     .poll(
@@ -85,6 +96,7 @@ test("locks the records on the phone and saves a backup", async () => {
   await phone.screenshot({ path: "test-results/phone-locked.png" });
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Unlock" }).click();
+  await showsTheDay(page);
   await page.locator("nav").getByText("Credit").click();
   await expect(page.getByText("Zenaida Quimbo")).toBeVisible();
 });

@@ -16,6 +16,7 @@ import { setStartPage, startPage, startPages, type StartPage } from "./start";
 import type { Backup } from "./backup";
 import { cloudConfigured, guestCopy, sync } from "./store";
 import { explain, getLang, setLang, t, tr, type Lang } from "./i18n";
+import { isDemo, unnamed } from "./mode";
 import { hashPin, validPin } from "./pin";
 import type { Action, Shop, State } from "./ledger";
 
@@ -50,7 +51,7 @@ export default function Settings({
   recovered: () => void;
   relabel: () => void;
 }) {
-  const shop: Shop = state.shop ?? { name: "Demo Bigasan" };
+  const shop: Shop = state.shop ?? { name: unnamed };
   const [name, setName] = useState(shop.name);
   const [address, setAddress] = useState(shop.address ?? "");
   const [phone, setPhone] = useState(shop.phone ?? "");
@@ -351,7 +352,9 @@ export default function Settings({
         <h2>{t("Set Up My Shop")}</h2>
         <p>
           {t(
-            "Try the app with your own rice and prices. This clears the sample records.",
+            isDemo
+              ? "Try the app with your own rice and prices. This clears the sample records."
+              : "Enter the store name and all rice at once. This replaces the records that are here now.",
           )}
         </p>
         <button className="btn secondary" onClick={setup}>
@@ -359,16 +362,20 @@ export default function Settings({
           {t("Start Setup")}
         </button>
         <hr />
-        <h2>{t("Demo Store")}</h2>
+        <h2>{t(isDemo ? "Demo Store" : "Erase All Records")}</h2>
         <p>
           {t(
-            email
-              ? "This clears every record on every device of this shop and brings back the samples. No real payments are processed."
-              : "This clears every record on this device and brings back the samples. No real payments are processed.",
+            isDemo
+              ? email
+                ? "This clears every record on every device of this shop and brings back the samples. No real payments are processed."
+                : "This clears every record on this device and brings back the samples. No real payments are processed."
+              : email
+                ? "The shop starts empty on every device. Save a backup file first if you may need the records."
+                : "The app starts empty. Save a backup file first if you may need the records.",
           )}
         </p>
         <button className="btn danger" onClick={reset}>
-          {t("Restore Demo Data")}
+          {t(isDemo ? "Restore Demo Data" : "Erase All Records")}
         </button>
       </section>
     </>

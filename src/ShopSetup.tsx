@@ -5,6 +5,7 @@ import { sampleShop } from "./demoData";
 import { fixed } from "./format";
 import { explain, t, tr } from "./i18n";
 import type { Rice, Shop, State } from "./ledger";
+import { isDemo } from "./mode";
 
 type Row = {
   key: number;
@@ -15,6 +16,14 @@ type Row = {
   stock: string;
   from?: Rice;
 };
+const blankRow = (key: number): Row => ({
+  key,
+  name: "",
+  retail: "",
+  cost: "",
+  sack: "50",
+  stock: "",
+});
 const fields = [
   ["name", "Rice name"],
   ["retail", "Price (₱/kg)"],
@@ -55,11 +64,13 @@ export default function ShopSetup({
     varieties: Omit<Rice, "id">[],
   ) => Promise<void>;
 }) {
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [rows, setRows] = useState<Row[]>(() =>
-    state.rice
+  const [name, setName] = useState(isDemo ? "" : (state.shop?.name ?? ""));
+  const [address, setAddress] = useState(
+    isDemo ? "" : (state.shop?.address ?? ""),
+  );
+  const [phone, setPhone] = useState(isDemo ? "" : (state.shop?.phone ?? ""));
+  const [rows, setRows] = useState<Row[]>(() => {
+    const own = state.rice
       .filter((r) => !r.archived)
       .map((r, key) => ({
         key,
@@ -69,8 +80,9 @@ export default function ShopSetup({
         sack: String(r.sack / 1000),
         stock: String(r.stock / 1000),
         from: r,
-      })),
-  );
+      }));
+    return own.length ? own : [blankRow(0)];
+  });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const varieties = rows.map(variety);
@@ -105,7 +117,9 @@ export default function ShopSetup({
       <h2>{t("Set Up My Shop")}</h2>
       <p className="rp-form-subtitle">
         {t(
-          "Enter the shop's own rice and prices. The sample sales, customers and expenses are cleared.",
+          isDemo
+            ? "Enter the shop's own rice and prices. The sample sales, customers and expenses are cleared."
+            : "Enter the shop's own rice and prices. You can change them later in Stock.",
         )}
       </p>
       <DemoFill
@@ -177,14 +191,7 @@ export default function ShopSetup({
         onClick={() =>
           setRows([
             ...rows,
-            {
-              key: Math.max(-1, ...rows.map((r) => r.key)) + 1,
-              name: "",
-              retail: "",
-              cost: "",
-              sack: "50",
-              stock: "",
-            },
+            blankRow(Math.max(-1, ...rows.map((r) => r.key)) + 1),
           ])
         }
       >
@@ -201,7 +208,12 @@ export default function ShopSetup({
       </button>
       <p className="rp-form-hint">
         {ready
-          ? t("Restore Demo Data in Settings brings the samples back.")
+          ? isDemo
+            ? t("Restore Demo Data in Settings brings the samples back.")
+            : state.rice.length > 0 &&
+              t(
+                "All sales, customers and expenses that are here now are erased.",
+              )
           : t(
               "Enter the store name, and a name, price and sack weight for each rice.",
             )}

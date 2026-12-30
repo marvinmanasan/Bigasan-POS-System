@@ -13,10 +13,12 @@ import { openCopy } from "./sealedCloud";
 import { openedVault } from "./session";
 import type { Sealed } from "./seal";
 import type { Vault } from "./vault";
+import { isDemo } from "./mode";
 import { checkpoint, changesSince, type Checkpoint } from "./changes";
 import Dexie, { type Table } from "dexie";
 import {
   apply,
+  emptyShop,
   openShop,
   seed,
   type Action,
@@ -83,6 +85,8 @@ type StoreOptions = {
   shop?: ShopCloud;
   /** Encrypts everything that is written to the disk. */
   vault?: Pick<Vault, "seal" | "open">;
+  /** The records of a new device, and after erasing or leaving a shop. */
+  fresh?: () => State;
 };
 
 /** Rows as stored. With a vault, `box` holds the content and only the keys
@@ -130,6 +134,7 @@ export function createPosStore({
   upload,
   shop,
   vault,
+  fresh = seed,
 }: StoreOptions) {
   const db = new DemoDatabase(databaseName, !!vault);
   const lock = <T extends { key: string }>(row: T) =>
@@ -499,7 +504,7 @@ export function createPosStore({
           key: "demo",
           deviceId: createId(),
           revision: 1,
-          state: seed(),
+          state: fresh(),
         });
       })
       .then((row) => {
@@ -699,7 +704,7 @@ export function createPosStore({
     await sync();
   }
 
-  /** Stops sharing. The records stay online, and samples return here. */
+  /** Stops sharing. The records stay online, and this device starts over. */
   async function leave() {
     await flush();
     await save(() =>
@@ -713,7 +718,7 @@ export function createPosStore({
             deviceId: createId(),
             revision,
             replacedAt: revision,
-            state: seed(),
+            state: fresh(),
           });
         });
       }),
@@ -725,7 +730,7 @@ export function createPosStore({
     getSnapshot,
     init,
     dispatch,
-    resetDemo: () => replaceAll(() => seed()),
+    resetDemo: () => replaceAll(() => fresh()),
     /** Replaces the samples with the owner's shop. The owner PIN stays. */
     startShop: (shop: Omit<Shop, "pin">, varieties: Omit<Rice, "id">[]) =>
       replaceAll((state) =>
@@ -948,6 +953,7 @@ const store = createPosStore({
   upload: cloud?.upload,
   shop: account?.cloud,
   vault,
+  fresh: isDemo ? seed : emptyShop,
 });
 
 /** Signs in, and returns the shop of this account when it has one. */

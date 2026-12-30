@@ -996,6 +996,18 @@ export function accounts(state: State, names: string[], now = Date.now()) {
   );
 }
 
+/** A ledger with nothing in it yet. */
+export const emptyShop = (): State => ({
+  rice: [],
+  sales: [],
+  payments: [],
+  customers: [],
+  movements: [],
+  expenses: [],
+  closings: [],
+  profiles: [],
+});
+
 /** A clean ledger for the owner's own shop, without the sample records. */
 export function openShop(
   shop: Shop,
@@ -1003,19 +1015,9 @@ export function openShop(
   at = Date.now(),
 ): State {
   if (!varieties.length) throw new Error("Add at least one rice variety.");
-  const empty: State = {
-    rice: [],
-    sales: [],
-    payments: [],
-    customers: [],
-    movements: [],
-    expenses: [],
-    closings: [],
-    profiles: [],
-  };
   return varieties.reduce(
     (state, rice) => apply(state, { type: "addRice", rice }, { at }),
-    apply(empty, { type: "shop", shop }),
+    apply(emptyShop(), { type: "shop", shop }),
   );
 }
 

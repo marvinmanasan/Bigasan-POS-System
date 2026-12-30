@@ -1,5 +1,6 @@
 import { checkBackup, type Backup } from "./backup";
 import type { State } from "./ledger";
+import { unnamed } from "./mode";
 import type { Sealed } from "./seal";
 import type { Vault } from "./vault";
 
@@ -15,7 +16,7 @@ export function backupFile(
   now = Date.now(),
   vault?: Pick<Vault, "sealShared">,
 ) {
-  const shop = { ...(state.shop ?? { name: "Demo Bigasan" }) };
+  const shop = { ...(state.shop ?? { name: unnamed }) };
   delete shop.pin;
   const content = {
     app,

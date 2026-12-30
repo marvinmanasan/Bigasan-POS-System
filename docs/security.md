@@ -5,11 +5,14 @@ The browser demo keeps its records readable in the browser. The installed app fo
 ## What the owner sees
 
 1. On the first start, choose a password and write down the recovery code. The app opens only after the end of the code was typed.
-2. The app asks for the password each time it opens. It locks after 5, 15 or 60 minutes without use, and when Windows is locked or goes to sleep.
-3. A forgotten password is replaced with the recovery code. If both are lost, nobody can open the records.
-4. An encrypted backup file is saved every day. On Windows the files are in `Documents\Bigasan POS Backups`, on Android in `Download/Bigasan POS Backups`. The last 60 days stay. Copy them to a USB.
+2. The app starts empty, without the made-up records of the browser demo. Choose **Set Up My Shop** to enter the rice, prices and stock, or **Use the shop of my other device** to sign in to a shared one.
+3. The app asks for the password each time it opens. It locks after 5, 15 or 60 minutes without use, and when Windows is locked or goes to sleep.
+4. A forgotten password is replaced with the recovery code. If both are lost, nobody can open the records.
+5. An encrypted backup file is saved every day. On Windows the files are in `Documents\Bigasan POS Backups`, on Android in `Download/Bigasan POS Backups`. The last 60 days stay. Copy them to a USB.
 
 To bring records over from the browser demo, choose **Save Backup File** in the browser and **Open Backup File** in the installed app. Delete the browser's file afterwards, because it is not encrypted.
+
+**Erase All Records** in Settings empties the app again.
 
 ## What is protected
 
