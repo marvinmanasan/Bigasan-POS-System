@@ -241,6 +241,10 @@ test("two computers share one encrypted shop", async () => {
   await expect(
     first.page.getByText("This device now shares your shop"),
   ).toBeVisible();
+  await second.page
+    .getByRole("button", { name: "Use the shop of my other device" })
+    .click();
+  await expect(second.page.locator(".sharing")).toBeInViewport();
   await account(second.page, "Sign In");
   const sharing = second.page.locator(".sharing");
   await sharing.getByLabel("Recovery code").fill(code);

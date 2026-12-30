@@ -46,6 +46,7 @@ import {
   type Shop,
 } from "./ledger";
 import {
+  cloudConfigured,
   subscribe,
   protect,
   getSnapshot,
@@ -720,10 +721,18 @@ function App() {
                       <Wheat size={19} />
                       {t("Set Up My Shop")}
                     </button>
-                    {!email && (
+                    {cloudConfigured && !email && (
                       <button
                         className="btn secondary"
-                        onClick={() => go("Settings")}
+                        onClick={() => {
+                          go("Settings");
+                          // The sign-in is further down on that screen.
+                          setTimeout(() =>
+                            document
+                              .querySelector(".sharing")
+                              ?.scrollIntoView({ block: "center" }),
+                          );
+                        }}
                       >
                         <CloudCheck size={19} />
                         {t("Use the shop of my other device")}
