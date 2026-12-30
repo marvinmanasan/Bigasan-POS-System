@@ -1,4 +1,5 @@
 import {
+  lazy,
   useEffect,
   useId,
   useMemo,
@@ -69,11 +70,18 @@ import SettingsPage from "./Settings";
 import Chart from "./Chart";
 import { lastDays, dailySales, stockDays } from "./reportData";
 import { hashPin } from "./pin";
+import { createTries } from "./tries";
 import { startPage } from "./start";
 import Meter from "./Meter";
 import Notices from "./Notices";
 import ShopSetup from "./ShopSetup";
 import { days as dayText, explain, salesCount, t, tr } from "./i18n";
+
+// Only the installed app has a lock, so the browser demo leaves it out.
+const AppLock =
+  import.meta.env.MODE === "native"
+    ? lazy(() => import("./AppLock"))
+    : undefined;
 
 const pages = [
   "Home",
@@ -115,14 +123,26 @@ const unlockFor = 5 * 60_000;
 function PinCheck({ hash, done }: { hash: string; done: () => void }) {
   const [pin, setPin] = useState("");
   const [problem, setProblem] = useState("");
+  const [tries] = useState(() => createTries("pin"));
   return (
     <form
       className="rp-form"
       onSubmit={(event) => {
         event.preventDefault();
+        const wait = tries.wait();
+        if (wait) {
+          setProblem(
+            tr("Too many wrong tries. Wait {n} seconds.", { n: wait }),
+          );
+          return;
+        }
         void hashPin(pin)
           .then((value) => {
-            if (value === hash) return done();
+            if (value === hash) {
+              tries.right();
+              return done();
+            }
+            tries.wrong();
             setProblem(t("Wrong PIN. Try again."));
             setPin("");
           })
@@ -965,6 +985,7 @@ function App() {
               stock={() => go("Stock")}
               reset={() => guarded({ kind: "reset" })}
               setup={() => guarded({ kind: "setup" })}
+              AppLock={AppLock}
               load={(backup) =>
                 replaceRecords(() => loadFile(backup), "Backup file loaded")
               }

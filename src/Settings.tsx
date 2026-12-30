@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type ComponentType, type FormEvent } from "react";
 import {
   Languages,
   MonitorPlay,
@@ -14,7 +14,7 @@ import Recovery from "./Recovery";
 import Sharing from "./Sharing";
 import { setStartPage, startPage, startPages, type StartPage } from "./start";
 import type { Backup } from "./backup";
-import { cloudConfigured, sync } from "./store";
+import { cloudConfigured, guestCopy, sync } from "./store";
 import { explain, getLang, setLang, t, tr, type Lang } from "./i18n";
 import { hashPin, validPin } from "./pin";
 import type { Action, Shop, State } from "./ledger";
@@ -29,6 +29,7 @@ export default function Settings({
   stock,
   reset,
   setup,
+  AppLock,
   load,
   recovered,
   relabel,
@@ -43,6 +44,8 @@ export default function Settings({
   stock: () => void;
   reset: () => void;
   setup: () => void;
+  /** The lock settings of the installed app. */
+  AppLock?: ComponentType<{ guard: (then: () => void) => void }>;
   load: (backup: Backup) => Promise<void>;
   recovered: () => void;
   relabel: () => void;
@@ -254,6 +257,14 @@ export default function Settings({
           </p>
         )}
         <hr />
+        {AppLock && (
+          <>
+            <Suspense>
+              <AppLock guard={guard} />
+            </Suspense>
+            <hr />
+          </>
+        )}
         <h2>
           <Languages size={20} /> {t("Language")}
         </h2>
@@ -314,7 +325,7 @@ export default function Settings({
         <h2>{t("Online Copy")}</h2>
         <p>
           {t(status)}.{" "}
-          {cloudConfigured
+          {email || guestCopy
             ? t(
                 email
                   ? "Changes saved online show on every device of this shop."
@@ -331,7 +342,7 @@ export default function Settings({
         <hr />
         <BackupFile state={state} guard={guard} load={load} />
         <hr />
-        {cloudConfigured && !email && (
+        {guestCopy && !email && (
           <>
             <Recovery state={state} done={recovered} />
             <hr />

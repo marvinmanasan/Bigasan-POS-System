@@ -1,0 +1,6 @@
+dist
+dist-app
+release
+android/app
+android/build
+android/capacitor-cordova-android-plugins

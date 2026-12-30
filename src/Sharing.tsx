@@ -1,14 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { MonitorSmartphone } from "lucide-react";
-import { forgetAccount, joinShop, leaveShop, openAccount } from "./store";
-import type { ShopCopy } from "./shopCloud";
+import {
+  forgetAccount,
+  joinShop,
+  leaveShop,
+  openAccount,
+  unlockCopy,
+} from "./store";
+import type { LockedCopy, ShopCopy } from "./shopCloud";
 import type { State } from "./ledger";
 import { explain, t, tr } from "./i18n";
 
 type Step =
   | { kind: "start" }
   | { kind: "form"; isNew: boolean }
-  | { kind: "confirm"; email: string; copy: ShopCopy | null }
+  | { kind: "code"; email: string; copy: LockedCopy }
+  | { kind: "confirm"; email: string; copy: ShopCopy | null; code?: string }
   | { kind: "leave" };
 
 /** Sign-in for a shop that the phone and the computer use together. */
@@ -28,6 +35,7 @@ export default function Sharing({
   const [step, go] = useState<Step>({ kind: "start" });
   const [address, setAddress] = useState(email ?? "");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const signedOut = status.endsWith("Sign in again");
@@ -53,11 +61,36 @@ export default function Sharing({
     const account = address.trim().toLowerCase();
     void run(async () => {
       const copy = await openAccount(account, password, isNew);
+      if (email) return open({ kind: "start" });
+      if (!copy || !("sealed" in copy.state))
+        return open({
+          kind: "confirm",
+          email: account,
+          copy: copy as ShopCopy | null,
+        });
+      // Encrypted. This device can open it only if it has the same code.
+      const locked = copy as LockedCopy;
       open(
-        email ? { kind: "start" } : { kind: "confirm", email: account, copy },
+        await unlockCopy(locked).then(
+          (opened) => ({ kind: "confirm", email: account, copy: opened }),
+          () => ({ kind: "code", email: account, copy: locked }),
+        ),
       );
     });
   }
+  const goBack = (
+    <button
+      type="button"
+      className="btn secondary"
+      disabled={busy}
+      onClick={() => {
+        void forgetAccount();
+        open({ kind: "start" });
+      }}
+    >
+      {t("Go Back")}
+    </button>
+  );
 
   const form = (isNew: boolean) => (
     <form className="settings-form" onSubmit={(e) => submit(e, isNew)}>
@@ -142,6 +175,41 @@ export default function Sharing({
             </button>
           </div>
         </>
+      ) : step.kind === "code" ? (
+        <form
+          className="settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(async () => {
+              const copy = await unlockCopy(step.copy, code);
+              open({ kind: "confirm", email: step.email, copy, code });
+              setCode("");
+            });
+          }}
+        >
+          <p className="pin-hint">
+            {t(
+              "This shop is encrypted. Type the recovery code of the device that started it. That code then also works for this device.",
+            )}
+          </p>
+          <label>
+            {t("Recovery code")}
+            <input
+              required
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          <div className="choices">
+            <button className="btn primary" disabled={busy}>
+              {t("Next")}
+            </button>
+            {goBack}
+          </div>
+        </form>
       ) : step.kind === "confirm" ? (
         <>
           <p>
@@ -166,22 +234,13 @@ export default function Sharing({
                 )}
           </p>
           <div className="choices">
-            <button
-              className="btn secondary"
-              disabled={busy}
-              onClick={() => {
-                void forgetAccount();
-                open({ kind: "start" });
-              }}
-            >
-              {t("Go Back")}
-            </button>
+            {goBack}
             <button
               className="btn primary"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  await joinShop(step.email, step.copy);
+                  await joinShop(step.email, step.copy, step.code);
                   done("This device now shares your shop");
                 })
               }

@@ -1,3 +1,6 @@
+import { t } from "./i18n";
+import { getNative } from "./native";
+
 type Cell = string | number | null | undefined;
 
 // Cells that start with a formula sign are prefixed so spreadsheets show them as text.
@@ -14,6 +17,13 @@ export function toCsv(header: string[], rows: Cell[][]) {
 export function download(name: string, text: string, type = "text/csv") {
   // A byte order mark lets Excel read the peso sign correctly.
   const mark = type === "text/csv" ? "\ufeff" : "";
+  const { saveFile } = getNative() ?? {};
+  if (saveFile) {
+    saveFile(name, type, mark + text).catch(() =>
+      window.alert(t("The file was not saved. Try again.")),
+    );
+    return;
+  }
   const blob = new Blob([mark + text], { type: type + ";charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

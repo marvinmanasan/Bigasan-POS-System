@@ -1,9 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Change } from "./merge";
+import { sealedCloud } from "./sealedCloud";
 import type { State } from "./ledger";
+import type { Sealed } from "./seal";
+import type { Vault } from "./vault";
 
 export type NumberedChange = Change & { seq: number };
 export type ShopCopy = { seq: number; state: State; savedAt: string };
+/** The online copy of a shop whose records are encrypted. */
+export type LockedCopy = Omit<ShopCopy, "state"> & { state: Sealed };
 export type SyncReply = {
   seq: number;
   copySeq: number;
@@ -32,15 +37,34 @@ export class SignedOut extends Error {
   }
 }
 
+/** Keeps the sign-in encrypted as well. */
+const lockedStorage = (vault: Vault) => ({
+  getItem(name: string) {
+    const text = localStorage.getItem(name);
+    if (!text) return null;
+    try {
+      return vault.open<string>(name, JSON.parse(text) as Sealed);
+    } catch {
+      return null; // From an earlier lock. The owner signs in again.
+    }
+  },
+  setItem: (name: string, value: string) =>
+    localStorage.setItem(name, JSON.stringify(vault.seal(name, value))),
+  removeItem: (name: string) => localStorage.removeItem(name),
+});
+
 /** Sign-in and requests for the shared shop. Its session is kept apart from
  * the guest session that saves the demo copy. */
-export function createShopCloud(endpoint: string, key: string) {
+export function createShopCloud(endpoint: string, key: string, vault?: Vault) {
   let client: Promise<SupabaseClient> | undefined;
   const connect = () =>
     (client ??= import("@supabase/supabase-js")
       .then(({ createClient }) =>
         createClient(endpoint, key, {
-          auth: { storageKey: "bigasan-pos.shop" },
+          auth: {
+            storageKey: "bigasan-pos.shop",
+            ...(vault ? { storage: lockedStorage(vault) } : {}),
+          },
           global: {
             fetch: (input, options) => {
               const timeout = AbortSignal.timeout(20_000);
@@ -71,7 +95,7 @@ export function createShopCloud(endpoint: string, key: string) {
     return data as T;
   }
 
-  const cloud: ShopCloud = {
+  const plain: ShopCloud = {
     read: () => call("read_shop"),
     start: (state) => call("start_shop", { first_copy: state }),
     sync: (device, after, changes) =>
@@ -85,6 +109,10 @@ export function createShopCloud(endpoint: string, key: string) {
     saveCopy: (seq, state) =>
       call("save_shop_copy", { at_seq: seq, new_copy: state }),
   };
+
+  const cloud = vault ? sealedCloud(plain, vault) : plain;
+  /** The online copy as it is stored, so possibly still encrypted. */
+  const read = () => call<ShopCopy | LockedCopy | null>("read_shop");
 
   const offline = () =>
     new Error("Could not reach the internet. Check the connection.");
@@ -134,5 +162,5 @@ export function createShopCloud(endpoint: string, key: string) {
     await (await connect()).auth.signOut({ scope: "local" });
   }
 
-  return { cloud, signIn, signUp, signOut };
+  return { cloud, read, signIn, signUp, signOut };
 }

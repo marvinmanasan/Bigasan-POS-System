@@ -11,3 +11,5 @@ supabase/.temp/
 .vscode/
 .tmp/
 .impeccable/
+dist-app/
+release/
