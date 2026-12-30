@@ -39,7 +39,8 @@ type VaultRecord = {
 class VaultDatabase extends Dexie {
   declare keys: Table<VaultRecord, "vault">;
   constructor() {
-    super("bigasan-pos-vault");
+    // Written to the disk before it counts as saved, in case the power fails.
+    super("bigasan-pos-vault", { chromeTransactionDurability: "strict" });
     this.version(1).stores({ keys: "key" });
   }
 }

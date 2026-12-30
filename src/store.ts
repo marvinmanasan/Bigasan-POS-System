@@ -95,8 +95,10 @@ class DemoDatabase extends Dexie {
   declare heads: Table<Stored<Head, "key">, "head">;
   declare log: Table<StoredRow, number>;
 
-  constructor(name: string) {
-    super(name);
+  constructor(name: string, durable: boolean) {
+    // In the installed app a sale is on the disk before the receipt shows, so a
+    // power cut cannot lose it.
+    super(name, durable ? { chromeTransactionDurability: "strict" } : {});
     this.version(1).stores({ snapshots: "key" });
     this.version(2).stores({
       snapshots: "key",
@@ -129,7 +131,7 @@ export function createPosStore({
   shop,
   vault,
 }: StoreOptions) {
-  const db = new DemoDatabase(databaseName);
+  const db = new DemoDatabase(databaseName, !!vault);
   const lock = <T extends { key: string }>(row: T) =>
     vault ? { key: row.key, box: vault.seal(row.key, row) } : row;
   const unlock = <T extends { key: string }>(
